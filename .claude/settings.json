@@ -1,0 +1,42 @@
+{
+  "extraKnownMarketplaces": {
+    "claude-kit": {
+      "source": {
+        "source": "github",
+        "repo": "johnnyvizz/claude-kit"
+      }
+    },
+    "hellosverre-mods": {
+      "source": {
+        "source": "github",
+        "repo": "hellosverre/claude-skins"
+      }
+    },
+    "claude-code-filetree": {
+      "source": {
+        "source": "github",
+        "repo": "data-goblin/claude-code-filetree"
+      }
+    },
+    "claude-reflect-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "bayramannakov/claude-reflect"
+      }
+    },
+    "scott-mods": {
+      "source": {
+        "source": "github",
+        "repo": "scottprins32-hub/scott-mods"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "savvy-progress@claude-kit": true,
+    "skins@hellosverre-mods": true,
+    "filetree@claude-code-filetree": true,
+    "reflect-mod@claude-reflect-marketplace": true,
+    "brain-dump@scott-mods": true
+  },
+  "advisorModel": "fable"
+}
