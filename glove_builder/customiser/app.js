@@ -485,12 +485,9 @@ function paintView() {
      - H-Web is the photographed glove: every side.
      - Pinky side: the web is not visible from there, so every web, said so.
      - Back: only when the back data carries a render for that web.
-     - Palm: H-Web, or one of the six PALM-P1 estimated inserts the loaded
-       palm data registers and the engine verified. The two I-web estimates
-       are not installed and stay unavailable, never an H-Web.
-     - Thumb: H-Web, or a reviewed C3 estimate. The legacy thumb inserts in
-       thumb-data predate the accepted studies and wait for a reviewed
-       replacement; they are never shown as current.
+     - Palm: H-Web or a registered, available palm insert for the selected web.
+     - Thumb: H-Web or the thumb estimate accepted by the loaded renderer.
+       A legacy entry on its own still follows the awaiting-review path.
    An unavailable side is drawn as an explicit notice, never as an H-Web. */
 const VIEW_TEXT = {
   en: {
