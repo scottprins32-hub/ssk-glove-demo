@@ -317,7 +317,7 @@ function movedLaceTones(before,added,w,h,paint,softEdge,depth,sampleTone){
 
 function applyTrace(id,defaults,edited,map,w,h,{
   legacy=map,threads,backing,stack,crossLayers,replaceNativeWeb,laceFinish,
-  stitchPieces,deep,pocketSeat,mountCord
+  stitchPieces,deep,pocketSeat,mountCord,sidePanelBase
 }={}){
   if(!Array.isArray(edited))return null;
   const original=defaults.shapes.filter(shape=>shape.view===id);
@@ -331,6 +331,7 @@ function applyTrace(id,defaults,edited,map,w,h,{
   let isStationary=null;
   let cut=null, revealed=null, erasedThread=null, placedStitches=null;
   let uncovered=null, addedLace=null, ribbonPaint=null, mountedPaint=null;
+  let pinkyBacking=null;
   for(const cat of [...modelRoles(model),...(laceFinish?['cut_edge']:[]),'opening','remove','outline']){
     if((replaceNativeWeb||crossLayers)&&(cat==='web'||cat==='cross_post'))continue;
     const after=group(current,cat);
@@ -378,6 +379,16 @@ function applyTrace(id,defaults,edited,map,w,h,{
         continue;
       }
       const previous=tracePaths(before,w,h), role=materialIds[cat];
+      const sidePanel=sidePanelBase&&before.length&&zproBackFields.includes(cat);
+      // The photo map includes edge pixels outside the simplified outline.
+      const currentPanelPaths=sidePanel&&after.length?new Set(after.map(s=>JSON.stringify(s.pts))):null;
+      const panelEdge=currentPanelPaths?tracePaths(before.filter(s=>!currentPanelPaths.has(JSON.stringify(s.pts))),w,h,2):null;
+      if(sidePanel&&cat==='back3'&&id==='first-base-pinky'){
+        pinkyBacking={
+          before:after.length?tracePaths(before,w,h,3):null,
+          after:after.length?tracePaths(after,w,h,3):null
+        };
+      }
       if(backing&&(cat==='laces'||(laceFinish&&cat==='cut_edge')||(!laceFinish&&role===loopRole))){
         const key=shape=>JSON.stringify(shape.pts);
         const saved=new Set(after.map(key)),old=new Set(before.map(key));
@@ -461,6 +472,10 @@ function applyTrace(id,defaults,edited,map,w,h,{
           continue;
         }
         const wasInside=previous[j*4+3]>=128, isInside=mask[j*4+3]>=128;
+        if(sidePanel&&owner[j]===role&&!isInside&&(!after.length||panelEdge[j*4+3]>=128)){
+          owner[j]=sidePanelBase[j*4];
+          continue;
+        }
         if(wasInside===isInside)continue;
         if(isInside)owner[j]=role;
         else if(owner[j]===role)owner[j]=catcherPanelId[role]&&legacy!==map?legacy[j*4]:1;
@@ -504,7 +519,7 @@ function applyTrace(id,defaults,edited,map,w,h,{
     }
   }
   const stitches=current.filter(shape=>shape.cat==='stitch_path'&&Array.isArray(shape.pts)&&shape.pts.length>=2);
-  return {owner,cut,revealed,erasedThread,placedStitches,uncovered,addedLace,ribbonPaint,mountedPaint,removedPieces,crossEdit,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
+  return {owner,cut,revealed,erasedThread,placedStitches,uncovered,addedLace,ribbonPaint,mountedPaint,removedPieces,crossEdit,pinkyBacking,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
 }
 
 function applyMountedCordFinish(output,w,h,footprint,shadow,edits,tones){
@@ -640,17 +655,25 @@ async function render(){
       if(zone>=materialIds.back1&&zone<=materialIds.back3&&(baseMaterials[i]===materialIds.body||baseMaterials[i]===materialIds.side_panel))
         nativeMaterials[i]=zone;
     }
-    // At a pinky lace's soft edge or after retracing a wrap, dye the
-    // photographed leather beneath it with the same Back 3 swatch.
-    const pinkyBackDye=id==='first-base-pinky'&&project.colours.back3;
-    const pinkySeatRole=(role,i)=>pinkyBackDye&&role===materialIds.body&&baseMaterials[i]!==7&&native.firstBasePanels?.[i+1]===materialIds.back3
-      ?materialIds.back3:role;
     const corrected=applyTrace(id,traceDefaults,saved,nativeMaterials,w,h,{
       legacy:native.mapping.data, threads:native.threads, backing:native.laceSeat??native.backing,
       stack:native.stack, crossLayers:native.cross&&!mounted?native:null,
       replaceNativeWeb:Boolean(mounted&&native.cross), laceFinish:Boolean(native.laceSeat),
-      stitchPieces:native.stitchPieces, deep:native.zproCords?.deep, pocketSeat:native.pocketSeat
+      stitchPieces:native.stitchPieces, deep:native.zproCords?.deep, pocketSeat:native.pocketSeat,
+      sidePanelBase:native.firstBasePanels?baseMaterials:null
     });
+    // The soft edge of a lace blends with the backing beneath it. Use the
+    // edited footprint at changed contours and the photo map everywhere else.
+    const pinkyBackDye=id==='first-base-pinky'&&project.colours.back3;
+    const pinkyBacking=corrected?.pinkyBacking;
+    const pinkySeatRole=(role,i)=>{
+      if(!pinkyBackDye||role!==materialIds.body||baseMaterials[i]===7)return role;
+      const photoPanel=native.firstBasePanels?.[i+1]===materialIds.back3;
+      const hasBacking=pinkyBacking
+        ?pinkyBacking.after&&(pinkyBacking.after[i+3]>=128||(photoPanel&&pinkyBacking.before[i+3]<128))
+        :photoPanel;
+      return hasBacking?materialIds.back3:role;
+    };
     const webEdits=mounted?applyTrace(mounted,defaults,saved,mapping.data,w,h,{
       threads:plate.threads,mountCord:plate.registeredCord
     }):null;
