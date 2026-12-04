@@ -110,16 +110,39 @@ def trace_materials(rgb, model):
         logo &= (b-r<26) & (r-g<28)
         # Grey straps are chromatically separate from both leathers. A hue
         # margin adds their dark cut ends without borrowing the stitched hide.
-        neutral = (chroma<32) & (g>42) & (r-g<17) & (g-b>-12)
+        neutral = (chroma<28) & (g>42) & (np.abs(r-g)<16) & (g>=b)
         lace = clean_lace_support(neutral & ~(wrist|belt|liner|welt|logo|tail|heel_edge), 2.2)
         lace |= clean_lace_support(neutral & lower_ties & ~logo,1.9)
+        # Feather one pixel of actual grey edge, without extending lace dye
+        # into the darker cyan panel below the web.
+        close_neutral = (chroma<25) & (g>37) & (np.abs(r-g)<16) & (g-b>-3)
+        lace |= close_neutral & ~(wrist|liner|welt|logo|heel_edge) & (ndi.distance_transform_edt(~lace)<1.6)
+        lace |= tail & (b-r>8) & (g-r>5)
+        # The lower knots lie over cyan leather whose dark cut edge is close
+        # to grey in hue. Limit these additions to the photographed wraps.
+        web_wraps = [
+            "688,467 705,464 727,452 736,456 738,469 719,483 702,490 691,489",
+            "721,478 737,470 751,473 767,476 785,474 780,484 760,495 743,495 729,489",
+            "737,501 759,495 775,480 795,470 810,465 806,483 797,496 778,505 755,508 732,506",
+            "791,503 810,486 819,468 818,448 830,438 843,430 854,439 853,454 846,472 835,485 810,500 787,511",
+            "867,467 875,447 875,431 883,402 895,386 903,399 900,421 893,441 880,463 862,476",
+        ]
+        wrap_support=np.logical_or.reduce([mask(shape,curve) for curve in web_wraps])
+        lace |= wrap_support & (chroma<39) & (r-g<17) & (g-b>-4)
         # The pink leather itself is also coloured. Only narrow dark-blue
         # fibres with a cool red/blue ratio enter this stitch layer.
         stitch = (b-r > -7) & (b-g>8) & (g<136) & (chroma<48) & ~(lace|tail|heel_edge)
+        web_return = mask(shape,"714,511 777,510 818,497 845,481 872,458 906,417 931,401 927,440 896,460 858,489 819,518 769,537 723,542")
+        stitch &= ~web_return
         wrist |= heel_edge
     else:
         back2 = np.logical_or.reduce([mask(shape,path) for path in c["back2"]])
         owner[back2]=11
+        # Protect silver and black embroidery, not the brown belt showing
+        # just outside its irregular backing.
+        logo &= (r-g<10) & (r-b<17)
+        logo = ndi.binary_fill_holes(cv.morphologyEx(logo.astype(np.uint8),
+            cv.MORPH_CLOSE,np.ones((3,3),np.uint8))>0)
         cool=(g-r>14) & (b-r>25) & (b>49)
         lace=clean_lace_support(cool & ~logo,2.1)
         stitch=cool & ~lace & (g>63) & ~liner
@@ -129,7 +152,7 @@ def trace_materials(rgb, model):
     owner[liner]=5
     owner[welt & (g>108) & (chroma<40) & ~liner & ~wrist]=16
     owner[stitch & ~logo & ~liner & (owner!=16)]=6
-    owner[lace]=3
+    owner[cv.medianBlur(lace.astype(np.uint8),3)>0]=3
     owner[logo]=7
     owner[alpha<8]=0
     return owner, alpha
