@@ -12,14 +12,23 @@ const models = {
   'first-base': [['cross','F-Cross Web'],['standard','First Mitt Web']]
 };
 const zoneNames = {body:'Basisleer',web:'Webleer',laces:'Veters',binding:'Bies',lining:'Voering',stitching:'Stiksel'};
+zoneNames.side_panel='Zijpaneel';
 const roles = Object.keys(zoneNames);
+const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_panel:8};
 const sideNames = {back:'achterkant',palm:'palm',thumb:'duimzijde',pinky:'pinkzijde'};
-const photoOnly = side => side==='thumb'||side==='pinky';
-const available = (model,side) => Object.hasOwn(sideNames,side)&&(!photoOnly(side)||model==='first-base');
-const original = {'body':95,'web':95,'laces':215,'binding':94,'lining':57,'stitching':171};
-const initial = {body:'70',web:'20',laces:'12',binding:'51',lining:'90',stitching:'12'};
+const sidePhoto = side => side==='thumb'||side==='pinky';
+const available = (model,side) => Object.hasOwn(models,model)&&Object.hasOwn(sideNames,side);
+// Reference exposure measured on the intact leather in each source plate.
+const exposures = {
+  'catcher-back':[0,78,82,217,88,44,171],
+  'catcher-palm':[0,73,71,216,88,63,171],
+  'first-base-back':[0,78,77,222,96,44,171],
+  'first-base-palm':[0,60,67,221,108,58,171]
+};
+const initial = {side_panel:'70',body:'70',web:'20',laces:'12',binding:'51',lining:'90',stitching:'12'};
 const canvas = $('mitt'), draw = canvas.getContext('2d');
 const viewCache = new Map();
+let showSource=false;
 let model='catcher', side='palm', part='web', projects={}, ticket=0;
 try {
   const saved=JSON.parse(localStorage.getItem(ACCESS));
@@ -49,7 +58,7 @@ function previews(){
   const reference=$('webReference');
   reference.src='assets/'+model+'-'+projects[model].web+'-reference.webp';
   reference.alt=$('web').selectedOptions[0].textContent+' in de SSK-catalogus';
-  $('summary').textContent=photoOnly(side)?viewLabel+' · productfoto voor het traceren':
+  $('summary').textContent=showSource?viewLabel+' · SSK-productfoto':
     isAlternate?'Webreferentie geselecteerd. In beeld staat het basisweb van dit model.':viewLabel;
   $('trace').href='tracer.html?view='+model+'-'+side;
   snapshot.set('model',model);snapshot.set('view',side);
@@ -65,7 +74,7 @@ async function decode(url){
 }
 function view(id){
   if(viewCache.has(id))return viewCache.get(id);
-  const pending=Promise.all([decode('assets/'+id+'.webp'),photoOnly(id.slice(id.lastIndexOf('-')+1))?null:decode('assets/'+id+'-id.png')]).then(([source,map])=>{
+  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png')]).then(([source,map])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -93,8 +102,8 @@ function tracePaths(shapes,w,h){
 
 function applyTrace(id,defaults,map,w,h){
   let edited;
-  try {edited=JSON.parse(localStorage.getItem(TRACE))?.shapes;} catch {}
-  if(!Array.isArray(edited)||edited.length>1200)return null;
+  try {edited=mittShapesFromSave(JSON.parse(localStorage.getItem(TRACE)),defaults.shapes);} catch {}
+  if(!Array.isArray(edited))return null;
   const original=defaults.shapes.filter(shape=>shape.view===id);
   const current=edited.filter(shape=>shape.view===id);
   const group=(shapes,cat)=>shapes.filter(shape=>shape.cat===cat);
@@ -111,12 +120,14 @@ function applyTrace(id,defaults,map,w,h){
         if(cat==='outline'?after.length&&mask[j*4+3]<128:mask[j*4+3]>=128)cut[j]=1;
       }
     }else{
-      const previous=tracePaths(before,w,h), role=roles.indexOf(cat)+1;
+      const previous=tracePaths(before,w,h), role=materialIds[cat];
       for(let j=0;j<owner.length;j++){
         const mapped=map?.[j*4];
         if(mapped===7 || (mapped===3 && cat!=='laces'))continue;
-        if(mask[j*4+3]>=128)owner[j]=role;
-        else if(previous[j*4+3]>=128&&owner[j]===role)owner[j]=1;
+        const wasInside=previous[j*4+3]>=128, isInside=mask[j*4+3]>=128;
+        if(wasInside===isInside)continue;
+        if(isInside)owner[j]=role;
+        else if(owner[j]===role)owner[j]=1;
       }
     }
   }
@@ -154,10 +165,18 @@ async function render(){
     if(revision!==ticket)return;
     const w=pixels.width,h=pixels.height;
     canvas.width=w;canvas.height=h;
+    if(showSource){draw.putImageData(pixels,0,0);$('loading').hidden=true;return;}
     const corrected=applyTrace(id,defaults,mapping?.data,w,h);
     const output=draw.createImageData(w,h);
-    const targets=chosen.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
-    const mids=roles.map(role=>original[role]);
+    const targets=Object.fromEntries(roles.map((role,i)=>[materialIds[role],[1,3,5].map(k=>parseInt(chosen[i].slice(k,k+2),16))]));
+    const mids=exposures[id];
+    const tones=Object.fromEntries(Object.entries(targets).map(([role,base])=>[role,
+      Array.from({length:256},(_,tone)=>{
+        const light=tone/128;
+        const highlight=1-Math.exp(-.4*Math.max(0,light-1));
+        return base.map(channel=>light<1?channel*(.08+.92*light):channel+(255-channel)*highlight);
+      })
+    ]));
     for(let i=0, j=0;i<output.data.length;i+=4,j++){
       const label=corrected?.owner[j]??mapping?.data[i]??7;
       if(!label||corrected?.cut?.[j])continue;
@@ -168,12 +187,10 @@ async function render(){
         continue;
       }
       const l=.27*r+.55*g+.18*b;
-      const index=label-1, rgb=targets[index], factor=Math.max(.15,Math.min(1.9,l/mids[index]));
-      for(let k=0;k<3;k++){
-        const white=rgb[k]>192;
-        output.data[i+k]=white ? (factor>1?rgb[k]+(255-rgb[k])*(1-Math.exp(1-factor)):rgb[k]*(.19+.81*factor))
-                                : rgb[k]*factor+(255-rgb[k])*Math.max(0,factor-1)*.12;
-      }
+      const sourceRole=mapping.data[i];
+      const tone=mids?Math.max(10,Math.min(255,Math.round(128*l/(mids[sourceRole]||75)))):mapping.data[i+1];
+      const rgb=tones[label][tone];
+      output.data[i]=rgb[0];output.data[i+1]=rgb[1];output.data[i+2]=rgb[2];
       output.data[i+3]=a;
     }
     draw.putImageData(output,0,0);
@@ -185,12 +202,24 @@ async function render(){
 }
 function controls(){
   $('model').value=model;
-  document.querySelector('.picker').hidden=photoOnly(side);
+  document.querySelector('.picker').hidden=showSource;
+  $('sourcePhoto').hidden=!sidePhoto(side);
+  $('sourcePhoto').setAttribute('aria-pressed',String(showSource));
+  $('sourcePhoto').textContent=showSource?'Terug naar ontwerp':'Productfoto';
   $('web').replaceChildren(...models[model].map(([key,label])=>new Option(label,key)));
   $('web').value=projects[model].web;
-  if(side==='palm'&&part==='lining')part='web';
-  $('part').replaceChildren(...roles.filter(key=>key!=='lining'||side==='back').map(key=>new Option(zoneNames[key],key)));
+  const visibleRoles=roles.filter(key=>{
+    if(key==='side_panel')return sidePhoto(side);
+    if(key==='binding'&&model==='catcher'&&side==='thumb')return false;
+    if(key==='web')return side!=='pinky';
+    if(key==='lining')return side==='back'||(model==='first-base'&&side==='pinky')||(model==='catcher'&&side==='thumb');
+    return true;
+  });
+  if(!visibleRoles.includes(part))part=visibleRoles[0];
+  $('part').replaceChildren(...visibleRoles.map(key=>new Option(zoneNames[key],key)));
   $('part').value=part;
+  $('modelSource').href=model==='catcher'?'https://item.rakuten.co.jp/bbtown/pnsm04426f-4812s-l/':
+    'https://sskbaseballshop.com/gloves/ssk-limited-edition-andrew-vaughn-zpro-13-baseball-first-base-mitt-zpvaughn-1300cmlblk/';
   $('catalogue').src=$('catalogueLink').href='assets/'+model+'-catalogue.webp';
   for(const button of document.querySelectorAll('[data-side]')){
     button.hidden=!available(model,button.dataset.side);
@@ -204,13 +233,14 @@ function swatches(){
   for(const button of $('palette').children)button.setAttribute('aria-pressed',String(button.dataset.colour===current));
   $('selection').textContent=zoneNames[part]+' · '+colours[current][0];
 }
-function update(){if(!available(model,side))side='palm';persist();controls();render();}
+function update(){showSource=false;if(!available(model,side))side='palm';persist();controls();render();}
 for(const [key,[name,hex]] of Object.entries(colours)){
   const button=document.createElement('button');button.type='button';button.title=name;
   button.dataset.colour=key;button.setAttribute('aria-label',name);button.style.setProperty('--swatch',hex);
   button.onclick=()=>{projects[model].colours[part]=key;persist();swatches();render();};
   $('palette').append(button);
 }
+$('sourcePhoto').onclick=()=>{showSource=!showSource;controls();render();};
 $('model').onchange=()=>{model=$('model').value;update();};
 $('web').onchange=()=>{projects[model].web=$('web').value;persist();previews();};
 $('part').onchange=()=>{part=$('part').value;swatches();};

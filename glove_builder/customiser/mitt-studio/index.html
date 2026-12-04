@@ -15,6 +15,7 @@
       <div id="stage"><canvas id="mitt" role="img"></canvas><p id="loading" role="status">Voorbeeld laden…</p></div>
       <div class="stage-actions">
         <nav aria-label="Aanzicht"><button type="button" data-side="back">Achterkant</button><button type="button" data-side="palm">Palm</button><button type="button" data-side="thumb" hidden>Duimzijde</button><button type="button" data-side="pinky" hidden>Pinkzijde</button></nav>
+        <button id="sourcePhoto" type="button" aria-pressed="false" hidden>Productfoto</button>
         <a id="trace" href="tracer.html" target="_blank" rel="noopener">Open tracer ↗</a>
       </div>
       <p class="hint" id="summary" aria-live="polite"></p>
@@ -22,7 +23,7 @@
     <aside>
       <h1>Ontwerp je mitt</h1>
       <label for="model">Model</label>
-      <select id="model"><option value="catcher">Catcher 044</option><option value="first-base">Eerste honk</option></select>
+      <select id="model"><option value="catcher">Catcher 044 SBN</option><option value="first-base">Eerste honk · ZPro</option></select>
       <label for="web">Webreferentie</label><div class="web-options"><select id="web"></select><img id="webReference" width="72" height="68" alt=""></div>
       <div class="picker">
         <label for="part">Kleur per onderdeel</label><select id="part"></select>
@@ -31,11 +32,13 @@
       </div>
       <details>
         <summary>SSK-catalogus</summary>
+        <p><a id="modelSource" target="_blank" rel="noopener">Productfoto’s van deze mitt ↗</a></p>
         <a id="catalogueLink" href="" target="_blank" rel="noopener"><img id="catalogue" alt="SSK-catalogus met onderdeelindeling"></a>
       </details>
       <p class="hint">Lokale ontwerpproef. Kleuren en contourwijzigingen worden op dit apparaat bewaard.</p>
     </aside>
   </main>
+  <script src="upgrade-traces.js"></script>
   <script type="module" src="mitt.js"></script>
 </body>
 </html>
