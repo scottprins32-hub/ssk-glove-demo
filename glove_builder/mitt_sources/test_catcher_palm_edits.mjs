@@ -147,10 +147,52 @@ test('the 3300 palm trace is added to v27 saves without rewriting the existing p
   const saved=structuredClone(defaults.find(shape=>shape.view==='catcher-3300-back'&&shape.cat==='laces'));
   saved.pts[0][0]+=3;
   const upgrade=(shapes,mittVersion)=>structuredClone(env.mittShapesFromSave({shapes,mittVersion},defaults));
+  const recess=defaults.filter(shape=>shape.view===saved.view&&shape.cat==='web_recess');
   assert.deepEqual(upgrade([saved],27).filter(isNew),palm);
-  assert.deepEqual(upgrade([saved],27).filter(shape=>!isNew(shape)),[saved]);
-  assert.deepEqual(upgrade([saved,palm[0]],27),[saved,palm[0]]);
-  assert.deepEqual(upgrade([saved],28),[saved]);
+  assert.deepEqual(upgrade([saved],27).filter(shape=>!isNew(shape)),[saved,...recess]);
+  assert.deepEqual(upgrade([saved,palm[0]],27),[saved,palm[0],...recess]);
+  assert.deepEqual(upgrade([saved],28),[saved,...recess]);
+});
+
+test('the 3300 back refit only replaces stock contours and retains authored v32 geometry',()=>{
+  const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
+  const defaults=JSON.parse(read('traces.json')).shapes;
+  const env=createContext({atob});
+  for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
+  const view='catcher-3300-back';
+  const is=(cat)=>shape=>shape.view===view&&shape.cat===cat;
+  const archive=(cat,generation=32)=>structuredClone(runInContext(
+    'originalContours(catcher3300TraceHistory('+JSON.stringify(cat)+','+generation+'))',env
+  )).map(shape=>({...shape,view,cat}));
+  const stock=archive('web');
+  const back=archive('back1');
+  back[0].pts[0][0]+=3;
+  const lace=structuredClone(defaults.find(is('laces')));
+  const other=structuredClone(defaults.find(shape=>shape.view==='first-base-back'));
+  const saved=[...stock,...back,lace,other];
+  const upgrade=(shapes,mittVersion)=>structuredClone(env.mittShapesFromSave({shapes,mittVersion},defaults));
+  const updated=upgrade(saved,32);
+  assert.deepEqual(updated.filter(is('web')),defaults.filter(is('web')));
+  assert.deepEqual(updated.filter(is('web_recess')),defaults.filter(is('web_recess')));
+  assert.deepEqual(updated.filter(is('back1')),back.map(shape=>({...shape,legacyCatcher3300:32})));
+  assert.deepEqual(updated.filter(is('laces')),[lace]);
+  assert.deepEqual(updated.filter(shape=>shape.view!==view),[other]);
+  assert(!updated.some(is('stitching')));
+  const withoutRecess=updated.filter(shape=>!is('web_recess')(shape));
+  assert.deepEqual(upgrade(withoutRecess,33),withoutRecess);
+
+  // Both of these stock geometries were written with the same version.
+  const olderLaces=archive('laces',27);
+  const olderWeb=archive('web',27);
+  const oldest=upgrade([...olderLaces,...olderWeb],27);
+  assert.deepEqual(oldest.filter(is('web')),defaults.filter(is('web')));
+  assert.deepEqual(oldest.filter(is('laces')),defaults.filter(is('laces')));
+  olderLaces[0].pts[0][0]+=3;
+  const earliestEdit=upgrade([...olderLaces,...olderWeb],27);
+  assert.deepEqual(earliestEdit.filter(is('laces')),olderLaces.map(shape=>({...shape,legacyCatcher3300:27})));
+  const latest27=upgrade([...defaults.filter(is('laces')),...stock],27);
+  assert.deepEqual(latest27.filter(is('web')),defaults.filter(is('web')));
+  assert.deepEqual(latest27.filter(is('laces')),defaults.filter(is('laces')));
 });
 
 test('adding side leather preserves older authored ZPro laces and panel traces',()=>{

@@ -41,7 +41,7 @@ const zoneNames = {body:'Basisleer',web:'Webleer',laces:'Veters',binding:'Bies',
 zoneNames.side_panel='Zijpaneel';
 zoneNames.web2='Web 2 · middenstrook';
 const originalRoles = Object.keys(zoneNames);
-Object.assign(zoneNames,{back1:'Rug 1 · rond het web',back2:'Rug 2 · duimkant',back3:'Rug 3 · bij de pols',back4:'Rug 4 · pinkkant',thumb_loop:'Duimlus',pinky_loop:'Pinklus',welting:'Welting'});
+Object.assign(zoneNames,{back1:'Back 1 · rand rond het web',back2:'Back 2 · tussen web en polsband',back3:'Back 3 · grote rugplaat',back4:'Rug 4 · pinkkant',thumb_loop:'Duimlus',pinky_loop:'Pinklus',welting:'Welting'});
 const roles=Object.keys(zoneNames);
 const photoRoles=roles.filter(key=>key!=='side_panel');
 const catcherPanels={back1:'Rug 1 · buitenschaal',back2:'Rug 2 · duimplaat',back3:'Rug 3 · bij het web',back4:'Rug 4 · tussen de biezen',back5:'Rug 5 · pinkrand',thumb_loop:'Duimlus',pinky_loop:'Pinklus',adjuster:'Verstelband',uloop:'Houder van de verstelband',welting:'Lengtebies tussen de vingerpanelen',belt:'Belt · polsband',toe:'Toe',palm:'Palm'};
@@ -56,13 +56,13 @@ const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_pane
 const materialFields=Object.fromEntries(Object.entries(materialIds).map(([field,id])=>[id,field]));
 const englishFields={
   body:'Base leather',web:'Web leather',web2:'Web 2 · centre strip',laces:'Laces',binding:'Binding',
-  lining:'Lining',stitching:'Stitching',side_panel:'Side panel',back1:'Back 1 · around the web',
-  back2:'Back 2 · thumb panel',back3:'Back 3 · near the wrist',back4:'Back 4 · pinky panel',
+  lining:'Lining',stitching:'Stitching',side_panel:'Side panel',back1:'Back 1 · panel around the web',
+  back2:'Back 2 · between web and wrist strap',back3:'Back 3 · main back panel',back4:'Back 4 · pinky panel',
   back5:'Back 5 · pinky edge',thumb_loop:'Thumb loop',pinky_loop:'Pinky loop',welting:'Welting',
   adjuster:'Adjuster strap',uloop:'Adjuster strap keeper',cross_post:'Web 2 · centre post',belt:'Belt · wrist strap',toe:'Toe',palm:'Palm'
 };
 const englishCatcherPanels={
-  back1:'Back 1 · outer shell',back3:'Back 3 · near the web',
+  back1:'Back 1 · outer shell',back2:'Back 2 · thumb panel',back3:'Back 3 · near the web',
   back4:'Back 4 · between the welts',welting:'Welting between the fingers'
 };
 const leatherFields={
@@ -209,7 +209,7 @@ function view(id,legacyCords=false){
   const laceSeat=nativeCatcher?decode('assets/'+id+'-lace-seat.png'):null;
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
   const fitted=/^first-base-fit-(back|palm|thumb)$/.test(id);
-  const thread=(id==='catcher-3350-back'||fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
+  const thread=(/^catcher-(3300|3350)-back$/.test(id)||fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
   const registeredCord=fitted?decode('assets/'+id+'-cord.webp'):null;
   const laceJoins=/^catcher-ii-(back|thumb)$/.test(id)?decode('assets/'+id+'-lace-joins.webp'):null;
   const cordShadow=fitted&&!id.endsWith('-palm')?decode('assets/'+id+'-cord-shadow.webp'):null;
@@ -342,7 +342,7 @@ function applyTrace(id,defaults,edited,map,w,h,{
   let cut=null, revealed=null, erasedThread=null, placedStitches=null;
   let uncovered=null, addedLace=null, ribbonPaint=null, mountedPaint=null;
   let pinkyBacking=null;
-  const photographedDetails=id==='catcher-3350-back'?['web_recess']:[];
+  const photographedDetails=/^catcher-(3300|3350)-back$/.test(id)?['web_recess']:[];
   for(const cat of [...photographedDetails,...modelRoles(model),...(laceFinish?['cut_edge']:[]),'opening','remove','outline']){
     if((replaceNativeWeb||crossLayers)&&(cat==='web'||cat==='cross_post'))continue;
     const after=group(current,cat);
@@ -351,8 +351,10 @@ function applyTrace(id,defaults,edited,map,w,h,{
     const defaultsInView=group(original,cat);
     const old3350=id==='catcher-3350-back'&&after.find(shape=>shape.legacyCatcher3350)?.legacyCatcher3350;
     const catcher3350History=old3350?catcher3350TraceHistory(cat,old3350):null;
+    const old3300=id==='catcher-3300-back'&&after.find(shape=>shape.legacyCatcher3300)?.legacyCatcher3300;
+    const catcher3300History=old3300?catcher3300TraceHistory(cat,old3300):null;
     const firstMittHistory=after.some(shape=>shape.legacyFirstMittMount===cat)?firstMittMountHistory(id,cat):null;
-    const history=catcher3350History||firstMittHistory;
+    const history=catcher3300History||catcher3350History||firstMittHistory;
     let before=history?originalContours(history):defaultsInView;
     if(bindingHistory){
       before=originalContours(bindingHistory);
@@ -1102,7 +1104,7 @@ async function render(){
   }
 }
 function fieldLabel(key,photoModel,splitWeb){
-  if(model==='first-base'&&zproBackFields.includes(key))return 'Back '+(zproBackFields.indexOf(key)+1);
+  if(model==='first-base'&&zproBackFields.includes(key))return localText(zoneNames[key],englishFields[key]);
   if(isCatcherBack()&&(key==='back1'||key==='back2'))return key==='back1'?'Back 1':'Back 2';
   if(key==='web'&&model==='first-base'&&!splitWeb)return localText('Web 1 · dwarsstroken','Web 1 · crossbars');
   if(key==='web'&&splitWeb)return localText('Web 1 · bovenstrook','Web 1 · top strip');

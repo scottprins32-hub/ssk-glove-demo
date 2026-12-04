@@ -26,7 +26,7 @@ PARTS = {
     16: ("welting", "Welting", "#bcbab2"), 22: ("belt", "Belt · polsband", "#656996"),
 }
 RECESS = 25
-BACK_3350_PARTS = {**PARTS, RECESS: ("web_recess", "Diepte achter het web", "#383540")}
+BACK_PARTS = {**PARTS, RECESS: ("web_recess", "Diepte achter het web", "#383540")}
 LEATHER = (2, 10, 11, 22)
 PHOTOS = {"3300": "SE-CM-3300-PIN-COL.jpg", "3350": "SE-CM-3350-CHO-COL.jpg"}
 PALM_PHOTO = "SE-CM-3300-PIN-COL Inside.jpg"
@@ -37,7 +37,7 @@ PALM_PARTS.update({
 })
 CURVES = {
     "3300": {
-        "web": "686,38 727,35 778,54 820,80 864,121 907,173 946,232 976,306 986,374 977,422 955,444 930,455 897,473 868,478 849,467 822,488 793,480 761,472 739,463 704,448 671,425 643,400 616,366 590,330 575,295 565,265 570,236 583,206 604,176 631,153 648,139 668,123 683,108 678,84",
+        "web": "686,38 727,35 778,54 820,80 864,121 907,173 946,232 976,306 986,374 977,422 955,444 930,455 908,465 882,488 852,511 823,529 792,541 763,545 737,542 708,531 678,515 651,495 626,469 604,438 585,405 569,369 556,332 546,291 539,254 536,210 538,171 547,134 556,99 563,77 560,67 626,53",
         "belt": "221,642 271,655 327,660 386,654 438,643 486,633 527,625 544,633 553,649 558,668 564,690 567,717 561,748 547,774 520,807 489,830 453,846 423,856 384,861 340,858 308,850 284,837 268,819 252,797 240,779 235,754 230,718",
         "wristOuter": "199,696 190,668 190,637 197,608 212,584 231,566 255,553 283,546 316,541 364,536 415,533 468,532 512,531 539,538 556,552 569,574 575,594 573,613 562,632 544,647 523,658 488,668 443,678 398,684 351,687 300,684 254,677 226,670 234,704 242,730 227,743 210,725",
         "wristInner": "213,633 222,607 235,588 254,576 280,568 319,563 360,559 412,554 462,551 513,553 538,558 550,568 557,584 559,600 555,616 542,629 526,637 497,646 458,653 418,660 375,666 322,667 272,664 239,658 223,652",
@@ -87,6 +87,31 @@ def mask(shape, spec, width=None):
         cv.fillPoly(patch, [points(spec)], 1)
     return patch.astype(bool)
 
+
+# Stitching on the 3300 is dark blue on both pink and cyan leather. These
+# corridors follow the photographed rows and exclude the wrist and logo edges.
+STITCH_RUNS_3300 = (
+    (17, "253,167 275,168 292,181 296,206 294,238 292,278 289,322 288,371 290,418 296,472 301,524"),
+    (16, "244,168 225,185 207,216 191,252 176,292 162,337 151,382 142,426 141,473 143,518"),
+    (16, "399,100 378,111 353,133 334,162 319,197 307,232 300,268 294,308 296,345 302,391 309,436 318,491 322,542"),
+    (15, "397,101 418,104 432,113 434,129 427,159 418,192 408,222 403,252 400,283 400,332 404,377"),
+    (15, "407,321 416,269 430,221 442,178 457,143 478,115 502,98 527,91 546,90 555,101 549,125 539,152 532,184 528,217 528,255 531,297 539,341 551,386 566,423 585,458 608,486 635,510 664,529 697,544 728,551 761,552 792,546 823,534 853,516"),
+    (15, "405,538 408,487 412,436 419,392 429,350 442,321 459,302 478,295 495,300 509,314 521,340 529,368 535,409 538,456 541,506 542,535"),
+    (10, "246,555 279,550 321,543 367,538 415,535 462,530 510,530"),
+    (10, "223,670 266,681 312,687 357,689 411,683 462,674 508,661 533,650"),
+    (15, "544,648 554,672 558,703 557,733 546,765 523,791 495,816 463,833 420,848 376,855 336,852 308,845 283,830"),
+    (15, "689,66 732,83 770,112 805,141 836,173 867,211 894,249 914,281 936,326 951,364"),
+    (16, "720,153 755,176 789,202 819,230 845,257 875,292 899,327 920,368 922,382"),
+    (18, "611,245 636,269 660,295 689,327 717,360 746,393 774,425 789,445"),
+    (13, "594,164 579,209 572,255 577,297 591,340 613,384 636,418 673,457"),
+)
+
+# Only the sunk surfaces beside and between the crossbars. The white opening
+# above them keeps the alpha from the cutout rather than taking this material.
+WEB_RECESSES_3300 = (
+    "642,178 654,164 673,143 687,127 694,133 685,150 670,165 656,183 648,197",
+    "637,177 643,180 653,191 664,201 674,213 683,225 699,241 718,255 742,279 761,305 788,337 811,367 829,399 842,427 838,447 820,422 806,394 792,374 769,350 742,322 719,285 695,254 677,228 665,214 656,202 646,191 638,183",
+)
 
 
 # Double runs of cyan thread sit between the same-hued laces. Search their
@@ -199,11 +224,17 @@ def trace_materials(rgb, model):
         ]
         wrap_support=np.logical_or.reduce([mask(shape,curve) for curve in web_wraps])
         lace |= wrap_support & (chroma<39) & (r-g<17) & (g-b>-4)
-        # The pink leather itself is also coloured. Only narrow dark-blue
-        # fibres with a cool red/blue ratio enter this stitch layer.
-        stitch = (b-r > -7) & (b-g>8) & (g<136) & (chroma<48) & ~(lace|tail|heel_edge)
-        web_return = mask(shape,"714,511 777,510 818,497 845,481 872,458 906,417 931,401 927,440 896,460 858,489 819,518 769,537 723,542")
-        stitch &= ~web_return
+        paths=np.logical_or.reduce([mask(shape,curve,width) for width,curve in STITCH_RUNS_3300])
+        slots=np.logical_or.reduce([mask(shape,curve) for curve in WEB_RECESSES_3300])
+        # A dark slot is visible between the pink and blue crossbars.
+        # The grey cord stays in front.
+        recess=slots & ((g<85) | ((g<112) & (r<107))) & ~lace
+        recess=cv.morphologyEx(recess.astype(np.uint8),cv.MORPH_CLOSE,np.ones((5,5),np.uint8))>0
+        recess=ndi.binary_fill_holes(recess) & slots & ~lace
+        sewn_pink=(b-r>-16)&(b-g>12)&(r-g<42)
+        sewn_blue=(g-r>12)&(b-r>27)&(b-g>0)
+        ink=(cv.GaussianBlur(g,(0,0),2)-g>6)&(g>47)&(g<137)
+        stitch=paths & ink & (sewn_pink|sewn_blue) & ~(lace|tail|heel_edge|recess|wrist)
         wrist |= heel_edge
     else:
         back2 = np.logical_or.reduce([mask(shape,path) for path in c["back2"]])
@@ -219,11 +250,13 @@ def trace_materials(rgb, model):
     owner[wrist & ~liner]=4
     owner[liner]=5
     owner[welt & (g>108) & (chroma<40) & ~liner & ~wrist]=16
-    stitch_base=owner.copy() if model=="3350" else None
+    stitch_base=owner.copy()
     owner[stitch & ~logo & ~liner & (owner!=16)]=6
     owner[cv.medianBlur(lace.astype(np.uint8),3)>0]=3
+    if model=="3300":
+        recess &= owner==2
+    owner[recess]=RECESS
     if model=="3350":
-        owner[recess]=RECESS
         isolated,components=ndi.label(alpha>=8,structure=np.ones((3,3),bool))
         sizes=np.bincount(isolated.ravel(),minlength=components+1)
         alpha[(isolated!=0) & (sizes[isolated]<=20)]=0
@@ -396,7 +429,10 @@ def save_view(data,assets,view,title,filename,rgb,ids,alpha,parts,leather,stitch
     if thread_plate is not None:
         stitch_base=np.pad(stitch_base,PAD)
         r,g,b=rgba[:,:,:3].astype(np.float32).transpose(2,0,1)
-        strength=np.minimum((g-r-11)/30,(b-r-18)/42).clip(0,1)
+        if view=="catcher-3300-back":
+            strength=((cv.GaussianBlur(g,(0,0),2)-g-5)/21).clip(0,1)
+        else:
+            strength=np.minimum((g-r-11)/30,(b-r-18)/42).clip(0,1)
         thread_plate[thread_pixels,0]=stitch_base[thread_pixels]
         thread_plate[thread_pixels,2]=np.rint(255*(.28+.62*strength[thread_pixels]))
     for role in parts:
@@ -447,24 +483,23 @@ def save_view(data,assets,view,title,filename,rgb,ids,alpha,parts,leather,stitch
         append(category,title,ids==role,2 if role==6 else 8,.28 if role==6 else .55)
 
 
-def generate(photo_dir, studio, only_palm=False, only_3350=False):
+def generate(photo_dir, studio, only_palm=False, only_3350=False, only_3300=False):
     assets=studio/"assets"
     trace_file=studio/"traces.json"
     data=json.loads(trace_file.read_text())
     backs=() if only_palm else PHOTOS.items()
     for model,filename in backs:
-        if only_3350 and model!="3350":
+        if (only_3350 and model!="3350") or (only_3300 and model!="3300"):
             continue
         view=f"catcher-{model}-back"
         image=ImageOps.exif_transpose(Image.open(photo_dir/filename)).convert("RGB")
         height=round(WIDTH*image.height/image.width)
         rgb=np.array(image.resize((WIDTH,height),Image.Resampling.LANCZOS))
         ids,alpha,stitch_base=trace_materials(rgb,model)
-        parts=BACK_3350_PARTS if model=="3350" else PARTS
-        save_view(data,assets,view,f"SE-CM-{model} · achterkant",filename,rgb,ids,alpha,parts,LEATHER,stitch_base)
+        save_view(data,assets,view,f"SE-CM-{model} · achterkant",filename,rgb,ids,alpha,BACK_PARTS,LEATHER,stitch_base)
         if model=="3350":
             register_cords(assets,data,stitch_base)
-    if not only_3350:
+    if not (only_3350 or only_3300):
         photo=ImageOps.exif_transpose(Image.open(photo_dir/PALM_PHOTO)).convert("RGB")
         height=round(WIDTH*photo.height/photo.width)
         rgb=np.array(photo.resize((WIDTH,height),Image.Resampling.LANCZOS))
@@ -487,5 +522,6 @@ if __name__=="__main__":
     selection=parser.add_mutually_exclusive_group()
     selection.add_argument("--only-palm",action="store_true")
     selection.add_argument("--only-3350",action="store_true")
+    selection.add_argument("--only-3300",action="store_true")
     args=parser.parse_args()
-    generate(args.photo_dir,args.studio,args.only_palm,args.only_3350)
+    generate(args.photo_dir,args.studio,args.only_palm,args.only_3350,args.only_3300)
