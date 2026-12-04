@@ -109,8 +109,14 @@ function previousPalmShapes(snapshot,defaults){
   return kept.concat(defaults.filter(shape=>shape.view==='catcher-palm'&&shape.palmRow));
 }
 
-function mittShapesFromSave(snapshot,defaults){
+function previousCrossShapes(snapshot,defaults){
   const shapes=previousPalmShapes(snapshot,defaults);
   if(!shapes||snapshot.mittVersion>=12)return shapes;
   return refitFirstMittGroups(shapes,defaults,originalZproCrossGroups);
+}
+
+function mittShapesFromSave(snapshot,defaults){
+  const shapes=previousCrossShapes(snapshot,defaults);
+  if(!shapes||snapshot.mittVersion>=13)return shapes;
+  return refitFirstMittGroups(shapes,defaults,originalCatcherLaces);
 }
