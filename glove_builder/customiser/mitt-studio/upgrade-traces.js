@@ -2,10 +2,12 @@
 // Preserve hand-drawn work when adding the first material contours to older saves.
 function mittShapesFromSave(snapshot,defaults) {
   if (!Array.isArray(snapshot?.shapes)) return null;
-  if (snapshot.mittVersion >= 6) return snapshot.shapes;
+  if (snapshot.mittVersion >= 7) return snapshot.shapes;
   const edited = new Set(snapshot.shapes.map(s=>s.view+'|'+s.cat));
   const introduced = defaults.filter(shape=>{
     if (edited.has(shape.view+'|'+shape.cat)) return false;
+    if (/^peof535-(cross|standard)-(thumb|pinky)$/.test(shape.view)) return true;
+    if (snapshot.mittVersion >= 6) return false;
     if (/^catcher-(back|thumb|pinky)$/.test(shape.view)&&/^(back[1-5]|welting|adjuster|thumb_loop|pinky_loop|uloop)$/.test(shape.cat)) return true;
     if (snapshot.mittVersion >= 5) return false;
     if (shape.view.startsWith('peof535-')) return true;

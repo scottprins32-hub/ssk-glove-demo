@@ -1,4 +1,4 @@
-"""Rebuild the four native PEOF535 views in the local mitt studio from the catalogued RHT products."""
+"""Rebuild the native PEOF535 views in the local mitt studio from the catalogued RHT products."""
 from pathlib import Path
 import cv2 as cv
 import numpy as np
@@ -6,6 +6,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 import json,re
 import peof535_guides as refine
+import peof535_sides
 import argparse
 
 # Two different photographed PEOF535s for right-handed throwers:
@@ -16,6 +17,7 @@ import argparse
 args=argparse.ArgumentParser(description=__doc__)
 args.add_argument('photos',type=Path,help='folder with the four JPEGs and adjacent -alpha.png masks')
 args.add_argument('--studio',type=Path,default=Path(__file__).resolve().parents[1]/'customiser/mitt-studio')
+args.add_argument('--sides-only',action='store_true',help='Rebuild only the registered side photographs')
 options=args.parse_args()
 HERE=options.photos
 S=options.studio
@@ -24,6 +26,16 @@ SOURCES={
  ('cross','palm'): HERE/'000000033574_2_HaItc5s.jpg',
  ('standard','back'): HERE/'000000026125_1_3yTFuwD.jpg',
  ('standard','palm'): HERE/'000000026125_2_2raw2oX.jpg'}
+side_sources={(kind, side): HERE/f'fm-{kind}-{index}.jpg'
+              for kind in ['cross','standard'] for side,index in [('thumb',4),('pinky',5)]}
+if options.sides_only:
+    SOURCES=side_sources
+elif any(file.exists() for file in side_sources.values()):
+    SOURCES.update(side_sources)
+for file in SOURCES.values():
+    for required in (file,file.with_name(file.stem+'-alpha.png')):
+        if not required.is_file():
+            args.error(f'Missing source: {required}')
 ROLES=[('body','Palmleer','#233954'),('web','Web 1 · bovenstrook','#b28444'),('laces','Veters','#e4cda2'),('binding','Bies','#73957d'),('lining','Voering','#513f31'),('stitching','Stiksel','#b49a7e'),('badge','SSK-logo','#555555'),('side_panel','Zijpaneel','#4b5e71'),('web2','Web 2','#a52e37'),('back1','Rug 1 · rond het web','#4479a5'),('back2','Rug 2 · duimkant','#db7c96'),('back3','Rug 3 · bij de pols','#8390a0'),('back4','Rug 4 · pinkkant','#855455'),('thumb_loop','Duimlus','#68c7c9'),('pinky_loop','Pinklus','#efe3cc'),('welting','Welting','#c48852')]
 SZ=700
 PAD=24
@@ -144,7 +156,10 @@ def contours(mask,area,tol):
 
 def build(kind,side,file):
     id='peof535-'+kind+'-'+side
-    rgb,a,ids,l=material_map(kind,side,file)
+    if side in ('thumb','pinky'):
+        rgb,a,ids,l=peof535_sides.material_map(kind,side,file,poly,line)
+    else:
+        rgb,a,ids,l=material_map(kind,side,file)
     tone=np.zeros_like(ids)
     for i in np.unique(ids):
         if not i:continue
@@ -153,6 +168,10 @@ def build(kind,side,file):
         top=quantile(samples,96,mid+28)
         high=128+83*np.clip((l-mid)/max(24,top-mid),0,1.42)
         response=np.where(l<mid,low,high)
+        if side in ('thumb','pinky'):
+            # Preserve the product exposure without stretching a narrow hide tonal range.
+            ratio=(l+10)/(mid+10)
+            response=np.where(ratio<1,128*ratio**.82,128+74*np.log(ratio.clip(1)))
         if side=='palm' and kind=='standard' and i==1:
             donor=material_map('cross','palm',SOURCES['cross','palm'])
             response = 128+np.clip((l-mid)*.95,-100,20)+refine.recover_pocket_light(l,ids,donor[3],donor[2])
@@ -175,11 +194,11 @@ def build(kind,side,file):
         if i==7:continue
         add(cat,name,material[:,:,0]==i,3 if i==6 else 13,.5 if i==3 else .65)
     labels=[dict(id=k,field=k,label=n,hex=c) for k,n,c in ROLES]
-    title=('F-Cross' if kind=='cross' else 'First Mitt Web')+' · '+('rug' if side=='back' else 'palm')
+    title=('F-Cross' if kind=='cross' else 'First Mitt Web')+' · '+{'back':'rug','palm':'palm','thumb':'duimzijde','pinky':'pinkzijde'}[side]
     desc=dict(label='PEOF535 · '+title,w=raw.shape[1],h=raw.shape[0],legend=labels,render=f'assets/{id}.webp',idmap=f'assets/{id}-id.png',source='SSK PEOF535 · Fujispo · '+('PE2512X209047C023210' if kind=='cross' else 'PEOF535 First Mitt Web'))
     print(id,len(shapes),[(int(i),int((ids==i).sum())) for i in np.unique(ids)])
     return id,desc,shapes
-j=json.loads((S/'traces.json').read_text());j['shapes']=[s for s in j['shapes'] if not s['view'].startswith('peof535-')]
+j=json.loads((S/'traces.json').read_text());replaced={f'peof535-{kind}-{side}' for kind,side in SOURCES};j['shapes']=[s for s in j['shapes'] if s['view'] not in replaced]
 for (kind,side),file in SOURCES.items():
     k,desc,shapes=build(kind,side,file);j['views'][k]=desc;j['shapes'].extend(shapes)
 data=json.dumps(j,separators=(',',':'));(S/'traces.json').write_text(data+'\n')

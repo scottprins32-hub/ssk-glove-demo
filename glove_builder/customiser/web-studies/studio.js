@@ -3,13 +3,19 @@ import { stageBackground } from '../stage-background.js';
 
 const $ = id => document.getElementById(id);
 const concepts = {basket:'Basket',sms:'SMS','sasaki-1':'Sasaki I','sasaki-2':'Sasaki II'};
+const photographicWebs = {
+  sms:'https://item.rakuten.co.jp/fujispo/pe2410x602020c201210/',
+  'sasaki-1':'https://item.rakuten.co.jp/fujispo/pe2312x149393c931210/',
+  'sasaki-2':'https://item.rakuten.co.jp/fujispo/s2303404057/'
+};
+let showCatalogue=false;
 const offered = {'h-web':'H-Web','spiral-i':'Spiral I','standard-i':'Standard I',smk:'SMK',smlee:'SMLEE','modified-trapeze':'Modified Trapeze','em-rocket':'Em Rocket','closed-diamond-net':'Closed Diamond Net',trapeze:'Trapeze'};
 const webs = {...concepts,...offered};
 const nativeViews = {back:'Back',palm:'Palm',thumb:'Thumb',pinky:'Pinky'};
 const angles = {...nativeViews,inside:'Inner three-quarter',heel:'Heel'};
 const palette = {'20':['Cardinal','#a31e31'],'10':['White','#f2f0ea'],'70':['Navy','#2a304a'],'90':['Black','#303132']};
 const official = {'h-web':'H_Web.jpg','spiral-i':'Spiral_I_Web.png','standard-i':'Standard_I_Web.jpg',smk:'SMK_Web.jpg',smlee:'SMLEE_Web.jpg','modified-trapeze':'Modified_Trapeze_Web.jpg','em-rocket':'Em_Rocket_Web.jpg','closed-diamond-net':'Closed_Diamond_Net_Web.jpg',trapeze:'Trapeze_Web.jpg'};
-const asset = name => 'web-studies/'+name+'?r=catalogue-05';
+const asset = name => 'web-studies/'+name+'?r=photo-06';
 const start = new URLSearchParams(location.search);
 let web = Object.hasOwn(webs,start.get('web'))?start.get('web'):'basket';
 let angle = start.get('view')==='oblique'?'inside':Object.hasOwn(angles,start.get('view'))?start.get('view'):'thumb';
@@ -32,7 +38,7 @@ for(const [id,label] of Object.entries(angles)){
 }
 $('web').onchange=()=>{web=$('web').value;refresh()};
 $('enlarge').onclick=()=>{$('detail-img').src=$('guide').src;$('detail-img').alt=$('guide').alt;$('detail').showModal()};
-$('part').onclick=()=>{$('detail-img').src=asset(web+'-plate.webp');$('detail-img').alt=webs[web]+' generated web on its own';$('detail').showModal()};
+$('part').onclick=()=>{$('detail-img').src=asset(web+'-plate.webp');$('detail-img').alt=webs[web]+' isolated exterior';$('detail').showModal()};
 $('close').onclick=()=>$('detail').close();
 
 function filename(){
@@ -44,10 +50,24 @@ function caption(){
   if(angle==='heel')return 'Cardinal leather and white laces. This fixed-colour heel study uses the Rainbow H-Web wrist photograph.';
   if(angle==='pinky')return 'The web sits behind the fingers. All options share this pinky view.';
   if(angle==='inside')return 'Cardinal leather and white laces. This fixed-colour study looks into the pocket from above the thumb. The inside of the web and the lower attachment are estimates.';
+  if(Object.hasOwn(photographicWebs,web))return angle==='palm'?'Photographed palm face fitted to the configurator glove.':'Photographed exterior fitted to the configurator glove.';
   if(Object.hasOwn(concepts,web))return angle==='palm'?'Estimated inside face, matched to the configurator glove.':'Generated web matched to the configurator glove.';
   if(web==='h-web')return 'H-Web rendered by the configurator.';
   return angle==='back'?'Back view from the live configurator.':'Current estimate from the live configurator.';
 }
+function updateReference(){
+  const product=photographicWebs[web];
+  const nativeFace=['back','palm','thumb'].includes(angle);
+  const showPhoto=Boolean(product&&nativeFace&&!showCatalogue);
+  $('source-row').hidden=!(product&&nativeFace);
+  $('switch-ref').setAttribute('aria-pressed',String(showCatalogue));
+  $('switch-ref').textContent=showCatalogue?'Show product photo':'Show catalogue';
+  if(product)$('product-link').href=product;
+  const guide=angle==='heel'?'web-studies/heel-source.jpg':showPhoto?asset(web+'-'+angle+'-reference.webp'):Object.hasOwn(concepts,web)?asset(web+'-catalogue.webp'):'assets/form/webs/'+official[web];
+  const caption=angle==='heel'?'Original wrist-opening photograph':showPhoto?'Fujispo product photo · '+webs[web]+' · '+angles[angle]:'SSK catalogue reference for '+webs[web];
+  $('guide').src=guide;$('guide').alt=caption;$('caption').textContent=caption;
+}
+$('switch-ref').onclick=()=>{showCatalogue=!showCatalogue;updateReference();};
 function refresh(){
   const ticket=++revision;
   if(fullSizeURL){URL.revokeObjectURL(fullSizeURL);fullSizeURL=null;}
@@ -57,6 +77,7 @@ function refresh(){
   $('description').textContent=design?'Catalogue study. The web’s dimensions and attachment points still need confirmation.':'Available in the live customiser.';
   $('colours').hidden=!native;
   $('part-row').hidden=!design;
+  $('part').textContent=Object.hasOwn(photographicWebs,web)?'Inspect the exterior cutout':'Inspect generated web';
   $('web-colour').disabled=angle==='pinky';
   for(const b of $('angles').children){b.hidden=b.dataset.view==='heel'&&web!=='h-web';b.setAttribute('aria-pressed',String(b.dataset.view===angle));}
   const text=webs[web]+' · '+angles[angle];
@@ -64,9 +85,7 @@ function refresh(){
   $('stage').classList.toggle('configurator-stage',native);
   $('photo').className=angle==='inside'?'angled':'';
   $('photo').src=filename();$('photo').hidden=false;$('render').hidden=true;$('full').href=filename();
-  $('status').textContent=caption();const guide=angle==='heel'?'web-studies/heel-source.jpg':design?asset(web+'-catalogue.webp'):'assets/form/webs/'+official[web];
-  $('guide').src=guide;$('guide').alt=angle==='heel'?'Original wrist-opening photograph':'SSK catalogue reference for '+webs[web];
-  $('caption').textContent=$('guide').alt;
+  $('status').textContent=caption();updateReference();
   history.replaceState(null,'','?'+new URLSearchParams({web,view:angle}));
   const body=$('body-colour').value, colour=$('web-colour').value;
   const colours=[palette[body][1],palette['10'][1]];

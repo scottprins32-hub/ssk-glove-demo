@@ -27,7 +27,7 @@ const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_pane
 const catcherPanelId=Object.fromEntries(Object.keys(catcherPanels).map(key=>[materialIds[key],key]));
 const sideNames = {back:'achterkant',palm:'palm',thumb:'duimzijde',pinky:'pinkzijde'};
 const sidePhoto = side => side==='thumb'||side==='pinky';
-const available = (model,side) => Object.hasOwn(models,model)&&Object.hasOwn(sideNames,side)&&(model!=='peof535'||!sidePhoto(side));
+const available = (model,side) => Object.hasOwn(models,model)&&Object.hasOwn(sideNames,side);
 // Reference exposure measured on the intact leather in each source plate.
 const exposures = {
   'catcher-back':[0,78,82,217,88,44,171],
@@ -303,6 +303,8 @@ function controls(){
     if(model==='catcher'&&Object.hasOwn(catcherPanels,key))return panelViews[side].includes(key);
     if(photoModel){
       if(side==='back')return true;
+      if(side==='thumb')return ['body','web','web2','back1','back2','back3','laces','binding','stitching','welting','thumb_loop'].includes(key) || (key==='pinky_loop'&&projects[model].web==='cross');
+      if(side==='pinky')return ['back1','back3','back4','laces','binding','lining','stitching','welting','pinky_loop'].includes(key);
       return ['body','web','web2','laces','binding','stitching','back2','thumb_loop','pinky_loop'].includes(key);
     }
     if(key==='web2')return splitWeb;
