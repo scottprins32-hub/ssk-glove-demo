@@ -480,6 +480,8 @@ input[type="text"], input[type="tel"], input[type="email"] {
   width: 100%; height: auto; max-height: 260px; aspect-ratio: 4/5;
   object-fit: contain; object-position: center; padding: 10px;
 }
+.mitt-preview-cards .card { text-decoration: none; }
+.mitt-preview-cards .card img { max-height: 170px; aspect-ratio: 4/3; }
 .hero-open { padding-top: var(--space-4); border-top: 1px solid var(--border-default); }
 
 /* ------------------------------------------------------------------ bar */

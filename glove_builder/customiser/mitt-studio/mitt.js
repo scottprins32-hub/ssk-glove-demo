@@ -5,15 +5,36 @@ import {palmPaths} from './catcher-palm-paths.js';
 const $ = id => document.getElementById(id);
 const ACCESS = 'ssk-mitt-studio-v1';
 const TRACE = 'ssk-mitt-tracer-v1';
+const query=new URLSearchParams(location.search);
+const previewMode=query.get('preview')==='1';
+const english=previewMode&&query.get('lang')==='en';
+const localText=(nl,en)=>english?en:nl;
+if(previewMode){
+  document.body.classList.add('preview-mode');
+  document.documentElement.lang=localText('nl','en');
+  document.title=localText('SSK · Mitt ontwerpen','SSK · Design your mitt');
+  $('mitt-heading').textContent=localText('Mitt-preview','Mitt preview');
+  $('back-to-builder').href='../?mitt-preview=1&lang='+document.documentElement.lang;
+  $('back-to-builder').textContent=localText('Naar de customiser','Glove customiser');
+  $('back-to-builder').setAttribute('aria-label',localText('Terug naar de customiser','Back to the customiser'));
+  $('back-to-builder').hidden=false;
+  $('pick-on-mitt').hidden=false;
+  if(english){
+    for(const node of document.querySelectorAll('[data-en]'))node.textContent=node.dataset.en;
+    document.querySelector('.stage-actions nav').setAttribute('aria-label','View');
+    $('palette').setAttribute('aria-label','Preview colours');
+    document.querySelector('.canvas-card').setAttribute('aria-label','Mitt preview');
+  }
+}
 const colours = {
-  '10':['Wit','#f2f0ea'], '12':['Camel','#e5d7ab'], '20':['Cardinal','#a31e31'],
-  '35':['Oranje','#cf582e'], '43':['Cork Tan','#9c6d37'], '48':['Roodbruin','#642e2d'],
-  '51':['Donkergroen','#244c40'], '60':['Royal','#274178'], '70':['Navy','#252b3f'],
-  '90':['Zwart','#252323'], '93':['Grijs','#828181']
+  '10':[localText('Wit','White'),'#f2f0ea'], '12':['Camel','#e5d7ab'], '20':['Cardinal','#a31e31'],
+  '35':[localText('Oranje','Orange'),'#cf582e'], '43':['Cork Tan','#9c6d37'], '48':[localText('Roodbruin','Red-brown'),'#642e2d'],
+  '51':[localText('Donkergroen','Dark green'),'#244c40'], '60':['Royal','#274178'], '70':['Navy','#252b3f'],
+  '90':[localText('Zwart','Black'),'#252323'], '93':[localText('Grijs','Grey'),'#828181']
 };
 const models = {
   catcher: [['standard','Catcher Mitt Web'],['ii','Catcher Mitt Web II']],
-  'first-base': [['cross','ZPro-kruisweb'],['standard','First Mitt Web'],['fit','First Mitt Web · fotostudie']],
+  'first-base': [['cross',localText('ZPro-kruisweb','ZPro cross web')],['standard','First Mitt Web'],['fit',localText('First Mitt Web · fotostudie','First Mitt Web photo study')]],
   peof535: [['cross','F-Cross Web'],['standard','First Mitt Web']]
 };
 const zoneNames = {body:'Basisleer',web:'Webleer',laces:'Veters',binding:'Bies',lining:'Voering',stitching:'Stiksel'};
@@ -30,13 +51,25 @@ const zproRoles=originalRoles.concat('cross_post');
 const modelRoles=id=>id==='peof535'?photoRoles:id==='catcher'?catcherRoles:zproRoles;
 const panelViews={back:['back1','back2','back3','back4','back5','welting','thumb_loop','pinky_loop','adjuster','uloop'],thumb:['back2','thumb_loop'],pinky:['back1','back3','back4','back5','welting','pinky_loop','adjuster','uloop'],palm:[]};
 const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_panel:8,web2:9,back1:10,back2:11,back3:12,back4:13,thumb_loop:14,pinky_loop:15,welting:16,back5:17,adjuster:18,uloop:19,cross_post:20,cut_edge:21};
+const materialFields=Object.fromEntries(Object.entries(materialIds).map(([field,id])=>[id,field]));
+const englishFields={
+  body:'Base leather',web:'Web leather',web2:'Web 2 · centre strip',laces:'Laces',binding:'Binding',
+  lining:'Lining',stitching:'Stitching',side_panel:'Side panel',back1:'Back 1 · around the web',
+  back2:'Back 2 · thumb panel',back3:'Back 3 · near the wrist',back4:'Back 4 · pinky panel',
+  back5:'Back 5 · pinky edge',thumb_loop:'Thumb loop',pinky_loop:'Pinky loop',welting:'Welting',
+  adjuster:'Adjuster strap',uloop:'Adjuster strap keeper',cross_post:'Web 2 · centre post'
+};
+const englishCatcherPanels={
+  back1:'Back 1 · outer shell',back3:'Back 3 · near the web',
+  back4:'Back 4 · between the welts',welting:'Welting between the fingers'
+};
 const leatherFields={
   catcher:['body','web','side_panel','back1','back2','back3','back4','back5','thumb_loop','pinky_loop','adjuster','uloop'],
   peof535:['body','web','web2','back1','back2','back3','back4'],
   'first-base':['body','side_panel']
 };
 const catcherPanelId=Object.fromEntries(Object.keys(catcherPanels).map(key=>[materialIds[key],key]));
-const sideNames = {back:'achterkant',palm:'palm',thumb:'duimzijde',pinky:'pinkzijde'};
+const sideNames = {back:localText('achterkant','back'),palm:'palm',thumb:localText('duimzijde','thumb'),pinky:localText('pinkzijde','pinky')};
 const sidePhoto = side => side==='thumb'||side==='pinky';
 const available = (model,side) => Object.hasOwn(models,model)&&Object.hasOwn(sideNames,side);
 // Reference exposure measured on the intact leather in each source plate.
@@ -53,6 +86,7 @@ const canvas = $('mitt'), draw = canvas.getContext('2d');
 const viewCache = new Map();
 const leatherPaletteByDye = new Map();
 let sourceMode=null;
+let pickLayer=null;
 const webSourcePhoto=()=>model==='catcher'&&projects.catcher.web==='ii'&&side!=='pinky'
   ? 'catcher-ii-reference-'+(side==='palm'?'palm':'oblique') :
   model==='first-base'&&projects[model].web==='fit'&&side!=='pinky'?'peof535-standard-'+side:null;
@@ -95,7 +129,9 @@ function previews(){
   reference.src=model==='first-base'&&!isAlternate?'assets/zpro-cross-reference.webp':'assets/'+referenceModel+'-'+(projects[model].web==='fit'?'standard':projects[model].web)+'-reference.webp';
   reference.alt=$('web').selectedOptions[0].textContent;
   const webLabel=$('web').selectedOptions[0].textContent;
-  $('summary').textContent=sourceMode==='web'?
+  $('summary').textContent=previewMode?viewLabel+' · '+webLabel+
+    (model==='catcher'&&isAlternate&&side!=='pinky'?localText(' · fotomontage',' · photo composite'):''):
+    sourceMode==='web'?
     (model==='catcher'?'Catcher Mitt Web II · PEKMY044 · '+(side==='palm'?'originele palmfoto':'originele schuine productfoto van het web'):'First Mitt Web · PEOF535 · productfoto · '+sideNames[side]):
     sourceMode?viewLabel+(model==='catcher'?' · productfoto met basisweb':
       model==='first-base'&&isAlternate?' · productfoto met ZPro-kruisweb':' · originele productfoto'):
@@ -529,6 +565,10 @@ const productPhotos=new Map();
 async function render(){
   const id=nativeView(), mounted=sourceMode?null:mountedWeb(), revision=++ticket;
   const project=projects[model];
+  if(previewMode){
+    pickLayer=null;
+    canvas.classList.remove('can-pick');
+  }
   const fields=modelRoles(model);
   const chosen=fields.map(key=>colours[project.colours[key]??(key==='cross_post'?project.colours.web:project.colours.body)][1]);
   $('loading').hidden=viewCache.has(mounted||id);
@@ -570,6 +610,7 @@ async function render(){
       threads:plate.threads,mountCord:plate.registeredCord
     }):null;
     const output=draw.createImageData(w,h);
+    const selectable=previewMode?new Uint8Array(w*h):null;
     const cordFootprint=webEdits?.mountedPaint?new Uint8Array(w*h):null;
     const targets=Object.fromEntries(fields.map((role,i)=>[materialIds[role],[1,3,5].map(k=>parseInt(chosen[i].slice(k,k+2),16))]));
     const mids=exposures[id];
@@ -694,6 +735,7 @@ async function render(){
       if(insert && !native.cross && !nativeLaceEdit && shared && shared!==nativeMaterials[i] && shared!==materialIds.web)label=shared;
       if(insert && label===materialIds.stitching && webEdits?.stitchChanged && surface<255)label=surface-128;
       if(!label||edits?.cut?.[j]||(insert&&!native.cross&&corrected?.cut?.[j]))continue;
+      const pickRole=label;
       if(model==='catcher'&&catcherPanelId[label]&&!project.colours[catcherPanelId[label]]){
         let previous=native.mapping.data[i];
         if(native.laceFields&&native.catalogue[i]!==native.laceFields[i]&&(previous===3||previous===7))
@@ -707,6 +749,7 @@ async function render(){
       const crossEdit=edits?.crossEdit?.changed[j];
       const a=edits?.revealed?.[j]||((crossEdit||!insert&&edits?.addedLace?.[j])&&!platePixels[i+3])?255:platePixels[i+3];
       if(!a)continue;
+      if(selectable&&a>=128)selectable[j]=pickRole;
       if(insert&&cordFootprint)cordFootprint[j]=1;
       if(insert&&plate.laceJoins?.[i+1]&&paintPhotoJoin(plate.laceJoins,edits,j,label,a,true,true)){
         if(seamMask&&label===materialIds.web)seamMask.data[i+3]=a;
@@ -940,10 +983,25 @@ async function render(){
       draw.restore();
     }
     if(seamMask)drawClippedSeams(seamPaths,colour,seamMask,w,h);
+    if(selectable){
+      pickLayer=selectable;
+      canvas.classList.add('can-pick');
+    }
     $('loading').hidden=true;
   }catch{
-    if(revision===ticket){$('loading').textContent='Voorbeeld kon niet laden. Herlaad om opnieuw te proberen.';$('loading').hidden=false;}
+    if(revision===ticket){
+      $('loading').textContent=localText('Voorbeeld kon niet laden. Herlaad om opnieuw te proberen.','Preview could not load. Reload to try again.');
+      $('loading').hidden=false;
+    }
   }
+}
+function fieldLabel(key,photoModel,splitWeb){
+  if(key==='web'&&model==='first-base'&&!splitWeb)return localText('Web 1 · dwarsstroken','Web 1 · crossbars');
+  if(key==='web'&&splitWeb)return localText('Web 1 · bovenstrook','Web 1 · top strip');
+  if(photoModel&&key==='web2'&&projects[model].web==='cross')return localText('Web 2 · kruisdelen','Web 2 · cross pieces');
+  if(photoModel&&key==='body')return localText('Palmleer','Palm leather');
+  if(english)return model==='catcher'&&englishCatcherPanels[key]||englishFields[key];
+  return model==='catcher'&&Object.hasOwn(catcherPanels,key)?catcherPanels[key]:zoneNames[key];
 }
 function controls(){
   $('model').value=model;
@@ -974,13 +1032,11 @@ function controls(){
     return true;
   });
   if(!visibleRoles.includes(part))part=visibleRoles[0];
-  $('part').replaceChildren(...visibleRoles.map(key=>new Option(model==='first-base'&&!splitWeb&&key==='web'?'Web 1 · dwarsstroken':splitWeb&&key==='web'?'Web 1 · bovenstrook':
-    photoModel&&key==='web2'&&projects[model].web==='cross'?'Web 2 · kruisdelen':
-    photoModel&&key==='body'?'Palmleer':model==='catcher'&&Object.hasOwn(catcherPanels,key)?catcherPanels[key]:zoneNames[key],key)));
+  $('part').replaceChildren(...visibleRoles.map(key=>new Option(fieldLabel(key,photoModel,splitWeb),key)));
   $('part').value=part;
   $('modelSource').href=photoModel?photoURLs[projects[model].web]:model==='catcher'?(sidePhoto(side)?'https://item.rakuten.co.jp/bbtown/pnsm04426f-4812s-l/':'https://www.sskbaseball.com/item/detail/6686'):
     'https://sskbaseballshop.com/gloves/ssk-limited-edition-andrew-vaughn-zpro-13-baseball-first-base-mitt-zpvaughn-1300cmlblk/';
-  $('catalogue').src=$('catalogueLink').href='assets/'+(model==='catcher'?'catcher':'first-base')+'-catalogue.webp';
+  if(!previewMode)$('catalogue').src=$('catalogueLink').href='assets/'+(model==='catcher'?'catcher':'first-base')+'-catalogue.webp';
   for(const button of document.querySelectorAll('[data-side]')){
     button.hidden=!available(model,button.dataset.side);
     button.setAttribute('aria-pressed',String(button.dataset.side===side));
@@ -992,8 +1048,10 @@ function swatches(){
   const current=projects[model].colours[part];
   for(const button of $('palette').children)button.setAttribute('aria-pressed',String(button.dataset.colour===current));
   const inheritable=part==='cross_post'||model==='catcher'&&Object.hasOwn(catcherPanels,part);
-  const follows=part==='cross_post'?'volgt de kleur van web 1':'volgt de bestaande leerkleur';
-  $('inheritColour').textContent=part==='cross_post'?'Volg de kleur van web 1':'Volg de bestaande leerkleur';
+  const follows=part==='cross_post'?localText('volgt de kleur van web 1','matches Web 1'):
+    localText('volgt de bestaande leerkleur','matches the existing leather');
+  $('inheritColour').textContent=part==='cross_post'?localText('Volg de kleur van web 1','Match Web 1'):
+    localText('Volg de bestaande leerkleur','Match the existing leather');
   $('inheritColour').hidden=!inheritable||!current;
   $('selection').textContent=$('part').selectedOptions[0].textContent+' · '+(current?colours[current][0]:follows);
 }
@@ -1010,9 +1068,24 @@ $('webPhoto').onclick=()=>{sourceMode=sourceMode==='web'?null:'web';controls();r
 $('model').onchange=()=>{model=$('model').value;update();};
 $('web').onchange=()=>{projects[model].web=$('web').value;update();};
 $('part').onchange=()=>{part=$('part').value;swatches();previews();};
+if(previewMode)canvas.addEventListener('click',event=>{
+  if(!pickLayer)return;
+  const rect=canvas.getBoundingClientRect();
+  const style=getComputedStyle(canvas);
+  const padX=parseFloat(style.paddingLeft),padY=parseFloat(style.paddingTop);
+  const width=rect.width-padX-parseFloat(style.paddingRight);
+  const height=rect.height-padY-parseFloat(style.paddingBottom);
+  const scale=Math.min(width/canvas.width,height/canvas.height);
+  const x=Math.floor((event.clientX-rect.left-padX-(width-scale*canvas.width)/2)/scale);
+  const y=Math.floor((event.clientY-rect.top-padY-(height-scale*canvas.height)/2)/scale);
+  if(x<0||y<0||x>=canvas.width||y>=canvas.height)return;
+  const field=materialFields[pickLayer[y*canvas.width+x]];
+  if(!field||!$('part').querySelector(`option[value="${field}"]`))return;
+  $('part').value=field;
+  $('part').onchange();
+});
 for(const button of document.querySelectorAll('[data-side]'))button.onclick=()=>{side=button.dataset.side;update();};
 window.addEventListener('storage',e=>{if(e.key===TRACE)render();});
-const query=new URLSearchParams(location.search);
 if(Object.hasOwn(models,query.get('model')))model=query.get('model');
 if(available(model,query.get('view')))side=query.get('view');
 if(models[model].some(([key])=>key===query.get('web')))projects[model].web=query.get('web');

@@ -162,6 +162,15 @@ const S = {
   withdrawnWeb: null
 };
 let DATA, R, ctx, undoStack = [], redoStack = [], suppress = false;
+// This opt-in route uses the local working copy. The published package
+// intentionally contains only the orderable fielding-glove builder.
+const mittReview = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  && new URLSearchParams(location.search).get('mitt-preview') === '1';
+function mittReviewURL(model) {
+  const search = new URLSearchParams({ preview: '1', lang: S.lang });
+  if (model) { search.set('model', model); search.set('view', 'back'); }
+  return './mitt-studio/?' + search;
+}
 const nativeFrames=new NativeFrames();
 const publicRenders=new PublicRenders((window.__SSK_RENDER_REVISION__ || '')+'|scott-back-palm-r03|thumb-r13|'+STARTER_RENDER_REVISION,window.__SSK_PERF__?.nonce || '');
 let defaultVisual=null;
@@ -880,6 +889,27 @@ function renderStart(b) {
   start.onclick = () => { flushText(); S.step = 1; paint(); };
   hero.appendChild(start);
   b.appendChild(hero);
+  if (mittReview) {
+    b.appendChild(el('h2', 'field-lab', S.lang === 'nl' ? 'Mitts bekijken' : 'Preview mitts'));
+    const mitts = el('div', 'cards starter-cards mitt-preview-cards');
+    for (const [model, title, photo] of [
+      ['catcher', 'Catcher 044 SBN', 'catcher-back.webp'],
+      ['peof535', S.lang === 'nl' ? 'Eerste honk PEOF535' : 'First base PEOF535', 'peof535-standard-back.webp']
+    ]) {
+      const card = el('a', 'card');
+      card.href = mittReviewURL(model);
+      const image = el('img');
+      image.src = './mitt-studio/assets/' + photo;
+      image.alt = '';
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      const cap = el('span', 'cap');
+      cap.appendChild(el('span', 'nm', title));
+      card.append(image, cap);
+      mitts.appendChild(card);
+    }
+    b.appendChild(mitts);
+  }
   b.appendChild(el('span', 'field-lab', t('starters')));
   const grid = el('div', 'cards starter-cards');
   const pendingStarters = [], showWhenMounted = [];
@@ -2506,6 +2536,12 @@ const focusKey = (e) => e && e !== document.body && e.dataset
 function paint(rebuildBody = true) {
   if (!R) return; // Controls can be clicked while optional views are still loading.
   const L = S.lang;
+  const mittLink = $('#mitt-preview-link');
+  if (mittReview && mittLink) {
+    mittLink.hidden = false;
+    mittLink.href = mittReviewURL();
+    mittLink.textContent = L === 'nl' ? 'Mitt-preview' : 'Preview mitts';
+  }
   document.documentElement.lang = L;
   $('#sumx').setAttribute('aria-label', L === 'en' ? 'Close summary' : 'Sluiten');
   $('#steps').setAttribute('aria-label', L === 'en' ? 'Steps' : 'Stappen');

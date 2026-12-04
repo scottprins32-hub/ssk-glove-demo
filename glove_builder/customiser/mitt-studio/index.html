@@ -9,37 +9,50 @@
   <link rel="stylesheet" href="mitt.css">
 </head>
 <body>
-  <header><img src="../ssk-logo.svg" alt="SSK Europe"><span>Mitt-atelier</span><a href="../web-studies.html">Webstudies</a></header>
+  <header>
+    <img src="../ssk-logo.svg" alt="SSK Europe">
+    <span id="mitt-heading">Mitt-atelier</span>
+    <a id="back-to-builder" href="../?mitt-preview=1" hidden>Terug naar de customiser</a>
+    <a data-atelier href="../web-studies.html">Webstudies</a>
+  </header>
   <main>
     <section class="canvas-card" aria-label="Handschoenvoorbeeld">
-      <div id="stage"><canvas id="mitt" role="img"></canvas><p id="loading" role="status">Voorbeeld laden…</p></div>
+      <div id="stage"><canvas id="mitt" role="img"></canvas><p id="loading" role="status" data-en="Loading preview…">Voorbeeld laden…</p></div>
       <div class="stage-actions">
-        <nav aria-label="Aanzicht"><button type="button" data-side="back">Achterkant</button><button type="button" data-side="palm">Palm</button><button type="button" data-side="thumb" hidden>Duimzijde</button><button type="button" data-side="pinky" hidden>Pinkzijde</button></nav>
-        <button id="sourcePhoto" type="button" aria-pressed="false" hidden>Productfoto</button>
-        <button id="webPhoto" type="button" aria-pressed="false" hidden>Foto Web II</button>
-        <a id="trace" href="tracer.html" target="_blank" rel="noopener">Open tracer ↗</a>
-        <a id="palmTrace" href="tracer.html?view=catcher-palm" target="_blank" rel="noopener" hidden>Palmnaden bewerken ↗</a>
+        <nav aria-label="Aanzicht"><button type="button" data-side="back" data-en="Back">Achterkant</button><button type="button" data-side="palm">Palm</button><button type="button" data-side="thumb" data-en="Thumb" hidden>Duimzijde</button><button type="button" data-side="pinky" data-en="Pinky" hidden>Pinkzijde</button></nav>
+        <button id="sourcePhoto" type="button" aria-pressed="false" data-atelier hidden>Productfoto</button>
+        <button id="webPhoto" type="button" aria-pressed="false" data-atelier hidden>Foto Web II</button>
+        <a id="trace" data-atelier href="tracer.html" target="_blank" rel="noopener">Open tracer ↗</a>
+        <a id="palmTrace" data-atelier href="tracer.html?view=catcher-palm" target="_blank" rel="noopener" hidden>Palmnaden bewerken ↗</a>
       </div>
       <p class="hint" id="summary" aria-live="polite"></p>
     </section>
     <aside>
-      <h1>Ontwerp je mitt</h1>
-      <label for="model">Model</label>
-      <select id="model"><option value="catcher">Catcher 044 SBN</option><option value="first-base">Eerste honk · ZPro</option><option value="peof535">Eerste honk · PEOF535</option></select>
-      <label for="web">Web</label><div class="web-options"><select id="web"></select><img id="webReference" width="72" height="68" alt=""></div>
+      <h1 data-en="Design your mitt">Ontwerp je mitt</h1>
+      <div class="mitt-selectors">
+        <div>
+          <label for="model">Model</label>
+          <select id="model"><option value="catcher">Catcher 044 SBN</option><option value="first-base" data-en="First base ZPro">Eerste honk · ZPro</option><option value="peof535" data-en="First base PEOF535">Eerste honk · PEOF535</option></select>
+        </div>
+        <div>
+          <label for="web">Web</label>
+          <div class="web-options"><select id="web"></select><img id="webReference" width="72" height="68" alt=""></div>
+        </div>
+      </div>
       <div class="picker">
-        <label for="part">Kleur per onderdeel</label><select id="part"></select>
+        <label for="part" data-en="Colour by part">Kleur per onderdeel</label><select id="part"></select>
         <div id="palette" aria-label="Beschikbare previewkleuren"></div>
         <p id="selection" class="hint"></p>
         <button id="inheritColour" type="button" hidden>Volg de bestaande leerkleur</button>
       </div>
-      <details>
+      <details data-atelier>
         <summary>SSK-catalogus</summary>
         <p><a id="modelSource" target="_blank" rel="noopener">Productfoto’s van deze mitt ↗</a></p>
         <p><a id="webSource" target="_blank" rel="noopener" hidden>Productfoto’s van het gekozen web ↗</a></p>
         <a id="catalogueLink" href="" target="_blank" rel="noopener"><img id="catalogue" alt="SSK-catalogus met onderdeelindeling"></a>
       </details>
-      <p class="hint">Lokale ontwerpproef. Kleuren en contourwijzigingen worden op dit apparaat bewaard.</p>
+      <p class="hint" data-atelier>Lokale ontwerpproef. Kleuren en contourwijzigingen worden op dit apparaat bewaard.</p>
+      <p id="pick-on-mitt" class="hint" data-en="Tap the mitt to select a part. Your colours are saved on this device." hidden>Tik op de mitt om een onderdeel te kiezen. Je kleuren worden op dit apparaat bewaard.</p>
     </aside>
   </main>
   <script src="first-mitt-traces-v8.js"></script>
