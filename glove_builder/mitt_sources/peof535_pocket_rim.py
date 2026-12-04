@@ -40,7 +40,9 @@ def fit(assets=ASSETS):
     # An aperture is outside this calculation even when its matte is pale.
     edge_distance,edge_at=pixel_distance(trim)
     depth,_=pixel_distance(hide)
-    base_seed=hide&(edge_distance>=3.7)
+    web_distance=ndi.distance_transform_edt(~(opaque&np.isin(owner,[2,9])))
+    warm=(desc[:,:,0]-desc[:,:,2]>32)&(web_distance<5.4)
+    base_seed=hide&(edge_distance>=3.7)&~warm
     _,base_at=pixel_distance(base_seed)
     ribbon_seed=trim&(depth>=2.8)
     _,ribbon_at=pixel_distance(ribbon_seed)
@@ -73,7 +75,12 @@ def fit(assets=ASSETS):
     coverage[trim]=np.maximum(coverage[trim],np.clip((depth[trim]-.6)/1.8,0,1))
     # Limit the support to adjacent dark hide and trim, away from stitching,
     # fingertips' outer matte and the actual openings in the web.
-    materials=opaque & ((hide & (edge_distance<=outside_limit)) | (trim & (depth<inside_limit)))
+    # Small highlights on black leather can sit just beyond the cord edge.
+    # Preserve some reflected light while avoiding a fully white chip in the
+    # white dye, especially where dark hide borders a different coloured rail.
+    bright_edge=hide & (edge_distance<5.4) & (light[:,:,1]>194)
+    materials=opaque & ((hide & (edge_distance<=outside_limit)) |
+                        (trim & (depth<inside_limit)) | bright_edge)
     edge=np.zeros_like(light)
     edge[materials,0]=np.where(pieces,pieces+16,trim_role)[materials]
     edge[materials,1]=np.rint(coverage[materials]*255)
@@ -101,6 +108,10 @@ def fit(assets=ASSETS):
         original=light[:,:,channel]
         far=np.where(inner,2.7,4.8)
         weight=np.where(hide,np.clip((far-edge_distance)/np.where(inner,2.4,2.8),0,1),1)
+        if channel==0:
+            weight=np.maximum(weight,np.where(bright_edge&warm,.8,0))
+        else:
+            weight=np.maximum(weight,np.where(bright_edge,.68,0))
         clean=np.where(hide,original*(1-weight)+surface*weight,surface)
         # Interpolation from one side of the lip leaves up to a pixel's
         # useful grain, but never uses a bright sample from the foreground.
