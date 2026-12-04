@@ -205,10 +205,14 @@ def trace_palm(rgb):
     ]
     crown_and_edge="27,218 52,153 104,107 167,76 245,52 330,37 425,22 489,22 539,54 608,68 693,85 761,119 832,159 895,216 948,286 968,369 976,447 966,526 940,611 903,676 857,733 802,791 728,830 662,856 595,876 525,895 473,904 414,887 354,859 291,828 228,774 178,720 131,657 100,592 77,524 63,448 50,372 43,295 36,244"
     perimeter=mask(shape,crown_and_edge,60)
+    toe_wraps=mask(shape,"42,153 49,236 65,323 77,399 93,474 116,548 143,619 176,680 215,735 254,779",88)
     web_joins=mask(shape,"501,111 493,140 494,176 489,209 501,249 508,278 511,317",40)
     web_joins |= mask(shape,"230,297 244,320 257,344 269,361",25)
     palm_fibre=grey & (g>36)
-    cord=clean_lace_support(palm_fibre & (perimeter|web_joins) & ~pink,2.1)
+    cord=clean_lace_support(palm_fibre & (perimeter|toe_wraps|web_joins) & ~pink,2.1)
+    crown_tips=mask(shape,"134,110 180,100 237,90 277,80 322,71 376,60 426,59 478,57",31)
+    folded_cord=(r-g<39)&(r>=g-6)&(g-b>-12)&(g>30)
+    cord |= crown_tips & folded_cord & (ndi.distance_transform_edt(~cord)<8*SCALE)
     # Each of these slots exposes a single continuous folded strap. The cut
     # edge takes on some pink bounce in the original, so a global grey
     # threshold drops valid material here. Keep the connected face.
@@ -256,6 +260,22 @@ def trace_palm(rgb):
     alpha[white>=253]=np.where(outside[white>=253],0,255)
     through_white=through & (white>=196) & (chroma<32)
     alpha[through_white]=np.clip((228-white[through_white].astype(float))/32,0,1)*255
+    row,col=np.where(through_white & (alpha<128))
+    if len(col):
+        upper=np.full(shape[1],shape[0])
+        np.minimum.at(upper,col,row)
+        seeded=np.flatnonzero(upper<shape[0])
+        edge=np.interp(np.arange(shape[1]),seeded,upper[seeded])
+        y=np.arange(shape[0])[:,None]
+        web_lip=(y>=edge[None,:]-9*SCALE)&(y<=edge[None,:]+.6*SCALE)
+        x=np.arange(shape[1])[None,:]
+        measured_span=(x>=seeded[0]-2*SCALE)&(x<=seeded[-1]+2*SCALE)
+        owner[measured_span & web_lip & ~pink & np.isin(owner,[23,24])]=2
+    count, islands, stats, _=cv.connectedComponentsWithStats((alpha>=8).astype(np.uint8))
+    if count>2:
+        # The photo contains a few isolated near-white JPEG specks outside
+        # the glove. All photographed ties attach to the same silhouette.
+        alpha[islands!=(1+np.argmax(stats[1:,cv.CC_STAT_AREA]))]=0
     owner[alpha<8]=0
     return owner,alpha
 
