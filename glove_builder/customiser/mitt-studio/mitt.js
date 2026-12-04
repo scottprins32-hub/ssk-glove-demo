@@ -1,3 +1,4 @@
+import {leatherPalette, shadeLeather} from './zpro-leather.js';
 import {editCrossLayers} from './zpro-cross-layers.js';
 import {palmPaths} from './catcher-palm-paths.js';
 
@@ -130,10 +131,11 @@ function view(id){
   const stack=backing||(nativeCatcher&&id!=='catcher-palm')?decode('assets/'+id+'-lace-stack.png'):null;
   const seams=id==='catcher-palm'?decode('assets/catcher-palm-seams.png'):null;
   const zpro=/^first-base-(back|palm|thumb)$/.test(id);
+  const leather=/^first-base-(back|palm|thumb|pinky)$/.test(id)?decode('assets/'+id+'-leather-light.webp'):null;
   const cross=zpro?decode('assets/'+id+'-cross-fields.png'):null;
   const crossBacking=zpro?decode('assets/'+id+'-cross-backing.png'):null;
   const railBacking=zpro?decode('assets/'+id+'-rail-backing.png'):null;
-  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage])=>{
+  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -147,7 +149,7 @@ function view(id){
       ctx.drawImage(image,0,0);
       return ctx.getImageData(0,0,temp.width,temp.height).data;
     }
-    return {pixels,mapping,catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
+    return {pixels,mapping,leatherLight:readLayer(leatherImage),catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
   }).catch(error=>{viewCache.delete(id);throw error});
   viewCache.set(id,pending);
   return pending;
@@ -413,6 +415,10 @@ async function render(){
     const output=draw.createImageData(w,h);
     const targets=Object.fromEntries(fields.map((role,i)=>[materialIds[role],[1,3,5].map(k=>parseInt(chosen[i].slice(k,k+2),16))]));
     const mids=exposures[id];
+    const leatherTones=native.leatherLight ? {
+      [materialIds.body]:leatherPalette(targets[materialIds.body]),
+      [materialIds.side_panel]:leatherPalette(targets[materialIds.side_panel])
+    } : null;
     const tones=Object.fromEntries(Object.entries(targets).map(([role,base])=>[role,
       Array.from({length:256},(_,tone)=>{
         const light=tone/128;
@@ -598,7 +604,9 @@ async function render(){
           output.data[i+3]=a;
           continue;
         }
-        const rgb=tones[label][tone];
+        const surfaceLight=!insert&&!crossEdit&&!edits?.uncovered?.[j]&&!edits?.revealed?.[j]
+          &&leatherTones?.[label]&&native.leatherLight[i];
+        const rgb=surfaceLight?shadeLeather(leatherTones[label],native.leatherLight,i):tones[label][tone];
         output.data[i]=rgb[0];output.data[i+1]=rgb[1];output.data[i+2]=rgb[2];
       }
       output.data[i+3]=a;
