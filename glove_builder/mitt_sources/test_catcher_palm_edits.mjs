@@ -76,6 +76,9 @@ test('older side saves adopt the new bies and keep authored pinky contours local
   assert.deepEqual(current.filter(s=>isSideBinding(s)&&s.view==='catcher-thumb'),
     defaults.filter(s=>isSideBinding(s)&&s.view==='catcher-thumb'));
   assert.deepEqual(current.filter(isTip),defaults.filter(isTip));
+  const withoutOld=prior.filter(s=>!(isSideBinding(s)&&s.view==='catcher-pinky'));
+  assert.deepEqual(upgrade(withoutOld).filter(s=>isSideBinding(s)&&s.view==='catcher-pinky'),
+    defaults.filter(s=>isSideBinding(s)&&s.view==='catcher-pinky'));
   const edited=structuredClone(prior);
   const authored=edited.find(s=>isSideBinding(s)&&s.view==='catcher-pinky');
   authored.pts[0][0]+=3;

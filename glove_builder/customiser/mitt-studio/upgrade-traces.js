@@ -251,7 +251,12 @@ function mittShapesFromSave(snapshot,defaults){
   const shapes=previousCatcherFrontBindingShapes(snapshot,defaults);
   if(!shapes||snapshot.mittVersion>=24)return shapes;
   const refitted=refitFirstMittGroups(shapes,defaults,previousCatcherSideBinding);
-  const isPinkyWelt=shape=>shape.view==='catcher-pinky'&&shape.cat==='welting';
+  const onPinky=shape=>shape.view==='catcher-pinky';
+  const pinkyBies=shape=>onPinky(shape)&&shape.cat==='binding';
+  // Deleting all the old Bies shapes deleted the mislabeled welting tips.
+  // Those shapes never covered the newly traced heel roll.
+  const newRoll=shapes.some(onPinky)&&!shapes.some(pinkyBies)?defaults.filter(pinkyBies):[];
+  const isPinkyWelt=shape=>onPinky(shape)&&shape.cat==='welting';
   const pinkyWelts=shapes.filter(isPinkyWelt);
   const newTips=pinkyWelts.length&&!pinkyWelts.some(shape=>shape.name.startsWith('Welting · uiteinde '))
     ?defaults.filter(shape=>isPinkyWelt(shape)&&shape.name.startsWith('Welting · uiteinde ')):[];
@@ -262,5 +267,5 @@ function mittShapesFromSave(snapshot,defaults){
     if(!former.has(shape)||!Object.hasOwn(previousCatcherSideBinding,key(shape)))return shape;
     if(current.has(JSON.stringify([shape.view,shape.name,shape.pts])))return shape;
     return {...shape,legacyCatcherBinding:23};
-  }).concat(newTips);
+  }).concat(newRoll,newTips);
 }
