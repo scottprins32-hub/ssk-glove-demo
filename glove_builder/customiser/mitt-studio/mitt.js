@@ -91,9 +91,15 @@ const canvas = $('mitt'), draw = canvas.getContext('2d');
 const viewCache = new Map();
 const leatherPaletteByDye = new Map();
 const catcherBackPhotos=['3300','3350'];
+const firstBaseBackPhotos=['zpro','1250'];
+const firstBaseProductView='first-base-1250-back';
+let firstBaseBackPhoto='zpro';
 const isCatcherBack=()=>model==='catcher'&&side==='back';
 const isCatcher3300Palm=()=>model==='catcher'&&side==='palm'&&catcherBackPhoto==='3300';
 const isCatcherProductPhoto=()=>isCatcherBack()||isCatcher3300Palm();
+const isFirstBaseBack=()=>model==='first-base'&&side==='back';
+const isFirstBaseProductPhoto=()=>isFirstBaseBack()&&firstBaseBackPhoto==='1250';
+const isProductPhoto=()=>isCatcherProductPhoto()||isFirstBaseProductPhoto();
 const catcherProductAsset=id=>/^catcher-(3300-(back|palm)|3350-back)$/.test(id);
 const catcherBackCords=id=>/^catcher-(3300|3350)-back$/.test(id);
 const registeredCatcherCords=id=>catcherBackCords(id)||id==='catcher-3300-palm';
@@ -105,7 +111,7 @@ let pickLayer=null;
 let thumbPhotoSelected=query.get('thumb-photo')==='1';
 const hasThumbChoice=()=>model==='catcher'&&projects.catcher.web==='ii'&&side==='thumb';
 const isThumbPhoto=()=>thumbPhotoSelected&&hasThumbChoice();
-const webSourcePhoto=()=>model==='catcher'&&projects.catcher.web==='ii'&&side!=='pinky'&&!isThumbPhoto()&&!isCatcherProductPhoto()
+const webSourcePhoto=()=>isFirstBaseProductPhoto()?null:model==='catcher'&&projects.catcher.web==='ii'&&side!=='pinky'&&!isThumbPhoto()&&!isCatcherProductPhoto()
   ? 'catcher-ii-reference-'+(side==='palm'?'palm':'oblique') :
   model==='first-base'&&projects[model].web!=='cross'&&side!=='pinky'?'peof535-standard-'+side:null;
 let model='catcher', side='palm', part='web', projects={}, ticket=0;
@@ -114,6 +120,7 @@ try {
   model=restoredModel(saved?.model)??model;
   if(available(model,saved?.side))side=saved.side;
   if(catcherBackPhotos.includes(saved?.catcherBackPhoto))catcherBackPhoto=saved.catcherBackPhoto;
+  if(firstBaseBackPhotos.includes(saved?.firstBaseBackPhoto))firstBaseBackPhoto=saved.firstBaseBackPhoto;
   if(saved?.projects&&typeof saved.projects==='object')projects=saved.projects;
 } catch {}
 for(const id of selectableModels) {
@@ -128,17 +135,18 @@ for(const id of selectableModels) {
 }
 
 function persist(){
-  try {localStorage.setItem(ACCESS,JSON.stringify({model,side,projects,catcherBackPhoto}));}
+  try {localStorage.setItem(ACCESS,JSON.stringify({model,side,projects,catcherBackPhoto,firstBaseBackPhoto}));}
   catch {}
 }
 
 function mountedWeb(){
-  if(isThumbPhoto()||isCatcherProductPhoto())return null;
+  if(isThumbPhoto()||isProductPhoto())return null;
   const web=projects[model].web;
   return model!=='peof535' && side!=='pinky' && web!==models[model][0][0] ? model+'-'+web+'-'+side : null;
 }
 
 function nativeView(){
+  if(isFirstBaseProductPhoto())return firstBaseProductView;
   if(isThumbPhoto())return 'catcher-ii-thumb-photo';
   if(isCatcherBack())return 'catcher-'+catcherBackPhoto+'-back';
   if(isCatcher3300Palm())return 'catcher-3300-palm';
@@ -150,20 +158,23 @@ function traceHref(mount){
   const sharedBinding=model==='catcher'&&part==='binding';
   const firstBasePanel=model==='first-base'&&zproPanelFields.includes(part);
   const traceBody=sourceMode==='base'||(!sourceMode&&(sharedPanel||sharedPalm||sharedBinding||firstBasePanel));
-  const tracePart=!sourceMode&&(isCatcherProductPhoto()||firstBasePanel||sharedBinding)?part:null;
+  const tracePart=!sourceMode&&(isProductPhoto()||firstBasePanel||sharedBinding)?part:null;
   return 'tracer.html?view='+((traceBody?null:mount)||nativeView())+(tracePart?'&part='+tracePart:'');
 }
 function previews(){
   const snapshot=new URLSearchParams(location.search);
   const title=model==='catcher'?'Catcher 044 SBN':$('model').selectedOptions[0].textContent;
-  const isAlternate=model!=='peof535'&&!isCatcherProductPhoto()&&models[model][0][0]!==projects[model].web;
+  const isAlternate=model!=='peof535'&&!isProductPhoto()&&models[model][0][0]!==projects[model].web;
   const viewLabel=title+' · '+sideNames[side];
   const reference=$('webReference');
   const referenceModel=model==='catcher'?'catcher':'first-base';
-  reference.src=model==='first-base'&&!isAlternate?'assets/zpro-cross-reference.webp':'assets/'+referenceModel+'-'+(projects[model].web==='fit'?'standard':projects[model].web)+'-reference.webp';
-  reference.alt=$('web').selectedOptions[0].textContent;
+  reference.src=isFirstBaseProductPhoto()?'assets/'+firstBaseProductView+'.webp':model==='first-base'&&!isAlternate?'assets/zpro-cross-reference.webp':'assets/'+referenceModel+'-'+(projects[model].web==='fit'?'standard':projects[model].web)+'-reference.webp';
+  reference.alt=isFirstBaseProductPhoto()?'SE-FB-1250':$('web').selectedOptions[0].textContent;
   const webLabel=$('web').selectedOptions[0].textContent;
-  $('summary').textContent=isCatcherBack()?'SE-CM-'+catcherBackPhoto+
+  $('summary').textContent=isFirstBaseProductPhoto()?'SE-FB-1250'+
+    (sourceMode==='base'?localText(' · originele rugfoto',' · original back photo'):
+      localText(' · inkleurbare rugfoto',' · recolourable back photo')):
+    isCatcherBack()?'SE-CM-'+catcherBackPhoto+
     (sourceMode==='base'?localText(' · originele rugfoto',' · original back photo'):
       localText(' · inkleurbare rug met het afgebeelde web',' · recolourable back with pictured web')):
     isCatcher3300Palm()?'SE-CM-3300'+
@@ -194,6 +205,8 @@ function previews(){
     'https://item.rakuten.co.jp/bbtown/pekmy044-9047-l/':'https://www.fujispo.com/view/item/000000026125';
   snapshot.set('model',model);snapshot.set('view',side);snapshot.set('web',projects[model].web);
   if(model==='catcher')snapshot.set('back-photo',catcherBackPhoto);else snapshot.delete('back-photo');
+  if(model==='first-base')snapshot.set('first-base-back',firstBaseBackPhoto);
+  else snapshot.delete('first-base-back');
   if(thumbPhotoSelected)snapshot.set('thumb-photo','1');else snapshot.delete('thumb-photo');
   history.replaceState(null,'','?'+snapshot.toString());
   canvas.setAttribute('aria-label',$('summary').textContent);
@@ -213,7 +226,8 @@ function view(id,legacyCords=false){
   const laceSeat=nativeCatcher?decode('assets/'+id+'-lace-seat.png'):null;
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
   const fitted=/^first-base-fit-(back|palm|thumb)$/.test(id);
-  const thread=(registeredCatcherCords(id)||fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
+  const firstBaseProduct=id===firstBaseProductView;
+  const thread=(firstBaseProduct||registeredCatcherCords(id)||fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
   const registeredCord=fitted?decode('assets/'+id+'-cord.webp'):null;
   const laceJoins=/^catcher-ii-(back|thumb)$/.test(id)?decode('assets/'+id+'-lace-joins.webp'):null;
   const cordShadow=fitted&&!id.endsWith('-palm')?decode('assets/'+id+'-cord-shadow.webp'):null;
@@ -231,16 +245,19 @@ function view(id,legacyCords=false){
     decode('assets/'+id+'-'+part+'.webp'))):null;
   const pinkyMaps=zproPinky?Promise.all(['cord-fields','cord-seat-light','cord-deep','cord-shadow'].map(name=>
     decode('assets/'+id+'-'+name+'.webp'))):null;
-  const ribbonEdge=layeredLaces?decode('assets/'+id+'-ribbon-edge'+ribbonFormat):null;
-  const cordSeatLight=photographedCords?decode('assets/'+id+'-lace-seat-light.webp'):null;
-  const backing=layeredLaces||id==='peof535-standard-thumb'
+  const ribbonEdge=firstBaseProduct?decode('assets/'+id+'-lace-edge.png'):
+    layeredLaces?decode('assets/'+id+'-ribbon-edge'+ribbonFormat):null;
+  const cordSeatLight=firstBaseProduct?decode('assets/'+id+'-seat-light.webp'):
+    photographedCords?decode('assets/'+id+'-lace-seat-light.webp'):null;
+  const backing=firstBaseProduct?decode('assets/'+id+'-lace-seat.png'):
+    layeredLaces||id==='peof535-standard-thumb'
     ?decode('assets/'+id+(photographedCords?'-lace-seat':'-lace-base')+ribbonFormat):null;
   const stack=backing||(nativeCatcher&&id!=='catcher-palm')?decode('assets/'+id+'-lace-stack'+ribbonFormat):null;
   const seams=id==='catcher-palm'?decode('assets/catcher-palm-seams.png'):null;
   const zpro=zproCrossView(id);
   const firstBasePanels=/^first-base-(back|thumb|pinky)$/.test(id)?decode('assets/'+id+'-parts.png'):null;
   const uncoveredLeather=nativeCatcher?decode('assets/'+id+'-uncovered-light.webp'):null;
-  const hasLeather=fitted||nativeCatcher||catcherProductAsset(id)||id==='catcher-ii-thumb-photo'||/^catcher-ii-(back|palm|thumb)$/.test(id)||
+  const hasLeather=firstBaseProduct||fitted||nativeCatcher||catcherProductAsset(id)||id==='catcher-ii-thumb-photo'||/^catcher-ii-(back|palm|thumb)$/.test(id)||
     /^(first-base|peof535-(standard|cross))-(back|palm|thumb|pinky)$/.test(id);
   const leather=hasLeather?decode('assets/'+id+'-leather-light.webp'):null;
   const cross=zpro?decode('assets/'+id+'-cross-fields.png'):null;
@@ -343,7 +360,7 @@ function applyTrace(id,defaults,edited,map,w,h,{
   const equals=(a,b)=>a.length===b.length&&a.every((shape,i)=>JSON.stringify(shape.pts)===JSON.stringify(b[i].pts));
   const owner=Uint8Array.from({length:w*h},(_,i)=>map?.[i*4]??1);
   const layeredLaces=Boolean(backing)&&(/^peof535-(cross|standard)-pinky$/.test(id)||
-    id==='first-base-pinky'||registeredCatcherCords(id)||zproCrossView(id));
+    id==='first-base-pinky'||id===firstBaseProductView||registeredCatcherCords(id)||zproCrossView(id));
   const loopRole=layeredLaces?materialIds.pinky_loop:materialIds.thumb_loop;
   const removedPieces=new Set();
   let isStationary=null;
@@ -674,7 +691,7 @@ async function render(){
     canvas.width=w;canvas.height=h;
     if(sourceMode){
       const photoKey=sourceMode==='web'?webSourcePhoto():
-        (!isCatcherProductPhoto()&&(model==='catcher'||model==='first-base')&&!sidePhoto(side)||id==='first-base-pinky')?id+'-product':null;
+        (!isProductPhoto()&&(model==='catcher'||model==='first-base')&&!sidePhoto(side)||id==='first-base-pinky')?id+'-product':null;
       if(photoKey){
         let photo=productPhotos.get(photoKey);
         if(!photo){photo=await decode('assets/'+photoKey+(photoKey.startsWith('peof535-')?'.webp':'.jpg'));productPhotos.set(photoKey,photo);}
@@ -735,14 +752,14 @@ async function render(){
     const cordFootprint=webEdits?.mountedPaint?new Uint8Array(w*h):null;
     const targets=Object.fromEntries(fields.map((role,i)=>[materialIds[role],[1,3,5].map(k=>parseInt(chosen[i].slice(k,k+2),16))]));
     const mids=exposures[id];
-    const leatherTones=native.leatherLight?Object.fromEntries((fitted?[...leatherFields[model],'web','web2']:leatherFields[model]).map(key=>{
+    const leatherTones=native.leatherLight?Object.fromEntries((fitted||isFirstBaseProductPhoto()?[...leatherFields[model],'web','web2']:leatherFields[model]).map(key=>{
       const id=materialIds[key];
       const dye=targets[id].join(',');
       if(!leatherPaletteByDye.has(dye))leatherPaletteByDye.set(dye,leatherPalette(targets[id]));
       return [id,leatherPaletteByDye.get(dye)];
     })):null;
     const firstMittFinish=model==='peof535'&&project.web==='standard';
-    const paleFinishRoles=model==='catcher'||firstMittFinish?Object.keys(leatherTones??{}):
+    const paleFinishRoles=model==='catcher'||firstMittFinish||isFirstBaseProductPhoto()?Object.keys(leatherTones??{}):
       native.webJoins?[materialIds.body,materialIds.back1,materialIds.back3]:
       model==='first-base'?[materialIds.belt]:[];
     const leatherMatte=Object.fromEntries(paleFinishRoles.map(role=>[role,paleDyeWeight(targets[role])]));
@@ -1164,9 +1181,14 @@ function fieldLabel(key,photoModel,splitWeb){
 }
 function controls(){
   $('model').value=model;
-  $('backChoice').hidden=!isCatcherBack();
-  $('webChoice').hidden=isCatcherProductPhoto();
-  $('backPlate').value=catcherBackPhoto;
+  $('model').querySelector('[value="first-base"]').textContent=isFirstBaseProductPhoto()?
+    localText('Eerste honk · SE-FB-1250','First base · SE-FB-1250'):
+    localText('Eerste honk · ZPro','First base · ZPro');
+  $('backChoice').hidden=!(isCatcherBack()||isFirstBaseBack());
+  $('webChoice').hidden=isProductPhoto();
+  $('backPlate').replaceChildren(...(model==='catcher'?catcherBackPhotos.map(key=>new Option('SE-CM-'+key,key)):
+    [new Option('ZPro','zpro'),new Option('SE-FB-1250','1250')]));
+  $('backPlate').value=model==='catcher'?catcherBackPhoto:firstBaseBackPhoto;
   document.querySelector('.picker').hidden=Boolean(sourceMode);
   $('thumbPhotoStudy').hidden=!hasThumbChoice();
   $('thumbPhotoStudy').setAttribute('aria-pressed',String(isThumbPhoto()));
@@ -1174,7 +1196,9 @@ function controls(){
     localText('PEKMY044-foto','PEKMY044 photo');
   $('sourcePhoto').hidden=false;
   $('sourcePhoto').setAttribute('aria-pressed',String(sourceMode==='base'));
-  $('sourcePhoto').textContent=sourceMode==='base'?'Terug naar ontwerp':(webSourcePhoto()||model==='first-base'&&projects[model].web!=='cross')?'Foto basismitt':'Productfoto';
+  $('sourcePhoto').textContent=isFirstBaseProductPhoto()?
+    (sourceMode==='base'?localText('Terug naar ontwerp','Back to design'):localText('Productfoto','Product photo')):
+    sourceMode==='base'?'Terug naar ontwerp':(webSourcePhoto()||model==='first-base'&&projects[model].web!=='cross')?'Foto basismitt':'Productfoto';
   $('webPhoto').hidden=!webSourcePhoto();
   $('webPhoto').setAttribute('aria-pressed',String(sourceMode==='web'));
   $('webPhoto').textContent=sourceMode==='web'?'Terug naar ontwerp':model==='catcher'?'Foto Web II':'Foto van het web';
@@ -1183,6 +1207,7 @@ function controls(){
   const photoModel=model==='peof535';
   const splitWeb=photoModel||model==='first-base'&&projects[model].web!=='cross'&&side!=='pinky';
   const visibleRoles=modelRoles(model).filter(key=>{
+    if(isFirstBaseProductPhoto())return ['web','laces','binding','lining','stitching',...zproPanelFields].includes(key);
     if(model==='first-base'&&zproPanelFields.includes(key))return zproFieldsByView[side].includes(key);
     if(isCatcherBack())return ['web','laces','binding','lining','stitching','back1','back2','welting','belt'].includes(key);
     if(isCatcher3300Palm())return ['palm','web','toe','binding','laces','stitching'].includes(key);
@@ -1204,7 +1229,7 @@ function controls(){
   if(!visibleRoles.includes(part))part=visibleRoles[0];
   $('part').replaceChildren(...visibleRoles.map(key=>new Option(fieldLabel(key,photoModel,splitWeb),key)));
   $('part').value=part;
-  $('modelSource').hidden=isCatcherProductPhoto();
+  $('modelSource').hidden=isProductPhoto();
   $('modelSource').href=isThumbPhoto()?catcherThumbPhotoURL:photoModel?photoURLs[projects[model].web]:model==='catcher'?(sidePhoto(side)?'https://item.rakuten.co.jp/bbtown/pnsm04426f-4812s-l/':'https://www.sskbaseball.com/item/detail/6686'):
     'https://sskbaseballshop.com/gloves/ssk-limited-edition-andrew-vaughn-zpro-13-baseball-first-base-mitt-zpvaughn-1300cmlblk/';
   if(!previewMode)$('catalogue').src=$('catalogueLink').href='assets/'+(model==='catcher'?'catcher':'first-base')+'-parts-reference.webp';
@@ -1239,7 +1264,11 @@ $('webPhoto').onclick=()=>{sourceMode=sourceMode==='web'?null:'web';controls();r
 $('thumbPhotoStudy').onclick=()=>{thumbPhotoSelected=!thumbPhotoSelected;update();};
 $('model').onchange=()=>{model=$('model').value;update();};
 $('web').onchange=()=>{projects[model].web=$('web').value;update();};
-$('backPlate').onchange=()=>{catcherBackPhoto=$('backPlate').value;update();};
+$('backPlate').onchange=()=>{
+  if(model==='catcher')catcherBackPhoto=$('backPlate').value;
+  else firstBaseBackPhoto=$('backPlate').value;
+  update();
+};
 $('part').onchange=()=>{part=$('part').value;swatches();previews();};
 if(previewMode){
   const picture=document.querySelector('.canvas-card');
@@ -1274,6 +1303,7 @@ window.addEventListener('storage',e=>{if(e.key===TRACE)render();});
 const requestedModel=query.get('model');
 model=restoredModel(requestedModel)??model;
 if(catcherBackPhotos.includes(query.get('back-photo')))catcherBackPhoto=query.get('back-photo');
+if(firstBaseBackPhotos.includes(query.get('first-base-back')))firstBaseBackPhoto=query.get('first-base-back');
 if(available(model,query.get('view')))side=query.get('view');
 if(requestedModel!=='peof535'&&models[model].some(([key])=>key===query.get('web')))projects[model].web=query.get('web');
 update();
