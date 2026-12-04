@@ -130,20 +130,27 @@ def clear_loop_gap(rgb,alpha):
     tie=(rr>bb*1.25)&(gg>bb*1.12)&(gg>50)
     alpha[:]=np.round(alpha*(1-gap*(~tie))).astype('uint8')
 
-def recover_pocket_light(lum,ids,donor,donor_ids):
-    # Register only a low-frequency light field between these two photographed
-    # PEOF535 pockets. Construction details come from the selected glove itself.
-    target=np.array([[389,129],[567,300],[520,413],[503,485],[528,567],[444,596],[370,515],[308,526],[280,347],[337,305],[220,394],[579,565],[450,350],[370,420]],float)
-    source=np.array([[390,130],[571,286],[530,410],[521,484],[548,559],[458,601],[380,527],[322,532],[277,368],[340,324],[241,406],[603,559],[454,353],[374,430]],float)
+def register_pocket(reverse=False):
+    """Match the photographed white and black PEOF535 pockets in 700px coordinates."""
+    white=np.array([[389,129],[567,300],[520,413],[503,485],[528,567],[444,596],[370,515],[308,526],[280,347],[337,305],[220,394],[579,565],[450,350],[370,420]],float)
+    black=np.array([[390,130],[571,286],[530,410],[521,484],[548,559],[458,601],[380,527],[322,532],[277,368],[340,324],[241,406],[603,559],[454,353],[374,430]],float)
+    target,source=(black,white) if reverse else (white,black)
     grid=np.mgrid[:700:4,:700:4]
     samples=np.column_stack((grid[1].ravel(),grid[0].ravel()))
     fitted=RBFInterpolator(target,source-target,smoothing=20)(samples).reshape(*grid.shape[1:],2)
     dx,dy=cv.resize(fitted,(700,700),interpolation=cv.INTER_CUBIC).transpose(2,0,1)
-    y,x=np.indices(ids.shape).astype('float32')
+    y,x=np.indices((700,700)).astype('float32')
+    return (x+dx).astype('float32'),(y+dy).astype('float32')
+
+
+def recover_pocket_light(lum,ids,donor,donor_ids):
+    # Register only a low-frequency light field between these two photographed
+    # PEOF535 pockets. Construction details come from the selected glove itself.
+    x,y=register_pocket()
     m=(donor_ids==1).astype('float32')
     support=cv.GaussianBlur(m,(0,0),14)
     illumination=cv.GaussianBlur(donor.astype('float32')*m,(0,0),14)/np.maximum(support,.0001)
-    sample=cv.remap(illumination,(x+dx).astype('float32'),(y+dy).astype('float32'),cv.INTER_LINEAR)
-    ok=cv.remap(support,(x+dx).astype('float32'),(y+dy).astype('float32'),cv.INTER_LINEAR)
+    sample=cv.remap(illumination,x,y,cv.INTER_LINEAR)
+    ok=cv.remap(support,x,y,cv.INTER_LINEAR)
     influence=np.clip((lum-145)/85,0,1)*np.clip(ok*2,0,1)
     return influence*np.clip(39*np.log((sample+17)/49),-38,34)

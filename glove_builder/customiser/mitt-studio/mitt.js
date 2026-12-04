@@ -141,7 +141,7 @@ function view(id,legacyCords=false){
   const ribbonFormat=zproPinky?'.webp':'.png';
   const fCrossPalm=id==='peof535-cross-palm';
   const pocketSeat=fCrossPalm?decode('assets/'+id+'-pocket-seat.webp'):null;
-  const pocketRim=fCrossPalm?Promise.all(['pocket-rim','pocket-rim-light'].map(part=>
+  const pocketRim=fCrossPalm?Promise.all(['pocket-rim','pocket-rim-light','pale-light'].map(part=>
     decode('assets/'+id+'-'+part+'.webp'))):null;
   const pinkyMaps=zproPinky?Promise.all(['cord-fields','cord-seat-light','cord-deep','cord-shadow'].map(name=>
     decode('assets/'+id+'-'+name+'.webp'))):null;
@@ -571,7 +571,11 @@ async function render(){
     const seamPaths=photographedWebII
       ? webEdits?.stitches??defaults.shapes.filter(shape=>shape.view===mounted&&shape.cat==='stitch_path')
       : webEdits?.stitchChanged?webEdits.stitches:[];
-    const [rim,rimLight]=native.pocketRim??[];
+    const [rim,rimLight,paleField]=native.pocketRim??[];
+    const pocketDye=leatherTones?.[materialIds.body];
+    const [red,green,blue]=targets[materialIds.body];
+    const luma=.2126*red+.7152*green+.0722*blue;
+    const paleMix=paleField?Math.max(0,Math.min(1,(luma-146)/91)):0;
     const seamMask=seamPaths.length?draw.createImageData(w,h):null;
     const palm=native.palmSeams?palmPaths(defaults.shapes,corrected?.stitches,native.palmSeams,w,h):null;
     const palmMask=palm?.drawn.length?draw.createImageData(w,h):null;
@@ -613,10 +617,14 @@ async function render(){
         const sample=j+(from&15)-8+((from>>4)-8)*w;
         if(!edits?.removedPieces.has(piece)&&!edits?.cut?.[sample]&&
            (!edits||edits.owner[sample]===trim&&!edits.addedLace?.[sample])){
-          const hide=shadeLeatherLevels(leatherTones[materialIds.body],rimLight[i],rimLight[i+1],15);
+          const hide=shadeLeatherLevels(pocketDye,rimLight[i],rimLight[i+1],15);
+          const pale=paleMix&&paleField[i]?shadeLeather(pocketDye,paleField,i):hide;
           const fibre=tones[trim][rim[i+2]];
           const alpha=rim[i+1]/255;
-          for(let c=0;c<3;c++)output.data[i+c]=hide[c]+(fibre[c]-hide[c])*alpha;
+          for(let c=0;c<3;c++){
+            const ground=hide[c]+(pale[c]-hide[c])*paleMix;
+            output.data[i+c]=ground+(fibre[c]-ground)*alpha;
+          }
           output.data[i+3]=a;
           continue;
         }
@@ -770,9 +778,15 @@ async function render(){
           &&leatherTones?.[label]&&light?.[i];
         let rgb=surfaceLight?shadeLeather(leatherTones[label],light,i):tones[label][tone];
         const pocketPiece=native.pocketSeat?.[i];
-        if(pocketPiece&&label===materialIds.body&&(pocketPiece<128||edits?.removedPieces.has(pocketPiece-128))){
+        const liftedPocket=pocketPiece&&label===materialIds.body&&(pocketPiece<128||edits?.removedPieces.has(pocketPiece-128));
+        if(liftedPocket){
           const seat=native.pocketSeat;
           rgb=shadeLeatherLevels(leatherTones[label],seat[i+1],seat[i+2],15);
+        }
+        if(paleMix&&label===materialIds.body&&paleField[i]&&!edits?.revealed?.[j]){
+          const grain=liftedPocket?128+(native.pocketSeat[i+2]-128)*.46:paleField[i+1];
+          const pale=shadeLeatherLevels(pocketDye,paleField[i],grain,paleField[i+2]);
+          rgb=rgb.map((v,c)=>v+(pale[c]-v)*paleMix);
         }
         output.data[i]=rgb[0];output.data[i+1]=rgb[1];output.data[i+2]=rgb[2];
       }
