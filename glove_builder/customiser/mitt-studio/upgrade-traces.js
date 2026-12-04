@@ -97,7 +97,7 @@ function previousMittShapes(snapshot,defaults) {
 
 const formerPalmGlints = [{"name":"Stiksel 1","pts":[[734,736],[725,745],[721,747],[708,758],[700,770],[701,771],[699,781],[700,774],[705,763],[730,741]]},{"name":"Stiksel 2","pts":[[528,833],[547,837],[555,840],[563,845],[560,842],[556,841],[552,838],[533,833]]}];
 
-function mittShapesFromSave(snapshot,defaults){
+function previousPalmShapes(snapshot,defaults){
   const shapes=previousMittShapes(snapshot,defaults);
   if(!shapes||snapshot.mittVersion>=11)return shapes;
   if(!shapes.some(shape=>shape.view==='catcher-palm'))return shapes;
@@ -107,4 +107,10 @@ function mittShapesFromSave(snapshot,defaults){
   // A pre-existing hand-traced seam layout is authoritative for this palm.
   if(kept.some(shape=>shape.view==='catcher-palm'&&shape.cat==='stitch_path'))return kept;
   return kept.concat(defaults.filter(shape=>shape.view==='catcher-palm'&&shape.palmRow));
+}
+
+function mittShapesFromSave(snapshot,defaults){
+  const shapes=previousPalmShapes(snapshot,defaults);
+  if(!shapes||snapshot.mittVersion>=12)return shapes;
+  return refitFirstMittGroups(shapes,defaults,originalZproCrossGroups);
 }
