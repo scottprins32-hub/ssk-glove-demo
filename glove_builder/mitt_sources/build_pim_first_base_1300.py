@@ -156,6 +156,7 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("photo_dir",type=Path)
     build(parser.parse_args().photo_dir,view=VIEW,photo=PHOTO,trace_regions=regions,
-          lace_options=dict(cords=CORDS,free_ends=FREE_ENDS,opening_guides=(*OPENINGS,
-                                "577,219 594,233 607,252 615,273 615,298 603,305 594,288 586,270 577,249"),
+          lace_options=dict(cords=CORDS,free_ends=FREE_ENDS,opening_guides=(OPENINGS[0],OPENINGS[3],
+                                "467,166 496,177 531,198 557,222 577,238 590,248 601,260 609,272 "
+                                "616,285 613,294 607,301 589,307 575,295 551,276 527,253 500,235 469,217"),
                             web_edge=WEB_EDGE,collar=COLLAR,seats=SEATS,crossings=CROSSINGS))
