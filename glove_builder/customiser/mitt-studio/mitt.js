@@ -117,25 +117,30 @@ async function decode(url){
   await image.decode();
   return image;
 }
-function view(id){
-  if(viewCache.has(id))return viewCache.get(id);
+function view(id,legacyCords=false){
+  const key=legacyCords?id+"-legacy":id;
+  if(viewCache.has(key))return viewCache.get(key);
   const nativeCatcher=/^catcher-(back|palm|thumb|pinky)$/.test(id);
   const laceFields=nativeCatcher?decode('assets/'+id+'-lace-fields.png'):null;
   const laceSeat=nativeCatcher?decode('assets/'+id+'-lace-seat.png'):null;
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
   const thread=(/^peof535-standard-(back|palm|thumb)$/.test(id)||id==='peof535-cross-thumb')?decode('assets/'+id+'-thread.png'):null;
   const stitchPieces=id==='peof535-cross-thumb'?decode('assets/'+id+'-stitch-pieces.png'):null;
-  const pinkyRibbons=/^peof535-(standard|cross)-pinky$/.test(id);
-  const ribbonEdge=pinkyRibbons?decode('assets/'+id+'-ribbon-edge.png'):null;
-  const backing=(id==='peof535-standard-thumb'||pinkyRibbons)?decode('assets/'+id+'-lace-base.png'):null;
-  const stack=backing||(nativeCatcher&&id!=='catcher-palm')?decode('assets/'+id+'-lace-stack.png'):null;
+  const zproPinky=id==='first-base-pinky'&&!legacyCords;
+  const pinkyRibbons=/^peof535-(standard|cross)-pinky$/.test(id)||zproPinky;
+  const ribbonFormat=zproPinky?'.webp':'.png';
+  const pinkyMaps=zproPinky?Promise.all(['cord-fields','cord-seat-light','cord-deep','cord-shadow'].map(name=>
+    decode('assets/'+id+'-'+name+'.webp'))):null;
+  const ribbonEdge=pinkyRibbons?decode('assets/'+id+'-ribbon-edge'+ribbonFormat):null;
+  const backing=(id==='peof535-standard-thumb'||pinkyRibbons)?decode('assets/'+id+'-lace-base'+ribbonFormat):null;
+  const stack=backing||(nativeCatcher&&id!=='catcher-palm')?decode('assets/'+id+'-lace-stack'+ribbonFormat):null;
   const seams=id==='catcher-palm'?decode('assets/catcher-palm-seams.png'):null;
   const zpro=/^first-base-(back|palm|thumb)$/.test(id);
   const leather=/^first-base-(back|palm|thumb|pinky)$/.test(id)?decode('assets/'+id+'-leather-light.webp'):null;
   const cross=zpro?decode('assets/'+id+'-cross-fields.png'):null;
   const crossBacking=zpro?decode('assets/'+id+'-cross-backing.png'):null;
   const railBacking=zpro?decode('assets/'+id+'-rail-backing.png'):null;
-  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage])=>{
+  const pending=Promise.all([decode('assets/'+id+(zproPinky?'-trace-photo.webp':'.webp')),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather,pinkyMaps]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage,zproMaps])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -149,9 +154,10 @@ function view(id){
       ctx.drawImage(image,0,0);
       return ctx.getImageData(0,0,temp.width,temp.height).data;
     }
-    return {pixels,mapping,leatherLight:readLayer(leatherImage),catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
-  }).catch(error=>{viewCache.delete(id);throw error});
-  viewCache.set(id,pending);
+    const zproCords=zproMaps&&{fields:readLayer(zproMaps[0]),seatLight:readLayer(zproMaps[1]),deep:readLayer(zproMaps[2]),shadow:readLayer(zproMaps[3])};
+    return {pixels,mapping,zproCords,leatherLight:readLayer(leatherImage),catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
+  }).catch(error=>{viewCache.delete(key);throw error});
+  viewCache.set(key,pending);
   return pending;
 }
 const defaultTrace=fetch('traces.json').then(response=>response.json());
@@ -217,16 +223,14 @@ function movedLaceTones(before,added,map,backing,w,h,paint,pinkyRibbons,depth){
   return tone;
 }
 
-function applyTrace(id,defaults,map,w,h,legacy=map,threads=null,backing=null,stack=null,crossLayers=null,replaceNativeWeb=false,laceFinish=false,stitchPieces=null){
-  let edited;
-  try {edited=mittShapesFromSave(JSON.parse(localStorage.getItem(TRACE)),defaults.shapes);} catch {}
+function applyTrace(id,defaults,edited,map,w,h,legacy=map,threads=null,backing=null,stack=null,crossLayers=null,replaceNativeWeb=false,laceFinish=false,stitchPieces=null,deep=null){
   if(!Array.isArray(edited))return null;
   const original=defaults.shapes.filter(shape=>shape.view===id);
   const current=edited.filter(shape=>shape.view===id);
   const group=(shapes,cat)=>shapes.filter(shape=>shape.cat===cat);
   const equals=(a,b)=>a.length===b.length&&a.every((shape,i)=>JSON.stringify(shape.pts)===JSON.stringify(b[i].pts));
   const owner=Uint8Array.from({length:w*h},(_,i)=>map?.[i*4]??1);
-  const pinkyRibbons=/^peof535-(cross|standard)-pinky$/.test(id);
+  const pinkyRibbons=Boolean(backing)&&(/^peof535-(cross|standard)-pinky$/.test(id)||id==='first-base-pinky');
   const loopRole=pinkyRibbons?materialIds.pinky_loop:materialIds.thumb_loop;
   const removedPieces=new Set();
   let isStationary=null;
@@ -334,14 +338,18 @@ function applyTrace(id,defaults,map,w,h,legacy=map,threads=null,backing=null,sta
     for(let j=0;j<owner.length;j++){
       if(!uncovered[j])continue;
       const i=j*4,lower=stack[i];
-      if(lower&&!removedPieces.has(lower)&&owner[j]===backing[i+1]){
+      if(owner[j]!==backing[i+1])continue;
+      if(lower&&!removedPieces.has(lower)){
         owner[j]=lower>128?loopRole:materialIds.laces;
         uncovered[j]=2;
+      }else if(deep?.[i]&&!removedPieces.has(deep[i])){
+        owner[j]=materialIds.laces;
+        uncovered[j]=3;
       }
     }
   }
   const stitches=current.filter(shape=>shape.cat==='stitch_path'&&Array.isArray(shape.pts)&&shape.pts.length>=2);
-  return {owner,cut,revealed,erasedThread,uncovered,addedLace,ribbonPaint,crossEdit,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
+  return {owner,cut,revealed,erasedThread,uncovered,addedLace,ribbonPaint,removedPieces,crossEdit,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
 }
 
 function drawStitches(stitches,colour,layer=draw){
@@ -394,13 +402,13 @@ async function render(){
   const chosen=fields.map(key=>colours[project.colours[key]??(key==='cross_post'?project.colours.web:project.colours.body)][1]);
   $('loading').hidden=viewCache.has(mounted||id);
   try{
-    const [native,plate,defaults]=await Promise.all([view(id),view(mounted||id),defaultTrace]);
-    const {pixels,mapping}=plate;
+    const [source,plate,defaults]=await Promise.all([view(id),view(mounted||id),defaultTrace]);
+    let {pixels,mapping}=plate;
     if(revision!==ticket)return;
     const w=pixels.width,h=pixels.height;
     canvas.width=w;canvas.height=h;
     if(sourceMode){
-      const photoKey=sourceMode==='web'?webSourcePhoto():(model==='catcher'||model==='first-base')&&!sidePhoto(side)?id+'-product':null;
+      const photoKey=sourceMode==='web'?webSourcePhoto():((model==='catcher'||model==='first-base')&&!sidePhoto(side)||id==='first-base-pinky')?id+'-product':null;
       if(photoKey){
         let photo=productPhotos.get(photoKey);
         if(!photo){photo=await decode('assets/'+photoKey+'.jpg');productPhotos.set(photoKey,photo);}
@@ -409,9 +417,17 @@ async function render(){
       }else draw.putImageData(pixels,0,0);
       $('loading').hidden=true;return;
     }
-    const nativeMaterials=native.laceFields||(!mounted&&native.cross)||native.catalogue||native.mapping.data;
-    const corrected=applyTrace(id,defaults,nativeMaterials,w,h,native.mapping.data,native.threads,native.laceSeat??native.backing,native.stack,native.cross&&!mounted?native:null,Boolean(mounted&&native.cross),Boolean(native.laceSeat),native.stitchPieces);
-    const webEdits=mounted?applyTrace(mounted,defaults,mapping.data,w,h):null;
+    let saved;
+    try{saved=mittShapesFromSave(JSON.parse(localStorage.getItem(TRACE)),defaults.shapes);}catch{}
+    // An individually modified old trace still uses its own original geometry
+    // and material map. Untouched groups upgrade to the photographed pieces.
+    const legacy=source.zproCords&&saved?.some(s=>s.view===id&&s.legacyZProCord);
+    const native=legacy?await view(id,true):source;
+    if(legacy){if(revision!==ticket)return;pixels=native.pixels;mapping=native.mapping;}
+    const traceDefaults=legacy?{shapes:defaults.shapes.filter(s=>s.view!==id||s.cat!=='laces').concat(zproOriginalPinkyCords,zproOriginalPinkyOpenings)}:defaults;
+    const nativeMaterials=native.zproCords?.fields||native.laceFields||(!mounted&&native.cross)||native.catalogue||native.mapping.data;
+    const corrected=applyTrace(id,traceDefaults,saved,nativeMaterials,w,h,native.mapping.data,native.threads,native.laceSeat??native.backing,native.stack,native.cross&&!mounted?native:null,Boolean(mounted&&native.cross),Boolean(native.laceSeat),native.stitchPieces,native.zproCords?.deep);
+    const webEdits=mounted?applyTrace(mounted,defaults,saved,mapping.data,w,h):null;
     const output=draw.createImageData(w,h);
     const targets=Object.fromEntries(fields.map((role,i)=>[materialIds[role],[1,3,5].map(k=>parseInt(chosen[i].slice(k,k+2),16))]));
     const mids=exposures[id];
@@ -509,11 +525,16 @@ async function render(){
         const lifted=edits?.uncovered?.[j];
         const sameSurface=(edits?.owner[j]??nativeMaterials[i])===nativeMaterials[i];
         if(lifted||(edge[i+1]&&sameSurface)){
-          const lower=stack[i];
+          const deep=native.zproCords?.deep;
+          const underlying=(lifted===3||stack[i]&&edits?.removedPieces.has(stack[i]))?deep:stack;
+          const lower=underlying?.[i]&&!edits?.removedPieces.has(underlying[i])?underlying[i]:0;
           const lowerRole=lower>128?materialIds.pinky_loop:materialIds.laces;
-          const base=lower&&!lifted?tones[lowerRole][stack[i+1]]:tones[seat[i+1]]?.[seat[i+2]];
+          const seatLight=native.zproCords?.seatLight;
+          const substrate=seatLight?.[i]&&leatherTones[seat[i+1]]
+            ?shadeLeather(leatherTones[seat[i+1]],seatLight,i):tones[seat[i+1]]?.[seat[i+2]];
+          const base=lower&&!lifted?tones[lowerRole][underlying[i+1]]:substrate;
           let surface=null,coverage=0;
-          if(lifted===2){surface=tones[lowerRole][stack[i+1]];coverage=1;}
+          if(lifted>=2){surface=tones[lowerRole][underlying[i+1]];coverage=1;}
           else if(!lifted){surface=tones[edge[i]][edge[i+2]];coverage=edge[i+1]/255;}
           if(surface||base){
             for(let c=0;c<3;c++)output.data[i+c]=surface&&base?
@@ -604,14 +625,33 @@ async function render(){
           output.data[i+3]=a;
           continue;
         }
+        const light=native.zproCords&&native.mapping.data[i]===materialIds.laces&&label!==materialIds.laces
+          ?native.zproCords.seatLight:native.leatherLight;
         const surfaceLight=!insert&&!crossEdit&&!edits?.uncovered?.[j]&&!edits?.revealed?.[j]
-          &&leatherTones?.[label]&&native.leatherLight[i];
-        const rgb=surfaceLight?shadeLeather(leatherTones[label],native.leatherLight,i):tones[label][tone];
+          &&leatherTones?.[label]&&light[i];
+        const rgb=surfaceLight?shadeLeather(leatherTones[label],light,i):tones[label][tone];
         output.data[i]=rgb[0];output.data[i+1]=rgb[1];output.data[i+2]=rgb[2];
       }
       output.data[i+3]=a;
       if(palmMask&&!insert&&(label===materialIds.body||label===materialIds.web))palmMask.data[i+3]=a;
       if(seamMask&&insert&&[materialIds.body,materialIds.web,materialIds.web2].includes(label))seamMask.data[i+3]=a;
+    }
+    if(native.zproCords&&corrected?.uncovered){
+      const {shadow,seatLight}=native.zproCords;
+      const seat=native.backing;
+      for(let j=0,i=0;j<w*h;j++,i+=4){
+        if(!shadow[i+1]||corrected.addedLace?.[j]||corrected.cut?.[j]||corrected.uncovered[j]>=2)continue;
+        if(!corrected.uncovered[j]&&!corrected.removedPieces.has(shadow[i]))continue;
+        const zone=seat[i+1],opacity=shadow[i+1]/255;
+        const colour=seatLight[i]&&leatherTones[zone]?shadeLeather(leatherTones[zone],seatLight,i):tones[zone]?.[seat[i+2]];
+        const underAlpha=colour?shadow[i+2]:0,oldAlpha=output.data[i+3];
+        const alpha=underAlpha*opacity+oldAlpha*(1-opacity);
+        if(alpha&&colour){
+          const ratio=underAlpha*opacity/alpha;
+          for(let c=0;c<3;c++)output.data[i+c]+=(colour[c]-output.data[i+c])*ratio;
+        }
+        output.data[i+3]=alpha;
+      }
     }
     draw.putImageData(output,0,0);
     const colour=colours[project.colours.stitching][1];

@@ -127,8 +127,32 @@ function previousPinkyShapes(snapshot,defaults){
   return refitFirstMittGroups(shapes,defaults,previousPinkyGroups);
 }
 
-function mittShapesFromSave(snapshot,defaults){
+function previousZProShapes(snapshot,defaults){
   const shapes=previousPinkyShapes(snapshot,defaults);
   if(!shapes||snapshot.mittVersion>=15)return shapes;
   return refitFirstMittGroups(shapes,defaults,previousCrossThumbGroups);
+}
+
+function mittShapesFromSave(snapshot,defaults){
+  const previous=previousZProShapes(snapshot,defaults);
+  if(!previous||snapshot.mittVersion>=16)return previous;
+  const pinky='first-base-pinky';
+  const isCord=s=>s.view===pinky&&s.cat==='laces';
+  const saved=previous.filter(isCord);
+  const untouched=saved.length===zproOriginalPinkyCords.length&&saved.every((s,i)=>
+    !s.hidden&&s.name===zproOriginalPinkyCords[i].name&&
+    JSON.stringify(s.pts)===JSON.stringify(zproOriginalPinkyCords[i].pts));
+  if(!untouched){
+    // Retain the old plate even when the last edited cord is deleted later.
+    const anchor=previous.find(s=>s.view===pinky&&s.cat==='outline')??
+      previous.find(s=>s.view===pinky&&!isCord(s));
+    return previous.map(s=>s===anchor||isCord(s)?{...s,legacyZProCord:true}:s);
+  }
+  // Two bright areas on the stamped cord were previously extracted as holes.
+  // Remove only untouched catalogue mistakes on the new photographic plate.
+  const shapes=previous.filter(s=>s.view!==pinky||s.cat!=='opening'||s.hidden||
+    !zproOriginalPinkyOpenings.some(old=>old.name===s.name&&JSON.stringify(old.pts)===JSON.stringify(s.pts)));
+  const updated=shapes.filter(s=>!isCord(s));
+  updated.splice(shapes.indexOf(saved[0]),0,...defaults.filter(isCord));
+  return updated;
 }
