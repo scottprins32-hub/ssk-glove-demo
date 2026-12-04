@@ -104,7 +104,8 @@ function previews(){
     viewLabel+' · '+webLabel+(isAlternate?' · fotomontage':'');
   const sharedPanel=model==='catcher'&&Object.hasOwn(catcherPanels,part);
   const sharedPalm=model==='catcher'&&side==='palm'&&part==='body';
-  const traceBody=sourceMode==='base'||(!sourceMode&&(sharedPanel||sharedPalm));
+  const sharedBinding=model==='catcher'&&part==='binding';
+  const traceBody=sourceMode==='base'||(!sourceMode&&(sharedPanel||sharedPalm||sharedBinding));
   const sharedLaces=model==='catcher'&&isAlternate&&side!=='pinky'&&part==='laces'&&!sourceMode;
   $('palmTrace').hidden=!(sharedLaces||(model==='catcher'&&side==='palm'&&isAlternate&&part==='stitching'&&!sourceMode));
   $('palmTrace').href='tracer.html?view='+nativeView();

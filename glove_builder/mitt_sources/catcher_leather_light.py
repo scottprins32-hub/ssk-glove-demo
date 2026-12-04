@@ -13,8 +13,8 @@ VIEWS = ("back", "palm", "thumb", "pinky")
 HIDE = (1, 2, 8, 10, 11, 12, 13, 14, 15, 17, 18, 19)
 
 
-def read(side, suffix):
-    return np.asarray(Image.open(ASSETS / ("catcher-" + side + suffix)))
+def read(side, suffix, assets=ASSETS):
+    return np.asarray(Image.open(assets / ("catcher-" + side + suffix)))
 
 
 def encode(output, mask, broad, detail, anchor):
@@ -23,28 +23,28 @@ def encode(output, mask, broad, detail, anchor):
     output[:, :, 2][mask] = anchor
 
 
-def diffuse_anchor(side):
+def diffuse_anchor(side, assets=ASSETS):
     # Both original camera pairs have red hide, but the two store sessions
     # have different exposures. Measure a diffuse finger panel / thumb panel
     # once per pair; a separate per-view median would brighten the pocket.
     if side in ("back", "palm"):
-        source, x, y = read("back", "-trace-photo.webp"), 100, 605
+        source, x, y = read("back", "-trace-photo.webp", assets), 100, 605
     else:
-        source, x, y = read("thumb", ".webp"), 240, 340
+        source, x, y = read("thumb", ".webp", assets), 240, 340
     sample = source[y - 7 : y + 8, x - 7 : x + 8, :3]
     return int(np.rint(np.median(lightness(sample))))
 
 
-def build(side):
-    plate = read(side, ".webp")
-    raw = read(side, "-lace-fields.png")
-    seat = read(side, "-lace-seat.png")
+def build(side, assets=ASSETS):
+    plate = read(side, ".webp", assets)
+    raw = read(side, "-lace-fields.png", assets)
+    seat = read(side, "-lace-seat.png", assets)
     owner, _, fibre = raw.transpose(2, 0, 1)
     registered = side in ("back", "palm")
-    rgb = read(side, "-trace-photo.webp") if registered else plate[:, :, :3]
+    rgb = read(side, "-trace-photo.webp", assets) if registered else plate[:, :, :3]
     measured, grain_source = lightness(rgb), lightness(plate[:, :, :3])
     alpha = plate[:, :, 3]
-    anchor = diffuse_anchor(side)
+    anchor = diffuse_anchor(side, assets)
     red, green, blue = rgb.astype(np.float32).transpose(2, 0, 1)
     # Reject the donor's cream cords / white backdrop. Retain the dark stamped
     # letters, punched holes and seam shadows on the actual red leather.
@@ -52,7 +52,7 @@ def build(side):
     dark_hide = np.maximum.reduce([red, green, blue]) < 58
     is_hide = red_hide | dark_hide
     seam = (
-        read(side, "-seams.png")[:, :, 0] > 0
+        read(side, "-seams.png", assets)[:, :, 0] > 0
         if side == "palm"
         else np.zeros_like(owner, bool)
     )

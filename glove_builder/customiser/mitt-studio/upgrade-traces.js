@@ -193,7 +193,7 @@ function previousCrossOutlineShapes(snapshot,defaults){
   return replaceMistakenLace(refitted,defaults,originalCornerLace,'Web 1 · hoeksteek ');
 }
 
-function mittShapesFromSave(snapshot,defaults){
+function previousCrossStitchShapes(snapshot,defaults){
   const shapes=previousCrossOutlineShapes(snapshot,defaults);
   if(!shapes||snapshot.mittVersion>=21)return shapes;
   const isStitch=shape=>shape.view==='peof535-cross-back'&&shape.cat==='stitching';
@@ -202,4 +202,10 @@ function mittShapesFromSave(snapshot,defaults){
   const ids=new Set(saved.map(shape=>shape.dash));
   return shapes.concat(defaults.filter(shape=>isStitch(shape)&&
     shape.name.startsWith('Web 2 · korte steek ')&&!ids.has(shape.dash)));
+}
+
+function mittShapesFromSave(snapshot,defaults){
+  const shapes=previousCrossStitchShapes(snapshot,defaults);
+  if(!shapes||snapshot.mittVersion>=22)return shapes;
+  return refitFirstMittGroups(shapes,defaults,previousCatcherBindingGroups);
 }
