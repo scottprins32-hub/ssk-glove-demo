@@ -52,7 +52,7 @@ const zproFieldsByView={back:zproBackFields,thumb:['back1','back2'],pinky:['back
 const zproRoles=originalRoles.concat('cross_post',zproBackFields);
 const modelRoles=id=>id==='peof535'?photoRoles:id==='catcher'?catcherRoles:zproRoles;
 const panelViews={back:['back1','back2','back3','back4','back5','welting','thumb_loop','pinky_loop','adjuster','uloop'],thumb:['back2','thumb_loop'],pinky:['back1','back3','back4','back5','welting','pinky_loop','adjuster','uloop'],palm:[]};
-const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_panel:8,web2:9,back1:10,back2:11,back3:12,back4:13,thumb_loop:14,pinky_loop:15,welting:16,back5:17,adjuster:18,uloop:19,cross_post:20,cut_edge:21,belt:22,toe:23,palm:24};
+const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_panel:8,web2:9,back1:10,back2:11,back3:12,back4:13,thumb_loop:14,pinky_loop:15,welting:16,back5:17,adjuster:18,uloop:19,cross_post:20,cut_edge:21,belt:22,toe:23,palm:24,web_recess:25};
 const materialFields=Object.fromEntries(Object.entries(materialIds).map(([field,id])=>[id,field]));
 const englishFields={
   body:'Base leather',web:'Web leather',web2:'Web 2 · centre strip',laces:'Laces',binding:'Binding',
@@ -170,14 +170,16 @@ function previews(){
   const sharedPanel=model==='catcher'&&Object.hasOwn(catcherPanels,part);
   const sharedPalm=model==='catcher'&&side==='palm'&&part==='body';
   const sharedBinding=model==='catcher'&&part==='binding';
-  const traceBody=sourceMode==='base'||(!sourceMode&&(sharedPanel||sharedPalm||sharedBinding));
+  const firstBasePanel=model==='first-base'&&zproBackFields.includes(part);
+  const traceBody=sourceMode==='base'||(!sourceMode&&(sharedPanel||sharedPalm||sharedBinding||firstBasePanel));
   const sharedLaces=model==='catcher'&&isAlternate&&side!=='pinky'&&part==='laces'&&!sourceMode&&!isThumbPhoto();
   $('palmTrace').hidden=!(sharedLaces||(model==='catcher'&&side==='palm'&&isAlternate&&part==='stitching'&&!sourceMode));
   $('palmTrace').href='tracer.html?view='+nativeView();
   $('palmTrace').textContent=sharedLaces?'Veters van de mitt bewerken ↗':'Palmnaden bewerken ↗';
   $('trace').textContent=sharedLaces?'Webveters bewerken ↗':'Open tracer ↗';
+  const tracedPart=!sourceMode&&(isCatcherProductPhoto()||firstBasePanel||sharedBinding)?part:null;
   $('trace').href='tracer.html?view='+((traceBody?null:mountedWeb())||nativeView())+
-    (sharedBinding?'&part=binding':isCatcher3300Palm()&&part==='toe'?'&part=toe':'');
+    (tracedPart?'&part='+tracedPart:'');
   $('webSource').hidden=!isAlternate;
   $('webSource').href=isThumbPhoto()?catcherThumbPhotoURL:model==='catcher'?
     'https://item.rakuten.co.jp/bbtown/pekmy044-9047-l/':'https://www.fujispo.com/view/item/000000026125';
@@ -202,7 +204,7 @@ function view(id,legacyCords=false){
   const laceSeat=nativeCatcher?decode('assets/'+id+'-lace-seat.png'):null;
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
   const fitted=/^first-base-fit-(back|palm|thumb)$/.test(id);
-  const thread=(fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
+  const thread=(id==='catcher-3350-back'||fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
   const registeredCord=fitted?decode('assets/'+id+'-cord.webp'):null;
   const laceJoins=/^catcher-ii-(back|thumb)$/.test(id)?decode('assets/'+id+'-lace-joins.webp'):null;
   const cordShadow=fitted&&!id.endsWith('-palm')?decode('assets/'+id+'-cord-shadow.webp'):null;
@@ -332,13 +334,16 @@ function applyTrace(id,defaults,edited,map,w,h,{
   let cut=null, revealed=null, erasedThread=null, placedStitches=null;
   let uncovered=null, addedLace=null, ribbonPaint=null, mountedPaint=null;
   let pinkyBacking=null;
-  for(const cat of [...modelRoles(model),...(laceFinish?['cut_edge']:[]),'opening','remove','outline']){
+  const photographedDetails=id==='catcher-3350-back'?['web_recess']:[];
+  for(const cat of [...photographedDetails,...modelRoles(model),...(laceFinish?['cut_edge']:[]),'opening','remove','outline']){
     if((replaceNativeWeb||crossLayers)&&(cat==='web'||cat==='cross_post'))continue;
     const after=group(current,cat);
     const bindingBaseline=cat==='binding'&&after.find(shape=>shape.legacyCatcherBinding)?.legacyCatcherBinding;
     const bindingHistory=bindingBaseline?catcherBindingHistory(id,bindingBaseline):null;
     const defaultsInView=group(original,cat);
-    let before=defaultsInView;
+    const catcher3350History=id==='catcher-3350-back'&&after.some(shape=>shape.legacyCatcher3350)
+      ?catcher3350TraceHistory(cat):null;
+    let before=catcher3350History?originalContours(catcher3350History):defaultsInView;
     if(bindingHistory){
       before=originalContours(bindingHistory);
       if(bindingBaseline===23)before=before.concat(defaultsInView);
@@ -465,7 +470,7 @@ function applyTrace(id,defaults,edited,map,w,h,{
       }
       for(let j=0;j<owner.length;j++){
         const mapped=map?.[j*4];
-        if(mapped===7 || (mapped===3 && cat!=='laces'))continue;
+        if(mapped===7 || (owner[j]===materialIds.web_recess&&cat!=='web_recess') || (mapped===3 && cat!=='laces'))continue;
         if(stitchPieces&&cat==='stitching'&&threads[j*4+2]){
           // Only a new or moved face can paint over another photographed fibre.
           if(newThreadFace?.[j*4+3]>=128)owner[j]=role;
@@ -479,7 +484,8 @@ function applyTrace(id,defaults,edited,map,w,h,{
         }
         if(wasInside===isInside)continue;
         if(isInside)owner[j]=role;
-        else if(owner[j]===role)owner[j]=catcherPanelId[role]&&legacy!==map?legacy[j*4]:1;
+        else if(owner[j]===role)owner[j]=cat==='web_recess'?materialIds.web:
+          catcherPanelId[role]&&legacy!==map?legacy[j*4]:1;
         else if(legacy!==map&&legacy[j*4]===role&&catcherPanelId[owner[j]])owner[j]=1;
       }
       if(pocketSeat&&cat==='laces'){
@@ -939,6 +945,13 @@ async function render(){
       if(label===21){
         const grey=.27*r+.55*g+.18*b;
         output.data[i]=output.data[i+1]=output.data[i+2]=grey;output.data[i+3]=a;
+        continue;
+      }
+      if(label===materialIds.web_recess){
+        const luminance=.27*r+.55*g+.18*b;
+        const depth=luminance>75?75+(luminance-75)*.26:luminance;
+        output.data[i]=output.data[i+1]=output.data[i+2]=depth;
+        output.data[i+3]=a;
         continue;
       }
       if(!mapping||label===7){
