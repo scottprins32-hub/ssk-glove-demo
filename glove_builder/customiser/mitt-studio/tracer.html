@@ -178,7 +178,13 @@ const DATA = {"start":"catcher-palm","views":{"catcher-back":{"label":"Catcher 0
 let flash = null; // legend highlight of one zone
 const query = new URLSearchParams(location.search);
 const requested = query.get('view');
-let VIEW = Object.hasOwn(DATA.views,requested) ? requested : DATA.start;
+const selectableViews = Object.keys(DATA.views).filter(view => !view.startsWith('peof535-'));
+const redirectedView = requested?.replace(/^peof535-(?:cross|standard)-/, 'first-base-');
+let VIEW = selectableViews.includes(redirectedView) ? redirectedView : DATA.start;
+if (requested !== redirectedView && requested) {
+  query.set('view',VIEW);
+  history.replaceState(null,'','?'+query.toString());
+}
 let W = DATA.views[VIEW].w, H = DATA.views[VIEW].h;
 const CATS = [...DATA.cats, {id:'laces', label:'Veters', color:'#a34fe0'}, {id:'opening',label:'Opening / uitsparing',color:'#00a6a6'}, {id:'remove',label:'Weg te halen stuk',color:'#e65100'}];
 // Preserve existing category identifiers and add every order field found in the views.
@@ -416,7 +422,7 @@ function visibleCats() {
   const traceTypes=['outline','opening','remove','stitch_path'];
   const used=new Set(shapes.filter(shape=>shape.view===VIEW).map(shape=>shape.cat));
   return CATS.filter(c=>used.has(c.id)||traceTypes.includes(c.id)||
-    (native.has(c.id)&&c.id!=='badge'&&!(VIEW.startsWith('peof535-')&&c.id==='side_panel')));
+    (native.has(c.id)&&c.id!=='badge'));
 }
 function fillCats(select,items) {
   const previous=select.value;
@@ -834,7 +840,7 @@ function loadTrace(text) {
 // Views and legend
 function setView(v) {
   pointAnchor=-1;pointOffset=0;
-  if (!DATA.views[v]) return;
+  if (!selectableViews.includes(v)) return;
   selectedParts.clear(); partAnchor=-1; VIEW = v; W = DATA.views[v].w; H = DATA.views[v].h; sel = -1; retrace = false; drawing = null; flash = null;
   const bg = $('bg'); [...bg.options].forEach(o => o.disabled = o.value !== 'none' && !DATA.views[v][o.value]);
   if (bg.selectedOptions[0].disabled) bg.value = 'render';
@@ -850,19 +856,19 @@ function setView(v) {
   legend(); fit(); ui();
 }
 const groupOf=v=>v==='catcher-ii-thumb-photo'?'catcher-ii':v.slice(0,v.lastIndexOf('-'));
-const viewGroups={'catcher':'Catcher 044 · basisweb','catcher-ii':'Catcher 044 · Web II','first-base':'ZPro · kruisweb','first-base-standard':'ZPro · First Mitt Web','first-base-fit':'ZPro · First Mitt Web (fotostudie)','peof535-cross':'PEOF535 · F-Cross','peof535-standard':'PEOF535 · First Mitt Web'};
+const viewGroups={'catcher':'Catcher 044 · basisweb','catcher-ii':'Catcher 044 · Web II','first-base':'ZPro · kruisweb','first-base-standard':'ZPro · First Mitt Web','first-base-fit':'ZPro · First Mitt Web (fotostudie)'};
 const sideLabels={back:'Rug',palm:'Palm',thumb:'Duim',pinky:'Pink'};
-for(const group of new Set(Object.keys(DATA.views).map(groupOf)))$('viewGroup').add(new Option(viewGroups[group]||group,group));
+for(const group of new Set(selectableViews.map(groupOf)))$('viewGroup').add(new Option(viewGroups[group]||group,group));
 $('viewGroup').onchange=()=>{
   const group=$('viewGroup').value;
   const preferred=group+(VIEW==='catcher-ii-thumb-photo'?'-thumb':VIEW.slice(VIEW.lastIndexOf('-')));
   setView(DATA.views[preferred]?preferred:group+'-palm');
 };
-$('views').innerHTML=Object.keys(DATA.views).map(k=>`<button data-view="${k}">${k==='catcher-ii-thumb-photo'?'Duim · foto':sideLabels[k.split('-').pop()]}</button>`).join('');
+$('views').innerHTML=selectableViews.map(k=>`<button data-view="${k}">${k==='catcher-ii-thumb-photo'?'Duim · foto':sideLabels[k.split('-').pop()]}</button>`).join('');
 document.querySelectorAll('#views button').forEach(b => b.onclick = () => setView(b.dataset.view));
 function legend() {
   const L = DATA.views[VIEW].legend;
-  $('legend').innerHTML = L.map((z, i) => VIEW.startsWith('peof535-')&&z.id==='side_panel'?'':`<div class="lg" data-i="${i}" title="Klik: laat zien waar dit zit"><span class="sw" style="background:${z.hex}"></span><span>${z.label}</span></div>`).join('');
+  $('legend').innerHTML = L.map((z, i) => `<div class="lg" data-i="${i}" title="Klik: laat zien waar dit zit"><span class="sw" style="background:${z.hex}"></span><span>${z.label}</span></div>`).join('');
   $('legend').querySelectorAll('.lg').forEach(el => el.onclick = () => showZone(+el.dataset.i, el));
 }
 function showZone(i, el) {
