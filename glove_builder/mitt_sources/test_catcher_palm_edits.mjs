@@ -253,3 +253,29 @@ test('the ZPro strap adds its own contours and preserves both generations of aut
     assert.deepEqual(upgrade(edited.filter(isPanel),35),edited.filter(isPanel));
   }
 });
+
+test('all photographed palm revisions adopt the separate cords without rewriting authored points',()=>{
+  const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
+  const defaults=JSON.parse(read('traces.json')).shapes;
+  const env=createContext({atob});
+  for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
+  const view='catcher-3300-palm';
+  const cats=['laces','palm','web','toe','stitching'];
+  const group=cat=>shape=>shape.view===view&&shape.cat===cat;
+  const prior=(cat,stage)=>structuredClone(runInContext(
+    'originalContours(catcherPalmTraceHistory('+JSON.stringify(cat)+','+stage+'))',env
+  )).map(shape=>({...shape,view,cat}));
+  const upgrade=(shapes,mittVersion)=>structuredClone(env.mittShapesFromSave({shapes,mittVersion},defaults));
+  for(const stage of [1,2,3]){
+    const stock=cats.flatMap(cat=>prior(cat,stage));
+    const restored=upgrade(stock,28);
+    for(const cat of cats)assert.deepEqual(restored.filter(group(cat)),defaults.filter(group(cat)));
+    const authored=structuredClone(stock);
+    authored.find(group('laces')).pts[0][0]+=3;
+    const edited=upgrade(authored,28);
+    assert.deepEqual(edited.filter(group('laces')),
+      authored.filter(group('laces')).map(shape=>({...shape,legacyCatcherPalm:stage})));
+    const removed=edited.filter(shape=>!group('laces')(shape));
+    assert.deepEqual(upgrade(removed,36),removed);
+  }
+});

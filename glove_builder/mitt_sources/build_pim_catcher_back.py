@@ -12,6 +12,7 @@ from scipy import ndimage as ndi
 
 from catcher_ii_thumb_photo import contours
 from catcher_3300_cords import lower_contact, refine_lower_mount, register_cords as register_3300_cords
+from catcher_3300_palm_cords import PALM_FACES, refine_web_anchor, register_cords as register_3300_palm_cords
 from catcher_3350_cords import register_cords
 from zpro_leather_light import lightness, local_average
 from zpro_wrist_strap import register_belt
@@ -295,18 +296,6 @@ def trace_palm(rgb):
     # each wrap. Dye follows that leather, even where cyan is invisible.
     owner[toe_search & ~pink & ~web_search]=23
 
-    mid_laces=[
-        "228,305 239,300 247,317 250,327 263,337 273,337 272,351 265,361 257,358 253,346 245,336 237,329",
-        "548,223 589,227 606,238 601,253 563,248 543,235",
-        "625,246 659,247 688,265 697,285 674,292 643,270",
-        "710,300 732,303 753,325 755,347 735,351 715,329",
-        "764,320 779,284 800,249 823,247 828,268 809,309 790,331",
-        "742,478 744,407 755,392 770,405 765,435 762,468 750,482",
-        "641,609 652,583 679,555 692,555 703,565 691,588 672,608 650,622",
-        "448,698 461,688 479,710 494,742 506,783 518,815 491,826 476,786",
-        "510,680 529,666 548,692 556,726 562,753 573,791 555,806 538,787",
-        "588,668 603,651 619,678 622,712 638,750 647,785 626,798 615,776",
-    ]
     crown_and_edge="27,218 52,153 104,107 167,76 245,52 330,37 425,22 489,22 539,54 608,68 693,85 761,119 832,159 895,216 948,286 968,369 976,447 966,526 940,611 903,676 857,733 802,791 728,830 662,856 595,876 525,895 473,904 414,887 354,859 291,828 228,774 178,720 131,657 100,592 77,524 63,448 50,372 43,295 36,244"
     perimeter=mask(shape,crown_and_edge,60)
     toe_wraps=mask(shape,"42,153 49,236 65,323 77,399 93,474 116,548 143,619 176,680 215,735 254,779",88)
@@ -321,7 +310,7 @@ def trace_palm(rgb):
     # edge takes on some pink bounce in the original, so a global grey
     # threshold drops valid material here. Keep the connected face.
     inner_ties=np.zeros(shape,bool)
-    for piece in mid_laces:
+    for _,piece in PALM_FACES:
         support=mask(shape,piece)
         candidate=support & (r-g<43) & (r-b<55)
         count,regions,stats,_=cv.connectedComponentsWithStats(candidate.astype(np.uint8))
@@ -334,6 +323,7 @@ def trace_palm(rgb):
     # shadow between the ties remains part of the palm leather.
     close_edge=(chroma<39)&(np.abs(r-g)<20)&(g-b>-6)&~pink
     cord |= close_edge & (ndi.distance_transform_edt(~cord)<1.9)
+    cord = refine_web_anchor(cord,rgb)
     toe_wordmark=mask(shape,"111,433 139,420 171,430 197,471 207,516 221,566 251,625 242,650 216,651 196,620 182,575 163,527 149,507 126,491")
     badge=toe_wordmark & (r-g>-9)&(b-r<17) & (g>66)
     badge=ndi.binary_fill_holes(cv.morphologyEx(badge.astype(np.uint8),
@@ -350,6 +340,7 @@ def trace_palm(rgb):
     luminance=.25*r+.55*g+.20*b
     relief=cv.GaussianBlur(luminance,(0,0),3)-luminance
     seam=stitch_search & (relief>5) & (b-g>1) & ~cord & ~badge
+    stitch_base=owner.copy()
     owner[cv.medianBlur(cord.astype(np.uint8),3)>0]=3
     owner[seam]=6
     owner[badge]=7
@@ -375,13 +366,14 @@ def trace_palm(rgb):
         x=np.arange(shape[1])[None,:]
         measured_span=(x>=seeded[0]-2*SCALE)&(x<=seeded[-1]+2*SCALE)
         owner[measured_span & web_lip & ~pink & np.isin(owner,[23,24])]=2
+        stitch_base[measured_span & web_lip & ~pink & np.isin(stitch_base,[23,24])]=2
     count, islands, stats, _=cv.connectedComponentsWithStats((alpha>=8).astype(np.uint8))
     if count>2:
         # The photo contains a few isolated near-white JPEG specks outside
         # the glove. All photographed ties attach to the same silhouette.
         alpha[islands!=(1+np.argmax(stats[1:,cv.CC_STAT_AREA]))]=0
     owner[alpha<8]=0
-    return owner,alpha
+    return owner,alpha,stitch_base
 
 
 def add_first_base_parts(data, assets):
@@ -433,7 +425,7 @@ def save_view(data,assets,view,title,filename,rgb,ids,alpha,parts,leather,stitch
     if thread_plate is not None:
         stitch_base=np.pad(stitch_base,PAD)
         r,g,b=rgba[:,:,:3].astype(np.float32).transpose(2,0,1)
-        if view=="catcher-3300-back":
+        if view.startswith("catcher-3300-"):
             strength=((cv.GaussianBlur(g,(0,0),2)-g-5)/21).clip(0,1)
         else:
             strength=np.minimum((g-r-11)/30,(b-r-18)/42).clip(0,1)
@@ -513,8 +505,9 @@ def generate(photo_dir, studio, only_palm=False, only_3350=False, only_3300=Fals
         photo=ImageOps.exif_transpose(Image.open(photo_dir/PALM_PHOTO)).convert("RGB")
         height=round(WIDTH*photo.height/photo.width)
         rgb=np.array(photo.resize((WIDTH,height),Image.Resampling.LANCZOS))
-        ids,alpha=trace_palm(rgb)
-        save_view(data,assets,"catcher-3300-palm","SE-CM-3300 · palm",PALM_PHOTO,rgb,ids,alpha,PALM_PARTS,(2,4,23,24))
+        ids,alpha,stitch_base=trace_palm(rgb)
+        save_view(data,assets,"catcher-3300-palm","SE-CM-3300 · palm",PALM_PHOTO,rgb,ids,alpha,PALM_PARTS,(2,4,23,24),stitch_base)
+        register_3300_palm_cords(assets,data,stitch_base)
         data["start"]="catcher-3300-palm"
         if not only_palm:
             add_first_base_parts(data,assets)

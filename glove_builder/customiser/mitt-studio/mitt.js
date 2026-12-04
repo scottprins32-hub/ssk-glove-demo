@@ -96,6 +96,7 @@ const isCatcher3300Palm=()=>model==='catcher'&&side==='palm'&&catcherBackPhoto==
 const isCatcherProductPhoto=()=>isCatcherBack()||isCatcher3300Palm();
 const catcherProductAsset=id=>/^catcher-(3300-(back|palm)|3350-back)$/.test(id);
 const catcherBackCords=id=>/^catcher-(3300|3350)-back$/.test(id);
+const registeredCatcherCords=id=>catcherBackCords(id)||id==='catcher-3300-palm';
 let catcherBackPhoto=catcherBackPhotos[0];
 let sourceMode=null;
 let renderedMount=null;
@@ -211,13 +212,13 @@ function view(id,legacyCords=false){
   const laceSeat=nativeCatcher?decode('assets/'+id+'-lace-seat.png'):null;
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
   const fitted=/^first-base-fit-(back|palm|thumb)$/.test(id);
-  const thread=(catcherBackCords(id)||fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
+  const thread=(registeredCatcherCords(id)||fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
   const registeredCord=fitted?decode('assets/'+id+'-cord.webp'):null;
   const laceJoins=/^catcher-ii-(back|thumb)$/.test(id)?decode('assets/'+id+'-lace-joins.webp'):null;
   const cordShadow=fitted&&!id.endsWith('-palm')?decode('assets/'+id+'-cord-shadow.webp'):null;
   const stitchPieces=/^peof535-cross-(back|thumb)$/.test(id)?decode('assets/'+id+'-stitch-pieces.png'):null;
   const zproPinky=id==='first-base-pinky'&&!legacyCords;
-  const photographedCords=catcherBackCords(id);
+  const photographedCords=registeredCatcherCords(id);
   const layeredLaces=/^peof535-(standard|cross)-pinky$/.test(id)||zproPinky||photographedCords;
   const ribbonFormat=zproPinky?'.webp':'.png';
   const fCrossWeb=/^peof535-cross-(back|palm|thumb)$/.test(id);
@@ -338,7 +339,7 @@ function applyTrace(id,defaults,edited,map,w,h,{
   const equals=(a,b)=>a.length===b.length&&a.every((shape,i)=>JSON.stringify(shape.pts)===JSON.stringify(b[i].pts));
   const owner=Uint8Array.from({length:w*h},(_,i)=>map?.[i*4]??1);
   const layeredLaces=Boolean(backing)&&(/^peof535-(cross|standard)-pinky$/.test(id)||
-    id==='first-base-pinky'||catcherBackCords(id));
+    id==='first-base-pinky'||registeredCatcherCords(id));
   const loopRole=layeredLaces?materialIds.pinky_loop:materialIds.thumb_loop;
   const removedPieces=new Set();
   let isStationary=null;
@@ -356,10 +357,12 @@ function applyTrace(id,defaults,edited,map,w,h,{
     const catcher3350History=old3350?catcher3350TraceHistory(cat,old3350):null;
     const old3300=id==='catcher-3300-back'&&after.find(shape=>shape.legacyCatcher3300)?.legacyCatcher3300;
     const catcher3300History=old3300?catcher3300TraceHistory(cat,old3300):null;
+    const oldPalm=id==='catcher-3300-palm'&&after.find(shape=>shape.legacyCatcherPalm)?.legacyCatcherPalm;
+    const catcherPalmHistory=oldPalm?catcherPalmTraceHistory(cat,oldPalm):null;
     const oldZpro=after.find(shape=>shape.legacyZproBeltPanel)?.legacyZproBeltPanel;
     const zproBeltHistory=oldZpro?zproBeltPanelHistory(id,cat,oldZpro):null;
     const firstMittHistory=after.some(shape=>shape.legacyFirstMittMount===cat)?firstMittMountHistory(id,cat):null;
-    const history=zproBeltHistory||catcher3300History||catcher3350History||firstMittHistory;
+    const history=zproBeltHistory||catcher3300History||catcher3350History||catcherPalmHistory||firstMittHistory;
     let before=history?originalContours(history):defaultsInView;
     if(bindingHistory){
       before=originalContours(bindingHistory);
@@ -411,7 +414,8 @@ function applyTrace(id,defaults,edited,map,w,h,{
           after:after.length?tracePaths(after,w,h,3):null
         };
       }
-      if(backing&&!catcher3350History&&!catcher3300History&&(cat==='laces'||(laceFinish&&cat==='cut_edge')||(!laceFinish&&role===loopRole))){
+      if(backing&&!catcher3350History&&!catcher3300History&&!catcherPalmHistory&&
+        (cat==='laces'||(laceFinish&&cat==='cut_edge')||(!laceFinish&&role===loopRole))){
         const key=shape=>JSON.stringify(shape.pts);
         const saved=new Set(after.map(key)),old=new Set(before.map(key));
         const retainedIds=new Set(before.filter(shape=>saved.has(key(shape))).map(shape=>shape.piece));
