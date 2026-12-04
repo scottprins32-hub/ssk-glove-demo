@@ -472,6 +472,7 @@ function applyTrace(id,defaults,edited,map,w,h,{
           continue;
         }
         const wasInside=previous[j*4+3]>=128, isInside=mask[j*4+3]>=128;
+        if(sidePanel&&sidePanelBase[j*4]!==materialIds.body&&sidePanelBase[j*4]!==materialIds.side_panel)continue;
         if(sidePanel&&owner[j]===role&&!isInside&&(!after.length||panelEdge[j*4+3]>=128)){
           owner[j]=sidePanelBase[j*4];
           continue;
