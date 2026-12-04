@@ -123,14 +123,16 @@ function view(id){
   const laceSeat=nativeCatcher?decode('assets/'+id+'-lace-seat.png'):null;
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
   const thread=/^peof535-standard-(back|palm|thumb)$/.test(id)?decode('assets/'+id+'-thread.png'):null;
-  const backing=id==='peof535-standard-thumb'?decode('assets/'+id+'-lace-base.png'):null;
+  const pinkyRibbons=/^peof535-(standard|cross)-pinky$/.test(id);
+  const ribbonEdge=pinkyRibbons?decode('assets/'+id+'-ribbon-edge.png'):null;
+  const backing=(id==='peof535-standard-thumb'||pinkyRibbons)?decode('assets/'+id+'-lace-base.png'):null;
   const stack=backing||(nativeCatcher&&id!=='catcher-palm')?decode('assets/'+id+'-lace-stack.png'):null;
   const seams=id==='catcher-palm'?decode('assets/catcher-palm-seams.png'):null;
   const zpro=/^first-base-(back|palm|thumb)$/.test(id);
   const cross=zpro?decode('assets/'+id+'-cross-fields.png'):null;
   const crossBacking=zpro?decode('assets/'+id+'-cross-backing.png'):null;
   const railBacking=zpro?decode('assets/'+id+'-rail-backing.png'):null;
-  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage])=>{
+  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -144,7 +146,7 @@ function view(id){
       ctx.drawImage(image,0,0);
       return ctx.getImageData(0,0,temp.width,temp.height).data;
     }
-    return {pixels,mapping,catalogue:readLayer(extra),threads:readLayer(threadImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage)};
+    return {pixels,mapping,catalogue:readLayer(extra),threads:readLayer(threadImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
   }).catch(error=>{viewCache.delete(id);throw error});
   viewCache.set(id,pending);
   return pending;
@@ -162,11 +164,33 @@ function tracePaths(shapes,w,h,margin=0){
   return g.getImageData(0,0,w,h).data;
 }
 
-function movedLaceTones(before,added,map,backing,w,h,paint){
+// Source order is heel ties, rear loop (130), front loop (129).
+const ribbonDepth=piece=>piece>128?260-piece:piece||0;
+
+function stationaryPieces(original,current,w,h){
+  const paths=new Set(current.filter(s=>s.piece).map(s=>JSON.stringify(s.pts)));
+  const byPiece=new Map();
+  for(const shape of original.filter(s=>s.piece)){
+    if(!byPiece.has(shape.piece))byPiece.set(shape.piece,[]);
+    byPiece.get(shape.piece).push(shape);
+  }
+  const retained=new Map();
+  for(const [piece,rows] of byPiece){
+    const same=rows.filter(s=>paths.has(JSON.stringify(s.pts)));
+    if(same.length)retained.set(piece,same.length===rows.length?true:tracePaths(same,w,h,1));
+  }
+  return (piece,i)=>{
+    const part=retained.get(piece);
+    return part===true||Boolean(part&&part[i+3]);
+  };
+}
+
+function movedLaceTones(before,added,map,backing,w,h,paint,pinkyRibbons,depth){
   const tone=new Uint8Array(w*h);
   const bounds=pts=>pts.reduce(([l,t,r,b],[x,y])=>[Math.min(l,x),Math.min(t,y),Math.max(r,x),Math.max(b,y)],
     [Infinity,Infinity,-Infinity,-Infinity]);
-  for(const shape of added){
+  const layers=depth?[...added].sort((a,b)=>ribbonDepth(a.piece)-ribbonDepth(b.piece)):added;
+  for(const shape of layers){
     const original=before.find(old=>old.name===shape.name&&(!shape.piece||shape.piece===old.piece))
       ??(shape.piece?before.find(old=>old.piece===shape.piece):null);
     const path=added.length===1?paint:tracePaths([shape],w,h);
@@ -176,13 +200,14 @@ function movedLaceTones(before,added,map,backing,w,h,paint){
     for(let y=Math.max(0,Math.floor(top));y<=Math.min(h-1,Math.ceil(bottom));y++){
       for(let x=Math.max(0,Math.floor(left));x<=Math.min(w-1,Math.ceil(right));x++){
         const j=y*w+x;
-        if(path[4*j+3]<128)continue;
+        if(path[4*j+3]<(pinkyRibbons?1:128))continue;
+        if(depth)depth[j]=ribbonDepth(shape.piece??original?.piece);
         tone[j]=128;
         if(!original)continue;
         const u=Math.round(sx+(x-left)*scaleX),v=Math.round(sy+(y-top)*scaleY);
         if(u<0||u>=w||v<0||v>=h)continue;
         const k=4*(u+v*w);
-        if(backing[k]===original.piece&&map[k+2])tone[j]=map[k+1]||128;
+        if(backing[k]===original.piece&&(map[k+2]||pinkyRibbons&&(map[k]===materialIds.laces||map[k]===materialIds.pinky_loop)))tone[j]=map[k+1]||128;
       }
     }
   }
@@ -198,8 +223,11 @@ function applyTrace(id,defaults,map,w,h,legacy=map,threads=null,backing=null,sta
   const group=(shapes,cat)=>shapes.filter(shape=>shape.cat===cat);
   const equals=(a,b)=>a.length===b.length&&a.every((shape,i)=>JSON.stringify(shape.pts)===JSON.stringify(b[i].pts));
   const owner=Uint8Array.from({length:w*h},(_,i)=>map?.[i*4]??1);
+  const pinkyRibbons=/^peof535-(cross|standard)-pinky$/.test(id);
+  const loopRole=pinkyRibbons?materialIds.pinky_loop:materialIds.thumb_loop;
   const removedPieces=new Set();
-  let cut=null, revealed=null, erasedThread=null, uncovered=null, addedLace=null;
+  let isStationary=null;
+  let cut=null, revealed=null, erasedThread=null, uncovered=null, addedLace=null, ribbonPaint=null;
   for(const cat of [...modelRoles(model),...(laceFinish?['cut_edge']:[]),'opening','remove','outline']){
     if((replaceNativeWeb||crossLayers)&&(cat==='web'||cat==='cross_post'))continue;
     const before=group(original,cat),after=group(current,cat);
@@ -217,7 +245,7 @@ function applyTrace(id,defaults,map,w,h,legacy=map,threads=null,backing=null,sta
       }
     }else{
       const previous=tracePaths(before,w,h), role=materialIds[cat];
-      if(backing&&(cat==='laces'||(laceFinish&&cat==='cut_edge')||(!laceFinish&&cat==='thumb_loop'))){
+      if(backing&&(cat==='laces'||(laceFinish&&cat==='cut_edge')||(!laceFinish&&role===loopRole))){
         const key=shape=>JSON.stringify(shape.pts);
         const saved=new Set(after.map(key)),old=new Set(before.map(key));
         const retainedIds=new Set(before.filter(shape=>saved.has(key(shape))).map(shape=>shape.piece));
@@ -225,19 +253,36 @@ function applyTrace(id,defaults,map,w,h,legacy=map,threads=null,backing=null,sta
         const whole=new Set(removed.filter(shape=>shape.piece&&!retainedIds.has(shape.piece)).map(shape=>shape.piece));
         for(const piece of whole)removedPieces.add(piece);
         const partial=removed.filter(shape=>!whole.has(shape.piece));
-        const eraser=partial.length?tracePaths(partial,w,h,1):null;
+        const partialIds=new Set(partial.map(shape=>shape.piece||0));
+        const eraser=partial.length?tracePaths(partial,w,h,pinkyRibbons?3:1):null;
         const added=after.filter(shape=>!old.has(key(shape)));
         const paint=added.length?tracePaths(added,w,h):null;
         uncovered??=new Uint8Array(w*h);
-        if(laceFinish&&cat==='laces'&&added.length)addedLace=movedLaceTones(before,added,map,backing,w,h,paint);
+        const depth=pinkyRibbons&&added.length?new Uint8Array(w*h):null;
+        if(depth)isStationary??=stationaryPieces(original,current,w,h);
+        const moved=(pinkyRibbons||laceFinish&&cat==='laces')&&added.length?
+          movedLaceTones(before,added,map,backing,w,h,paint,pinkyRibbons,depth):null;
+        if(moved)addedLace??=new Uint8Array(w*h);
+        if(moved&&pinkyRibbons)ribbonPaint??=new Uint8Array(w*h*4);
         for(let j=0;j<owner.length;j++){
           const i=j*4;
-          if((owner[j]===role||(laceFinish&&backing[i]&&owner[j]===map[i]))&&(whole.has(backing[i])||(eraser&&eraser[i+3]>=128&&mask[i+3]<128))){
+          if((owner[j]===role||((laceFinish||pinkyRibbons)&&backing[i]&&owner[j]===map[i]))&&(whole.has(backing[i])||(eraser&&eraser[i+3]>=128&&mask[i+3]<128&&(!pinkyRibbons||partialIds.has(backing[i]))))){
             uncovered[j]=backing[i]?1:0;
             owner[j]=backing[i]?backing[i+1]:materialIds.body;
           }
-          if(paint&&paint[i+3]>=128&&(laceFinish||map[i]!==7)&&(cat==='laces'||owner[j]!==materialIds.laces)){
+          if(paint&&paint[i+3]>=(pinkyRibbons?1:128)&&(laceFinish||map[i]!==7)&&(cat==='laces'||pinkyRibbons||owner[j]!==materialIds.laces)){
+            if(ribbonPaint){
+              // The destination may be only partly opaque at the glove edge.
+              // Record its original substrate before laying down the moved trace.
+              const k=4*j,lower=uncovered[j]&&stack[i];
+              const showLower=lower&&!removedPieces.has(lower);
+              ribbonPaint[k]=paint[i+3];
+              ribbonPaint[k+3]=ribbonDepth(backing[i])>depth[j]&&isStationary(backing[i],i)?1:0;
+              ribbonPaint[k+1]=showLower?(lower>128?loopRole:materialIds.laces):owner[j];
+              ribbonPaint[k+2]=showLower?stack[i+1]:uncovered[j]?backing[i+2]:(addedLace[j]||map[i+1]);
+            }
             uncovered[j]=0;owner[j]=role;
+            if(moved)addedLace[j]=moved[j]||128;
           }
         }
         continue;
@@ -273,13 +318,13 @@ function applyTrace(id,defaults,map,w,h,legacy=map,threads=null,backing=null,sta
       if(!uncovered[j])continue;
       const i=j*4,lower=stack[i];
       if(lower&&!removedPieces.has(lower)&&owner[j]===backing[i+1]){
-        owner[j]=lower>128?materialIds.thumb_loop:materialIds.laces;
+        owner[j]=lower>128?loopRole:materialIds.laces;
         uncovered[j]=2;
       }
     }
   }
   const stitches=current.filter(shape=>shape.cat==='stitch_path'&&Array.isArray(shape.pts)&&shape.pts.length>=2);
-  return {owner,cut,revealed,erasedThread,uncovered,addedLace,crossEdit,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
+  return {owner,cut,revealed,erasedThread,uncovered,addedLace,ribbonPaint,crossEdit,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
 }
 
 function drawStitches(stitches,colour,layer=draw){
@@ -365,6 +410,11 @@ async function render(){
           return base.map(channel=>light<1?channel*.96*(.08+.92*light):
             channel*.96+(255-channel*.96)*shine);
         }
+        if(native.ribbonEdge&&project.web==='cross'&&+role===materialIds.pinky_loop&&light>1){
+          // The pale cut edge of the black F-Cross strap reflects even on dark dye.
+          const fibre=Math.min(.94,(tone-128)/128);
+          return base.map(channel=>channel+(248-channel)*fibre);
+        }
         const palmLeather=model==='catcher'&&side==='palm'&&
           (+role===materialIds.body||+role===materialIds.web);
         const pale=palmLeather?Math.max(0,Math.min(1,(Math.min(...base)-140)/75)):0;
@@ -410,6 +460,48 @@ async function render(){
       const crossEdit=edits?.crossEdit?.changed[j];
       const a=edits?.revealed?.[j]||((crossEdit||edits?.addedLace?.[j])&&!platePixels[i+3])?255:platePixels[i+3];
       if(!a)continue;
+      if(native.ribbonEdge){
+        const paint=edits?.ribbonPaint,k=4*j;
+        if(paint?.[k]&&edits.addedLace[j]&&!edits.uncovered[j]){
+          const opacity=paint[k]/255;
+          const under=paint[k+1],baseAlpha=under?platePixels[i+3]/255:0;
+          const total=opacity+(1-opacity)*baseAlpha;
+          const face=tones[label][edits.addedLace[j]];
+          const base=tones[under]?.[paint[k+2]]??platePixels.subarray(i,i+3);
+          const weight=opacity/total;
+          for(let c=0;c<3;c++)output.data[i+c]=face[c]*weight+base[c]*(1-weight);
+          if(paint[k+3]){
+            // A moved heel tie stays behind the photographed pinky loop.
+            const edge=native.ribbonEdge,top=tones[edge[i]]?.[edge[i+2]];
+            if(top){
+              const cover=edge[i+1]/255*platePixels[i+3]/255;
+              const combined=cover+(1-cover)*total;
+              for(let c=0;c<3;c++)output.data[i+c]+=(top[c]-output.data[i+c])*cover/combined;
+              output.data[i+3]=255*combined;
+              continue;
+            }
+          }
+          output.data[i+3]=255*total;
+          continue;
+        }
+        const edge=native.ribbonEdge,seat=native.backing,stack=native.stack;
+        const lifted=edits?.uncovered?.[j];
+        const sameSurface=(edits?.owner[j]??nativeMaterials[i])===nativeMaterials[i];
+        if(lifted||(edge[i+1]&&sameSurface)){
+          const lower=stack[i];
+          const lowerRole=lower>128?materialIds.pinky_loop:materialIds.laces;
+          const base=lower&&!lifted?tones[lowerRole][stack[i+1]]:tones[seat[i+1]]?.[seat[i+2]];
+          let surface=null,coverage=0;
+          if(lifted===2){surface=tones[lowerRole][stack[i+1]];coverage=1;}
+          else if(!lifted){surface=tones[edge[i]][edge[i+2]];coverage=edge[i+1]/255;}
+          if(surface||base){
+            for(let c=0;c<3;c++)output.data[i+c]=surface&&base?
+              base[c]+(surface[c]-base[c])*coverage:(surface||base)[c];
+            output.data[i+3]=a;
+          }
+          continue;
+        }
+      }
       if(!insert&&native.laceFields){
         const layer=native.laceFields,seat=native.laceSeat;
         const lifted=edits?.uncovered?.[j],added=edits?.addedLace?.[j];
