@@ -139,7 +139,10 @@ function view(id,legacyCords=false){
   const zproPinky=id==='first-base-pinky'&&!legacyCords;
   const pinkyRibbons=/^peof535-(standard|cross)-pinky$/.test(id)||zproPinky;
   const ribbonFormat=zproPinky?'.webp':'.png';
-  const pocketSeat=id==='peof535-cross-palm'?decode('assets/'+id+'-pocket-seat.webp'):null;
+  const fCrossPalm=id==='peof535-cross-palm';
+  const pocketSeat=fCrossPalm?decode('assets/'+id+'-pocket-seat.webp'):null;
+  const pocketRim=fCrossPalm?Promise.all(['pocket-rim','pocket-rim-light'].map(part=>
+    decode('assets/'+id+'-'+part+'.webp'))):null;
   const pinkyMaps=zproPinky?Promise.all(['cord-fields','cord-seat-light','cord-deep','cord-shadow'].map(name=>
     decode('assets/'+id+'-'+name+'.webp'))):null;
   const ribbonEdge=pinkyRibbons?decode('assets/'+id+'-ribbon-edge'+ribbonFormat):null;
@@ -154,7 +157,7 @@ function view(id,legacyCords=false){
   const cross=zpro?decode('assets/'+id+'-cross-fields.png'):null;
   const crossBacking=zpro?decode('assets/'+id+'-cross-backing.png'):null;
   const railBacking=zpro?decode('assets/'+id+'-rail-backing.png'):null;
-  const pending=Promise.all([decode('assets/'+id+(zproPinky?'-trace-photo.webp':'.webp')),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather,pinkyMaps,pocketSeat,uncoveredLeather,registeredCord,cordShadow]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage,zproMaps,pocketImage,uncoveredImage,registeredCordImage,cordShadowImage])=>{
+  const pending=Promise.all([decode('assets/'+id+(zproPinky?'-trace-photo.webp':'.webp')),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather,pinkyMaps,pocketSeat,uncoveredLeather,registeredCord,cordShadow,pocketRim]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage,zproMaps,pocketImage,uncoveredImage,registeredCordImage,cordShadowImage,pocketRimImages])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -169,7 +172,7 @@ function view(id,legacyCords=false){
       return ctx.getImageData(0,0,temp.width,temp.height).data;
     }
     const zproCords=zproMaps&&{fields:readLayer(zproMaps[0]),seatLight:readLayer(zproMaps[1]),deep:readLayer(zproMaps[2]),shadow:readLayer(zproMaps[3])};
-    return {pixels,mapping,registeredCord:readLayer(registeredCordImage),cordShadow:readLayer(cordShadowImage),zproCords,pocketSeat:readLayer(pocketImage),leatherLight:readLayer(leatherImage),uncoveredLeather:readLayer(uncoveredImage),catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
+    return {pixels,mapping,registeredCord:readLayer(registeredCordImage),cordShadow:readLayer(cordShadowImage),zproCords,pocketSeat:readLayer(pocketImage),pocketRim:pocketRimImages?.map(readLayer),leatherLight:readLayer(leatherImage),uncoveredLeather:readLayer(uncoveredImage),catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
   }).catch(error=>{viewCache.delete(key);throw error});
   viewCache.set(key,pending);
   return pending;
@@ -568,6 +571,7 @@ async function render(){
     const seamPaths=photographedWebII
       ? webEdits?.stitches??defaults.shapes.filter(shape=>shape.view===mounted&&shape.cat==='stitch_path')
       : webEdits?.stitchChanged?webEdits.stitches:[];
+    const [rim,rimLight]=native.pocketRim??[];
     const seamMask=seamPaths.length?draw.createImageData(w,h):null;
     const palm=native.palmSeams?palmPaths(defaults.shapes,corrected?.stitches,native.palmSeams,w,h):null;
     const palmMask=palm?.drawn.length?draw.createImageData(w,h):null;
@@ -601,6 +605,22 @@ async function render(){
       const a=edits?.revealed?.[j]||((crossEdit||!insert&&edits?.addedLace?.[j])&&!platePixels[i+3])?255:platePixels[i+3];
       if(!a)continue;
       if(insert&&cordFootprint)cordFootprint[j]=1;
+      if(rim?.[i]&&(label===materialIds.body||label===materialIds.laces||label===materialIds.binding)&&
+         label===nativeMaterials[i]&&!edits?.addedLace?.[j]){
+        const piece=rim[i]>16?rim[i]-16:0;
+        const trim=piece?materialIds.laces:rim[i];
+        const from=rimLight[i+2];
+        const sample=j+(from&15)-8+((from>>4)-8)*w;
+        if(!edits?.removedPieces.has(piece)&&!edits?.cut?.[sample]&&
+           (!edits||edits.owner[sample]===trim&&!edits.addedLace?.[sample])){
+          const hide=shadeLeatherLevels(leatherTones[materialIds.body],rimLight[i],rimLight[i+1],15);
+          const fibre=tones[trim][rim[i+2]];
+          const alpha=rim[i+1]/255;
+          for(let c=0;c<3;c++)output.data[i+c]=hide[c]+(fibre[c]-hide[c])*alpha;
+          output.data[i+3]=a;
+          continue;
+        }
+      }
       if(insert&&plate.registeredCord?.[i]){
         const face=plate.registeredCord,under=face[i],opacity=edits?.uncovered?.[j]?0:face[i+1]/255;
         if(label===under||label===materialIds.laces){
