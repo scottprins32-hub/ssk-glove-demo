@@ -7,6 +7,7 @@ from scipy import ndimage as ndi
 import json,re
 import peof535_guides as refine
 import peof535_sides
+import peof535_thumb_laces
 import peof535_web_finish as web_finish
 import argparse
 
@@ -179,8 +180,15 @@ def build(kind,side,file):
         tone[mask]=np.clip(response,20,244)[mask]
     if kind=='cross' and side=='thumb':
         web_finish.recover_cross_pocket(rgb,a,ids,tone)
+    lace_pieces=loop_pieces=None
     if kind=='standard' and side in web_finish.BORDERS:
         thread=web_finish.thread_layer(side,rgb,a,ids,tone)
+        if side=='thumb':
+            lace_pieces,loop_pieces,backing,stack=peof535_thumb_laces.refit(rgb,a,ids,tone,thread)
+            web_finish.thumb_panel_thread(rgb,a,ids,tone,thread,(lace_pieces>0)|(loop_pieces>0))
+            Image.fromarray(np.pad(stack,((PAD,PAD),(PAD,PAD),(0,0)))).save(S/'assets'/(id+'-lace-stack.png'),optimize=True)
+            padded_backing=np.pad(backing,((PAD,PAD),(PAD,PAD),(0,0)))
+            Image.fromarray(padded_backing).save(S/'assets'/(id+'-lace-base.png'),optimize=True)
         padded=np.pad(thread,((PAD,PAD),(PAD,PAD),(0,0)))
         Image.fromarray(padded).save(S/'assets'/(id+'-thread.png'),optimize=True)
     raw=np.pad(np.dstack((rgb,a)),((PAD,PAD),(PAD,PAD),(0,0)))
@@ -199,6 +207,15 @@ def build(kind,side,file):
     add('opening','Opening',ndi.binary_fill_holes(mask)&~mask,12,.55)
     for i,(cat,name,_) in enumerate(ROLES,1):
         if i==7:continue
+        if lace_pieces is not None and cat in ('laces','thumb_loop'):
+            pieces,names=(lace_pieces,peof535_thumb_laces.LACES) if cat=='laces' else (loop_pieces,peof535_thumb_laces.THUMB_LOOPS)
+            owners=np.pad(pieces,((PAD,PAD),(PAD,PAD)))
+            for index,(title,_) in enumerate(names,1):
+                for part,pts in enumerate(contours(owners==index,2,.48)):
+                    label=title if not part else f'{title} · {part+1}'
+                    shapes.append(dict(view=id,cat=cat,name=label,pts=pts,piece=index+(128 if cat=='thumb_loop' else 0)))
+            add(cat,name,(material[:,:,0]==i)&(owners==0),13,.5)
+            continue
         add(cat,name,material[:,:,0]==i,3 if i==6 else 13,.5 if i==3 else .65)
     labels=[dict(id=k,field=k,label=n,hex=c) for k,n,c in ROLES]
     title=('F-Cross' if kind=='cross' else 'First Mitt Web')+' · '+{'back':'rug','palm':'palm','thumb':'duimzijde','pinky':'pinkzijde'}[side]

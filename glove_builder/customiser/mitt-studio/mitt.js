@@ -109,7 +109,9 @@ function view(id){
   const nativeCatcher=/^catcher-(back|palm|thumb|pinky)$/.test(id);
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
   const thread=/^peof535-standard-(back|palm|thumb)$/.test(id)?decode('assets/'+id+'-thread.png'):null;
-  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels,thread]).then(([source,map,extra,threadImage])=>{
+  const backing=id==='peof535-standard-thumb'?decode('assets/'+id+'-lace-base.png'):null;
+  const stack=backing?decode('assets/'+id+'-lace-stack.png'):null;
+  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels,thread,backing,stack]).then(([source,map,extra,threadImage,laceBase,laceStack])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -118,17 +120,12 @@ function view(id){
     if(!map)return {pixels,mapping:null};
     ctx.clearRect(0,0,temp.width,temp.height);ctx.drawImage(map,0,0);
     const mapping=ctx.getImageData(0,0,temp.width,temp.height);
-    let catalogue=null;
-    if(extra){
-      ctx.drawImage(extra,0,0);
-      catalogue=ctx.getImageData(0,0,temp.width,temp.height).data;
+    function readLayer(image){
+      if(!image)return null;
+      ctx.drawImage(image,0,0);
+      return ctx.getImageData(0,0,temp.width,temp.height).data;
     }
-    let threads=null;
-    if(threadImage){
-      ctx.drawImage(threadImage,0,0);
-      threads=ctx.getImageData(0,0,temp.width,temp.height).data;
-    }
-    return {pixels,mapping,catalogue,threads};
+    return {pixels,mapping,catalogue:readLayer(extra),threads:readLayer(threadImage),backing:readLayer(laceBase),stack:readLayer(laceStack)};
   }).catch(error=>{viewCache.delete(id);throw error});
   viewCache.set(id,pending);
   return pending;
@@ -146,7 +143,7 @@ function tracePaths(shapes,w,h,margin=0){
   return g.getImageData(0,0,w,h).data;
 }
 
-function applyTrace(id,defaults,map,w,h,legacy=map,threads=null){
+function applyTrace(id,defaults,map,w,h,legacy=map,threads=null,backing=null,stack=null){
   let edited;
   try {edited=mittShapesFromSave(JSON.parse(localStorage.getItem(TRACE)),defaults.shapes);} catch {}
   if(!Array.isArray(edited))return null;
@@ -155,7 +152,8 @@ function applyTrace(id,defaults,map,w,h,legacy=map,threads=null){
   const group=(shapes,cat)=>shapes.filter(shape=>shape.cat===cat);
   const equals=(a,b)=>a.length===b.length&&a.every((shape,i)=>JSON.stringify(shape.pts)===JSON.stringify(b[i].pts));
   const owner=Uint8Array.from({length:w*h},(_,i)=>map?.[i*4]??1);
-  let cut=null, revealed=null, erasedThread=null;
+  const removedPieces=new Set();
+  let cut=null, revealed=null, erasedThread=null, uncovered=null;
   for(const cat of [...modelRoles(model),'opening','remove','outline']){
     const before=group(original,cat),after=group(current,cat);
     if(equals(before,after))continue;
@@ -172,6 +170,30 @@ function applyTrace(id,defaults,map,w,h,legacy=map,threads=null){
       }
     }else{
       const previous=tracePaths(before,w,h), role=materialIds[cat];
+      if(backing&&(cat==='laces'||cat==='thumb_loop')){
+        const key=shape=>JSON.stringify(shape.pts);
+        const saved=new Set(after.map(key)),old=new Set(before.map(key));
+        const retainedIds=new Set(before.filter(shape=>saved.has(key(shape))).map(shape=>shape.piece));
+        const removed=before.filter(shape=>!saved.has(key(shape)));
+        const whole=new Set(removed.filter(shape=>shape.piece&&!retainedIds.has(shape.piece)).map(shape=>shape.piece));
+        for(const piece of whole)removedPieces.add(piece);
+        const partial=removed.filter(shape=>!whole.has(shape.piece));
+        const eraser=partial.length?tracePaths(partial,w,h,1):null;
+        const added=after.filter(shape=>!old.has(key(shape)));
+        const paint=added.length?tracePaths(added,w,h):null;
+        uncovered??=new Uint8Array(w*h);
+        for(let j=0;j<owner.length;j++){
+          const i=j*4;
+          if(owner[j]===role&&(whole.has(backing[i])||(eraser&&eraser[i+3]>=128&&mask[i+3]<128))){
+            uncovered[j]=backing[i]?1:0;
+            owner[j]=backing[i]?backing[i+1]:materialIds.body;
+          }
+          if(paint&&paint[i+3]>=128&&map[i]!==7&&(cat==='laces'||owner[j]!==materialIds.laces)){
+            uncovered[j]=0;owner[j]=role;
+          }
+        }
+        continue;
+      }
       if(threads&&cat==='stitching'){
         // Remove the soft edge as well as the centre of a moved or deleted stitch.
         const retained=new Set(after.map(shape=>JSON.stringify(shape.pts)));
@@ -196,8 +218,18 @@ function applyTrace(id,defaults,map,w,h,legacy=map,threads=null){
       }
     }
   }
+  if(uncovered&&stack){
+    for(let j=0;j<owner.length;j++){
+      if(!uncovered[j])continue;
+      const i=j*4,lower=stack[i];
+      if(lower&&!removedPieces.has(lower)&&owner[j]===backing[i+1]){
+        owner[j]=lower>128?materialIds.thumb_loop:materialIds.laces;
+        uncovered[j]=2;
+      }
+    }
+  }
   const stitches=current.filter(shape=>shape.cat==='stitch_path'&&Array.isArray(shape.pts)&&shape.pts.length>=2);
-  return {owner,cut,revealed,erasedThread,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
+  return {owner,cut,revealed,erasedThread,uncovered,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
 }
 
 function drawStitches(stitches,colour,layer=draw){
@@ -244,7 +276,7 @@ async function render(){
       $('loading').hidden=true;return;
     }
     const nativeMaterials=native.catalogue??native.mapping.data;
-    const corrected=applyTrace(id,defaults,nativeMaterials,w,h,native.mapping.data,native.threads);
+    const corrected=applyTrace(id,defaults,nativeMaterials,w,h,native.mapping.data,native.threads,native.backing,native.stack);
     const webEdits=mounted?applyTrace(mounted,defaults,mapping.data,w,h):null;
     const output=draw.createImageData(w,h);
     const targets=Object.fromEntries(fields.map((role,i)=>[materialIds[role],[1,3,5].map(k=>parseInt(chosen[i].slice(k,k+2),16))]));
@@ -297,6 +329,8 @@ async function render(){
           tone=Math.round(128*l/mids[materialIds.lining]);
         tone=Math.max(0,Math.min(255,tone+native.catalogue[i+1]-128));
       }
+      if(edits?.uncovered?.[j]===2)tone=native.stack[i+1];
+      else if(edits?.uncovered?.[j]&&native.backing[i+1]===label)tone=native.backing[i+2];
       if(edits?.revealed?.[j])tone=113;
       const threads=native.threads;
       const coverage=threads?.[i+2];

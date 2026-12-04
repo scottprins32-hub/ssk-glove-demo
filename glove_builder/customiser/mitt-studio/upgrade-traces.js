@@ -17,28 +17,62 @@ function refitUntouchedSeams(shapes, defaults) {
   return result;
 }
 
-function refitFirstMittGroups(shapes, defaults) {
+// Compare directly with the original integer geometry. Decoding only old
+// saves avoids loading repeated arrays of points on every studio visit.
+function matchesOriginalContours(saved,[title,count,packed]){
+  if(saved.length!==count)return false;
+  const bytes=atob(packed);
+  let cursor=0;
+  function integer(){
+    let result=0,shift=0,value;
+    do{
+      value=bytes.charCodeAt(cursor++);
+      result|=(value&127)<<shift;
+      shift+=7;
+    }while(value&128);
+    return result;
+  }
+  function delta(){
+    const n=integer();
+    return n&1?-(n+1)/2:n/2;
+  }
+  for(const [index,shape] of saved.entries()){
+    if(shape.hidden||shape.name!==title+' '+(index+1)||shape.pts.length!==integer())return false;
+    let x=0,y=0;
+    for(const point of shape.pts){
+      x+=delta();y+=delta();
+      if(x!==point[0]||y!==point[1])return false;
+    }
+  }
+  return cursor===bytes.length;
+}
+
+function refitFirstMittGroups(shapes, defaults, history) {
   const key=shape=>shape.view+'|'+shape.cat;
   const replacements=new Map();
-  for(const [id,original] of Object.entries(originalFirstMittGroups)){
+  for(const [id,original] of Object.entries(history)){
     const saved=shapes.filter(shape=>key(shape)===id);
-    if(saved.length!==original.length || saved.some(shape=>shape.hidden))continue;
-    if(JSON.stringify(saved.map(shape=>[shape.name,shape.pts]))===JSON.stringify(original))
+    if(matchesOriginalContours(saved,original))
       replacements.set(id,defaults.filter(shape=>key(shape)===id));
   }
   if(!replacements.size)return shapes;
-  return shapes.flatMap(shape=>{
+  const updated=shapes.flatMap(shape=>{
     const id=key(shape),group=replacements.get(id);
     if(!group)return [shape];
     replacements.set(id,[]);
     return group;
   });
+  for(const [id,rows] of replacements){
+    if(rows.length && shapes.some(shape=>shape.view===id.split('|')[0]))updated.push(...rows);
+  }
+  return updated;
 }
 
 function mittShapesFromSave(snapshot,defaults) {
   if (!Array.isArray(snapshot?.shapes)) return null;
-  if (snapshot.mittVersion >= 9) return snapshot.shapes;
-  const firstMitt=refitFirstMittGroups(snapshot.shapes,defaults);
+  if (snapshot.mittVersion >= 10) return snapshot.shapes;
+  const history=snapshot.mittVersion>=9?originalThumbLaceGroups:{...originalThumbLaceGroups,...originalFirstMittGroups};
+  const firstMitt=refitFirstMittGroups(snapshot.shapes,defaults,history);
   if (snapshot.mittVersion >= 8) return firstMitt;
   const shapes=refitUntouchedSeams(firstMitt,defaults);
   if (snapshot.mittVersion >= 7) return shapes;

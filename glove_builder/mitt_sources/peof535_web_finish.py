@@ -132,3 +132,40 @@ def thread_layer(side,rgb,alpha,ids,tone):
             mid=max(float(np.median(sample)),20)
             tone[solid]=np.clip(128*((luma[solid]+12)/(mid+12))**.45,82,164).round()
     return result
+
+def thumb_panel_thread(rgb,alpha,ids,tone,thread,occluders):
+    """Two rows of pale, photographed stitches follow the outside of blue Back 1."""
+    border='168,357 169,386 170,406 176,426 185,441 197,453 211,463 228,471 246,476 267,478 288,477 310,471 332,463 348,455 367,443 382,429 397,412 407,401 424,379 439,357 448,342 465,320 482,296 504,270 522,251 542,225 552,209 558,194 557,180 551,170'
+    r,g,b=rgb.astype(np.float32).transpose(2,0,1)
+    lum=.27*r+.55*g+.18*b
+    blue=(b>r*1.24+12)&(b>1.16*g+5)&(alpha>=100)
+    kernel=cv.getStructuringElement(cv.MORPH_ELLIPSE,(9,9))
+    blue=cv.morphologyEx(np.uint8(blue),cv.MORPH_CLOSE,kernel)>0
+    exposed=guide_mask(border,19,ids.shape)&blue&(alpha>180)&~occluders
+    # The orange web uses dark stitches. These are pale stitches on dark
+    # leather: use the positive, neutral highlights on that blue material.
+    grain=cv.getStructuringElement(cv.MORPH_ELLIPSE,(7,7))
+    floor=cv.morphologyEx(lum,cv.MORPH_OPEN,grain)
+    relief=lum-floor
+    neutral=(r+.8*g)/(b+40)
+    neutral-=cv.morphologyEx(neutral,cv.MORPH_OPEN,grain)
+    peaks=np.clip((relief-3)/43,0,1)*np.clip((neutral-.018)/.12,0,1)
+    coverage=np.clip((peaks-.50)/.48,0,1)*np.clip((relief-10)/54,0,1)
+    neighbours=cv.dilate(occluders.astype(np.uint8),np.ones((3,3),np.uint8))>0
+    coverage[~exposed|neighbours]=0
+    clean=exposed&(coverage>.035)
+    mid=np.percentile(lum[(ids==10)&(alpha>230)],52)
+    def shade(light):
+        ratio=(light+10)/(mid+10)
+        return np.clip(np.where(ratio<1,128*ratio**.82,128+74*np.log(ratio.clip(1))),20,244)
+    substrate=shade(floor)
+    mistagged=exposed&(ids!=10)
+    tone[mistagged]=shade(lum)[mistagged]
+    ids[exposed]=10
+    thread[clean,0]=10
+    thread[clean,1]=substrate[clean]
+    thread[clean,2]=np.rint(coverage[clean]*255)
+    tone[clean]=substrate[clean]
+    solid=clean&(coverage>=.48)
+    ids[solid]=6
+    tone[solid]=np.clip(90+.47*lum[solid],83,173).round()
