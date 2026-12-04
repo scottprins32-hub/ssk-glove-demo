@@ -15,7 +15,7 @@ const nativeViews = {back:'Back',palm:'Palm',thumb:'Thumb',pinky:'Pinky'};
 const angles = {...nativeViews,inside:'Inner three-quarter',heel:'Heel'};
 const palette = {'20':['Cardinal','#a31e31'],'10':['White','#f2f0ea'],'70':['Navy','#2a304a'],'90':['Black','#303132']};
 const official = {'h-web':'H_Web.jpg','spiral-i':'Spiral_I_Web.png','standard-i':'Standard_I_Web.jpg',smk:'SMK_Web.jpg',smlee:'SMLEE_Web.jpg','modified-trapeze':'Modified_Trapeze_Web.jpg','em-rocket':'Em_Rocket_Web.jpg','closed-diamond-net':'Closed_Diamond_Net_Web.jpg',trapeze:'Trapeze_Web.jpg'};
-const asset = name => 'web-studies/'+name+'?r=photo-06';
+const asset = name => 'web-studies/'+name+'?r=photo-08';
 const start = new URLSearchParams(location.search);
 let web = Object.hasOwn(webs,start.get('web'))?start.get('web'):'basket';
 let angle = start.get('view')==='oblique'?'inside':Object.hasOwn(angles,start.get('view'))?start.get('view'):'thumb';
@@ -28,8 +28,9 @@ for(const [group,entries] of [['Generated studies',concepts],['In the live custo
   $('web').append(element);
 }
 $('web').value=web;
-for(const id of ['body-colour','web-colour']){
+for(const id of ['body-colour','web-colour','lace-colour','thread-colour']){
   for(const key of ['20','10','70','90'])$(id).append(new Option(palette[key][0],key));
+  if(id==='lace-colour'||id==='thread-colour')$(id).value='10';
   $(id).onchange=refresh;
 }
 for(const [id,label] of Object.entries(angles)){
@@ -75,6 +76,9 @@ function refresh(){
   const native=Object.hasOwn(nativeViews,angle);
   const design=Object.hasOwn(concepts,web);
   $('description').textContent=design?'Catalogue study. The web’s dimensions and attachment points still need confirmation.':'Available in the live customiser.';
+  const editableTrim=Boolean(photographicWebs[web])&&native;
+  $('trim-colours').hidden=!editableTrim;
+  $('thread-colour').disabled=angle==='pinky';
   $('colours').hidden=!native;
   $('part-row').hidden=!design;
   $('part').textContent=Object.hasOwn(photographicWebs,web)?'Inspect the exterior cutout':'Inspect generated web';
@@ -88,14 +92,16 @@ function refresh(){
   $('status').textContent=caption();updateReference();
   history.replaceState(null,'','?'+new URLSearchParams({web,view:angle}));
   const body=$('body-colour').value, colour=$('web-colour').value;
-  const colours=[palette[body][1],palette['10'][1]];
+  const lace=editableTrim?$('lace-colour').value:'10';
+  const thread=editableTrim&&angle!=='pinky'?$('thread-colour').value:'10';
+  const colours=[palette[body][1],palette[lace][1],palette[thread][1]];
   if(angle!=='pinky')colours.push(palette[colour][1]);
   if(body==='20'&&(angle==='back'||angle==='thumb'))colours.push('#c8102e');
   $('stage').style.setProperty('--review-bg',stageBackground(colours));
   $('stage').style.setProperty('--review-glow',palette[body][1]);
-  if(!native||body==='20'&&(angle==='pinky'||colour==='20'))return;
+  if(!native||body==='20'&&(angle==='pinky'||colour==='20')&&lace==='10'&&thread==='10')return;
   $('status').textContent='Loading selected colours…';
-  renderColours(ticket,web,angle,body,colour).catch(()=>{if(ticket===revision)$('status').textContent='Could not load those colours. Showing the Cardinal reference.';});
+  renderColours(ticket,web,angle,body,colour,lace,thread).catch(()=>{if(ticket===revision)$('status').textContent='Could not load those colours. Showing the Cardinal reference.';});
 }
 function fetchImage(url){
   if(!imageCache.has(url)){
@@ -103,17 +109,20 @@ function fetchImage(url){
     imageCache.set(url,task);
   }return imageCache.get(url);
 }
-async function renderColours(ticket,slug,view,body,colour){
+async function renderColours(ticket,slug,view,body,colour,lace,thread){
   model??=loadGlove({progressive:true}).then(bundle=>new GloveRenderer(bundle)).catch(error=>{model=null;throw error});
   const renderer=await model;const useInsert=Object.hasOwn(concepts,slug)&&view!=='pinky';
   const nativeWeb=Object.hasOwn(concepts,slug)||slug==='h-web'?null:slug;
   if(useInsert&&!bounds)bounds=fetch(asset('placement.json')).then(r=>r.json()).catch(e=>{bounds=null;throw e;});
   if(useInsert&&!tones)tones=fetch(asset('native-web-tones.json')).then(r=>r.json()).catch(e=>{tones=null;throw e;});
-  const [layers,boxes,paletteByView,exactBody]=await Promise.all([
+  const photographic=useInsert&&Object.hasOwn(photographicWebs,slug);
+  const recolourTrim=lace!=='10'||thread!=='10';
+  const [layers,boxes,paletteByView,exactBody,material]=await Promise.all([
     useInsert?Promise.all([fetchImage(asset(view+'-cut.webp')),fetchImage(asset(slug+'-'+view+'-insert.webp'))]):null,
     useInsert?bounds:null,
     useInsert?tones:null,
-    useInsert&&body==='20'?fetchImage(asset('h-web-'+view+'.webp')):null,
+    (useInsert||photographicWebs[slug]&&view==='pinky')&&body==='20'?fetchImage(asset('h-web-'+view+'.webp')):null,
+    photographic?Promise.all(['fields','light'].map(kind=>fetchImage(asset(slug+'-'+view+'-'+kind+'.webp')))):null,
     renderer.views[view].loadSelection(nativeWeb,false,15)
   ]);
   if(ticket!==revision)return;
@@ -128,7 +137,7 @@ async function renderColours(ticket,slug,view,body,colour){
   state.palm=body;
   const sampleKey=view+'-'+colour;
   const needsTint=layers&&colour!=='20';
-  if(!exactBody||(needsTint&&!renderedWebColours.has(sampleKey))) {
+  if(!exactBody||recolourTrim||(needsTint&&!renderedWebColours.has(sampleKey))) {
     renderer.draw(ctx,state,15,null,false,false);
   }
   if(needsTint&&!renderedWebColours.has(sampleKey)){
@@ -140,19 +149,89 @@ async function renderColours(ticket,slug,view,body,colour){
     });
     renderedWebColours.set(sampleKey,median);
   }
+  // Cardinal has a photographed base plate. Apply exactly the native colour
+  // difference so pixels outside the edited stitching and lace keep that plate.
+  let previous,dyedBody;
+  if(recolourTrim){
+    if(exactBody)previous=ctx.getImageData(0,0,cv.width,cv.height).data;
+    for(const z of data.zones){
+      const f=z.field||z.id;
+      if(f==='laces')state[z.id]=lace;
+      if(f==='stitching')state[z.id]=thread;
+    }
+    renderer.draw(ctx,state,15,null,false,false);
+    if(exactBody)dyedBody=ctx.getImageData(0,0,cv.width,cv.height).data;
+  }
   if(exactBody){
     ctx.clearRect(0,0,cv.width,cv.height);
     ctx.drawImage(exactBody,0,0);
+    if(dyedBody){
+      const plate=ctx.getImageData(0,0,cv.width,cv.height);
+      for(let i=0;i<dyedBody.length;i+=4){
+        for(let k=i;k<i+3;k++)plate.data[k]+=dyedBody[k]-previous[k];
+      }
+      ctx.putImageData(plate,0,0);
+    }
   }
   if(layers){
     const [mask,insert]=layers;const [x,y]=boxes[view];ctx.globalCompositeOperation='destination-out';ctx.drawImage(mask,x,y);ctx.globalCompositeOperation='source-over';
-    ctx.drawImage(needsTint?tintLeather(insert,renderedWebColours.get(sampleKey),paletteByView[view].red,colour==='10'):insert,x,y);
+    const target=renderedWebColours.get(sampleKey);
+    const red=paletteByView[view].red;
+    let overlay=insert;
+    let behind;
+    if(material)({front:overlay,behind}=tintPhoto(insert,...material,needsTint?target:null,red,colour==='10',lace,thread));
+    else if(needsTint)overlay=tintLeather(insert,target,red,colour==='10');
+    ctx.drawImage(overlay,x,y);
+    if(behind){
+      ctx.globalCompositeOperation='destination-over';ctx.drawImage(behind,x,y);
+      ctx.globalCompositeOperation='source-over';
+    }
   }
   const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));
   if(ticket!==revision)return;
   if(!blob)throw new Error('Could not export the rendered glove');
   fullSizeURL=URL.createObjectURL(blob);
   $('full').href=fullSizeURL;$('photo').hidden=true;cv.hidden=false;$('status').textContent=caption();
+}
+function tintPhoto(im,fields,light,selected,red,white,lace,thread){
+  const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  function read(image){g.clearRect(0,0,c.width,c.height);g.drawImage(image,0,0);return g.getImageData(0,0,c.width,c.height);}
+  const roles=read(fields).data,levels=read(light).data,out=read(im);
+  const rgb=code=>[1,3,5].map(k=>parseInt(palette[code][1].slice(k,k+2),16));
+  const cord=rgb(lace),seam=rgb(thread);
+  function fibre(channel,tone,mid){
+    const ratio=tone/mid;
+    return ratio<1?channel*ratio:channel+(255-channel)*(1-Math.exp(-.60*(ratio-1)));
+  }
+  const behind=document.createElement('canvas');behind.width=c.width;behind.height=c.height;
+  const bg=behind.getContext('2d'),seat=bg.createImageData(c.width,c.height);
+  function leather(k,tone){
+    const value=selected[k],ratio=tone/red;
+    return white?(ratio<1?value*(.20+.80*ratio):value+(255-value)*(1-Math.exp(1-ratio))):fibre(value,tone,red);
+  }
+  const warmWhite=[1,.99,.96],p=out.data;
+  for(let i=0;i<p.length;i+=4){
+    if(roles[i+2]){
+      const raw=[levels[i],roles[i],roles[i+1]];
+      for(let k=0;k<3;k++)seat.data[i+k]=selected?leather(k,raw[0]):raw[k];
+      seat.data[i+3]=255;
+    }
+    if(!p[i+3])continue;
+    const cWeight=roles[i]/255,tWeight=roles[i+1]/255,hide=1-cWeight-tWeight;
+    for(let k=0;k<3;k++){
+      const warm=warmWhite[k];
+      const baseC=levels[i+1]*warm,baseT=levels[i+2]*warm;
+      let value=p[i+k];
+      if(selected&&hide>0){
+        value=hide*leather(k,levels[i])+cWeight*baseC+tWeight*baseT;
+      }
+      if(lace!=='10'&&cWeight)value+=cWeight*(fibre(cord[k],levels[i+1],197)-baseC);
+      if(thread!=='10'&&tWeight)value+=tWeight*(fibre(seam[k],levels[i+2],185)-baseT);
+      p[i+k]=value;
+    }
+  }
+  g.putImageData(out,0,0);bg.putImageData(seat,0,0);return {front:c,behind};
 }
 function tintLeather(im,target,nativeRed,white){
   const c=document.createElement('canvas');c.width=im.width;c.height=im.height;

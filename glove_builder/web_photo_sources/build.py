@@ -6,6 +6,10 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 from PIL import Image
+from photographed_materials import image_layers
+from scipy import ndimage as ndi
+from tie_registration import register_ties
+from sms_palm_seams import fit_palm_seams
 
 HERE = Path(__file__).resolve().parent
 STUDIO = HERE.parent / 'customiser' / 'web-studies'
@@ -43,67 +47,21 @@ def source_coordinates(trace, u, v):
 
 def face_image(web, face, trace, photos):
     im = np.asarray(Image.open(photos/trace['file']).convert('RGB')).astype('float32')
-    r,g,b = im.transpose(2,0,1)
-    polygon = np.int32(trace['top']+trace['right']+trace['bottom'][::-1]+trace['left'][::-1])
-    mask = np.zeros(r.shape,np.uint8)
+    polygon=np.int32(trace['top']+trace['right']+trace['bottom'][::-1]+trace['left'][::-1])
+    mask=np.zeros(im.shape[:2],np.uint8)
     cv.fillPoly(mask,[polygon],255,lineType=cv.LINE_AA)
-    valid = mask>127
-    # Keep red SMS thread and blue Sasaki II thread separate from the leather exposure.
-    if web=='sms':
-        value = .51*g+.38*b+.11*r
-        thread = np.clip((r-g-5)/38,0,1)*np.clip((r-b*.54+10)/34,0,1)
-        if face=='palm':
-            thread *= np.minimum(1,cv.distanceTransform(np.uint8(valid),cv.DIST_L2,5)/12)
-        lace = np.zeros_like(value)
-    elif web=='sasaki-1':
-        value = g
-        neutral = np.clip((b/g.clip(1)-.93)/.11,0,1)*np.clip((r/g.clip(1)-.74)/.14,0,1)
-        pale = neutral * np.clip((r-53)/60,0,1)
-        # Broad strips carry the lace. Fine bright marks in the dyed hide are thread.
-        thick=cv.morphologyEx(np.float32(pale),cv.MORPH_OPEN,cv.getStructuringElement(cv.MORPH_ELLIPSE,(3,3)))
-        lace=pale*np.clip(cv.GaussianBlur(thick,(0,0),1.2)*2.1,0,1)
-        thread=np.clip(pale-lace,0,1)
-        if face=='palm':
-            paths=np.zeros(r.shape,np.uint8)
-            for path in trace['laces']:
-                cv.fillPoly(paths,[np.int32(path)],255,lineType=cv.LINE_AA)
-            inner=cv.erode(paths,np.ones((3,3),np.uint8)).astype('float32')/255
-            outer=cv.dilate(paths,np.ones((5,5),np.uint8)).astype('float32')/255
-            lace=np.maximum(inner*.88,outer*pale)
-            thread=np.minimum(.62,pale*(1-outer))
-    else:
-        value = .72*r+.28*g
-        thread = np.clip((b-r+1)/26,0,1) * np.clip((216-r)/58,0,1)
-        fixed = np.zeros(r.shape,np.uint8)
-        for area in trace.get('laces',[]):
-            cv.fillPoly(fixed,[np.int32(area)],255,lineType=cv.LINE_AA)
-        lace = cv.GaussianBlur(fixed.astype('float32')/255,(0,0),.65)
-        # The tied ends cast crisp shadows on the pale donor. Preserve those shadows.
-        lace *= np.clip((value-118)/105,0,1)
-        lace=cv.bilateralFilter(np.float32(lace),5,.17,2.1)
-        edge_depth=cv.distanceTransform(np.uint8(fixed>127),cv.DIST_L2,5)
-        lace *= np.clip(.55 + edge_depth*.18,.55,1)
-    leather = valid & (lace<.3) & (thread<.3)
-    weights = leather.astype('float32')
-    density = cv.GaussianBlur(weights,(0,0),19)
-    local = cv.GaussianBlur(value*weights,(0,0),19)/np.maximum(.001,density)
-    center = np.median(value[leather])
-    local = np.where(density>.04,local,center)
-    # Remove the donor glove's studio exposure; retain seam relief, grain and depth.
-    ratio = (value+12)/(local+12)
-    relief = np.clip(.82*(ratio-1)+.26*((local+12)/(center+12)-1),-.57,.27)
-    leather_rgb = (1+relief[...,None])*np.float32([163,35,51])
-    fiber = np.clip(176+.55*(value-center),110,211)[...,None]*np.float32([1,.97,.92])
-    fiberlight=np.mean(im,axis=2)
-    sampled=(lace>.65)&valid
-    reference=np.median(fiberlight[sampled]) if sampled.any() else center
-    surface=194+1.15*(fiberlight-reference)
-    if web=='sasaki-2':
-        surface+=np.clip(edge_depth-3,-3,3)*3.2
-    fixture=np.clip(surface,77,239)[...,None]*np.float32([1,.99,.96])
-    rgb = leather_rgb*(1-thread[...,None])+fiber*thread[...,None]
-    rgb = rgb*(1-lace[...,None])+fixture*lace[...,None]
-    return np.uint8(np.clip(rgb,0,255)),mask
+    valid=mask>=128
+    layers=image_layers(web,face,trace,im,valid)
+    # A warped boundary can fall a fraction of a pixel outside the reference
+    # edge. Repeat its photographed surface instead of sampling another panel.
+    nearest=ndi.distance_transform_edt(~valid,return_distances=False,return_indices=True)
+    return [layer[tuple(nearest)] for layer in layers], mask
+
+
+def compose(hide,lace,thread,lace_light,thread_light):
+    white=np.float32([1,.99,.96])
+    return np.uint8(np.clip(np.rint(hide*(1-lace-thread)[:,:,None]+
+        white*(lace*lace_light+thread*thread_light)[:,:,None]),0,255))
 
 
 def native_zones(view,box):
@@ -147,6 +105,32 @@ def native_map(view, box, web):
     return u,v
 
 
+def seam_underlay(body_alpha, panel_alpha, box):
+    """Only tiny enclosed gaps that touch the fitted web can receive backing."""
+    x,y,x1,y1=box
+    complete=body_alpha.copy()
+    complete[y:y1,x:x1]=np.maximum(complete[y:y1,x:x1],panel_alpha)
+    near=cv.dilate(np.uint8(panel_alpha>0),np.ones((3,3),np.uint8))>0
+    distance=ndi.distance_transform_edt(panel_alpha==0)
+    result=np.zeros_like(near)
+    # A two-pixel pocket can be bounded on one side by a partly covered
+    # edge. Check connectivity at multiple alpha levels before filling it.
+    for threshold in (8,192,254):
+        opaque=complete>=threshold
+        enclosed=ndi.binary_fill_holes(opaque,structure=np.ones((3,3)))&~opaque
+        labels,count=ndi.label(enclosed,structure=np.ones((3,3)))
+        local=labels[y:y1,x:x1]
+        hits=np.unique(local[near]);hits=hits[hits!=0]
+        keep=np.zeros(count+1,bool)
+        sizes=np.bincount(labels.ravel(),minlength=count+1)
+        for k in hits:
+            band=local==k
+            if sizes[k]==int(band.sum()) and np.max(distance[band])<=10:
+                keep[k]=True
+        result|=keep[local]
+    return result
+
+
 def render(photos):
     boxes=json.loads((STUDIO/'placement.json').read_text())
     targets=json.loads((STUDIO/'native-web-tones.json').read_text())
@@ -154,8 +138,9 @@ def render(photos):
         for view,box in boxes.items():
             face='palm' if view=='palm' else 'exterior'
             trace=variant[face]
-            raw,shape=face_image(web,face,trace,photos)
+            layers,shape=face_image(web,face,trace,photos)
             if view=='thumb':
+                raw=compose(layers[0][:,:,None]*np.float32([163,35,51]),*layers[1:])
                 plate=np.dstack((raw,shape))
                 x,y,w,h=cv.boundingRect(shape)
                 write(STUDIO/f'{web}-plate.webp',plate[y:y+h,x:x+w])
@@ -168,21 +153,60 @@ def render(photos):
             leather,lace=native_zones(view,box)
             u,v=native_map(view,box,leather)
             xy=source_coordinates(trace,u,v)
-            sample=cv.remap(raw,xy,None,cv.INTER_CUBIC,borderMode=cv.BORDER_REPLICATE).astype('float32')
-            red,green,blue=np.moveaxis(sample,2,0)
-            dye=np.clip((red-np.maximum(green,blue))/red.clip(1)/.55,0,1)
+            def sample(layer, at=xy):
+                return cv.remap(layer,at,None,cv.INTER_LINEAR,borderMode=cv.BORDER_REPLICATE)
+            light,cord,thread,cord_light,thread_light=[sample(layer) for layer in layers]
+            if trace.get('seam_runs'):
+                with Image.open(photos/trace['file']) as source:
+                    photo = np.asarray(source.convert('RGB'))
+                thread, seam_band = fit_palm_seams(photo, trace['seam_runs'], xy, cord)
+                # The donor's broad, coloured compression edge is wider than
+                # its filament. Sample neighbouring hide for the leather under it.
+                surround = np.float32((alpha > 0) & (cord < .1)) * (1 - seam_band)
+                weights = cv.GaussianBlur(surround, (0, 0), 7)
+                local = cv.GaussianBlur(light * surround, (0, 0), 7) / np.maximum(weights, .001)
+                light += .92 * seam_band * (1 - cord) * np.where(weights > .04, local - light, 0)
+            if trace.get('registered_ties'):
+                # Only adapt the flat ties. Surrounding leather, its lighting
+                # and the neighbouring double seam stay on their original route.
+                fitted=register_ties(xy,trace['registered_ties'])
+                cord=sample(layers[1],fitted)
+                cord_light=sample(layers[3],fitted)
+                thread=np.minimum(thread,1-cord)
             native=np.median(body.reshape(-1,4)[targets[view]['samples'],:3],axis=0)
             good=(leather>180)&(lace<8)&(base[:,:,0]>base[:,:,1].astype(float)*1.6)
             weight=good.astype('float32')
             density=cv.GaussianBlur(weight,(0,0),19)
             smooth=cv.GaussianBlur(base[:,:,0]*weight,(0,0),19)/np.maximum(density,.00001)
             exposure=np.where(density>.025,np.clip(smooth-native[0],-22,15),0)
-            light=red/163 + exposure/210
+            light+=exposure/210
             distance=cv.distanceTransform(np.uint8(lace<8),cv.DIST_L2,5)
             light-=.055*np.exp(-distance/4)
-            dyed=native*light.clip(.40,1.27)[...,None]
-            rgb=sample*(1-dye[...,None])+dyed*dye[...,None]
-            insert=np.dstack((np.uint8(np.clip(rgb+.5,0,255)),alpha))
+            dyed=native*light.clip(.30,1.35)[...,None]
+            fields=np.zeros((*alpha.shape,3),np.uint8)
+            fields[:,:,0]=np.rint(cord*255)
+            fields[:,:,1]=np.minimum(255-fields[:,:,0],np.rint(thread*255))
+            levels=np.uint8(np.clip(np.rint(np.dstack((dyed[:,:,0],cord_light,thread_light))),0,255))
+            fields[alpha==0]=0
+            levels[alpha==0]=0
+            # Recompose from the exact exported fields and their native exposure.
+            # The static preview and the interactive colours share this registration.
+            hide=levels[:,:,:1]*(native/native[0])
+            rgb=compose(hide,fields[:,:,0]/255,fields[:,:,1]/255,levels[:,:,1],levels[:,:,2])
+            insert=np.dstack((rgb,alpha))
+            # This leather is behind the anti-aliased native surface. Keep
+            # its registration distinct from the alpha of the front cutout.
+            join=seam_underlay(body[:,:,3],alpha,box)
+            leather_sample=(alpha>0)&(cord<.05)&(thread<.05)
+            nearest=ndi.distance_transform_edt(~leather_sample,return_distances=False,return_indices=True)
+            seat=np.uint8(np.rint(hide[tuple(nearest)]*.96).clip(0,255))
+            coverage=base[join,3:4]/255
+            base[join,:3]=np.rint(base[join,:3]*coverage+seat[join]*(1-coverage))
+            base[join,3]=255
+            fields[join]=np.column_stack((seat[join,1],seat[join,2],np.full(join.sum(),255)))
+            levels[join,0]=seat[join,0]
+            write(STUDIO/f'{web}-{view}-fields.webp',fields)
+            write(STUDIO/f'{web}-{view}-light.webp',levels)
             insert[alpha==0]=0
             assert np.all(alpha[alpha>0]==255) and not np.any(alpha[lace>=8])
             base[alpha>0]=insert[alpha>0]
