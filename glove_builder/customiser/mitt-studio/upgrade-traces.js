@@ -250,7 +250,10 @@ function catcherBindingHistory(id,version){
 
 function mittShapesFromSave(snapshot,defaults){
   const shapes=previousCatcherFrontBindingShapes(snapshot,defaults);
-  if(!shapes||snapshot.mittVersion>=25)return shapes;
+  if(!shapes||snapshot.mittVersion>=26)return shapes;
+  const isThumbPhoto=shape=>shape.view==='catcher-ii-thumb-photo';
+  const photoRows=shapes.some(isThumbPhoto)?[]:defaults.filter(isThumbPhoto);
+  if(snapshot.mittVersion>=25)return photoRows.length?shapes.concat(photoRows):shapes;
   const fromSideRefit=snapshot.mittVersion===24;
   const key=shape=>shape.view+'|'+shape.cat;
   const isSideBinding=shape=>Object.hasOwn(previousCatcherSideBinding,key(shape));
@@ -278,5 +281,5 @@ function mittShapesFromSave(snapshot,defaults){
   const pinkyWelts=shapes.filter(isPinkyWelt);
   const newTips=!fromSideRefit&&pinkyWelts.length&&!pinkyWelts.some(shape=>shape.name.startsWith('Welting · uiteinde '))
     ?defaults.filter(shape=>isPinkyWelt(shape)&&shape.name.startsWith('Welting · uiteinde ')):[];
-  return rows.concat(newTips);
+  return rows.concat(newTips,photoRows);
 }

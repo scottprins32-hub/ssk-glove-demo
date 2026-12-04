@@ -28,7 +28,7 @@ test('renaming preserves the photographed thread and deletion removes its row',(
 
 test('an authored bies keeps its own geometry and its historical baseline',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes;
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(shape=>shape.view!=='catcher-ii-thumb-photo');
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
   const former=(view,version=21)=>{
@@ -63,7 +63,7 @@ test('an authored bies keeps its own geometry and its historical baseline',()=>{
 
 test('older side saves adopt the new bies and keep authored pinky contours local',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes;
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(shape=>shape.view!=='catcher-ii-thumb-photo');
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
   const old=structuredClone(runInContext("originalContours(previousCatcherSideBinding['catcher-pinky|binding'])",env))
@@ -92,4 +92,22 @@ test('older side saves adopt the new bies and keep authored pinky contours local
   assert.deepEqual(interim.filter(s=>!s.legacyCatcherBinding),newRoll);
   const deleted=structuredClone(env.mittShapesFromSave({mittVersion:25,shapes:preserved},defaults));
   assert.deepEqual(deleted,preserved);
+});
+
+test('adding the photographed thumb angle preserves existing traces and seeds it only once',()=>{
+  const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
+  const defaults=JSON.parse(read('traces.json')).shapes;
+  const env=createContext({atob});
+  for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
+  const photo=shape=>shape.view==='catcher-ii-thumb-photo';
+  const added=defaults.filter(photo);
+  assert(added.some(shape=>shape.cat==='laces'));
+  const authored={...structuredClone(defaults.find(shape=>shape.view==='catcher-ii-thumb')),
+    name:'Mijn aangepaste contour',hidden:true};
+  authored.pts[0][0]+=3;
+  const upgrade=(shapes,mittVersion)=>structuredClone(env.mittShapesFromSave({shapes,mittVersion},defaults));
+  assert.deepEqual(upgrade([authored],25).filter(photo),added);
+  assert.deepEqual(upgrade([authored],25).filter(shape=>!photo(shape)),[authored]);
+  assert.deepEqual(upgrade([authored,added[0]],25),[authored,added[0]]);
+  assert.deepEqual(upgrade([authored],26),[authored]);
 });

@@ -82,12 +82,16 @@ const exposures = {
 const initial = {web2:'20',side_panel:'70',body:'70',web:'20',laces:'12',binding:'51',lining:'90',stitching:'12'};
 const photoInitial={body:'90',web:'90',web2:'20',laces:'12',binding:'12',lining:'90',stitching:'12',back1:'90',back2:'20',back3:'90',back4:'20',thumb_loop:'90',pinky_loop:'90',welting:'12'};
 const photoURLs={cross:'https://www.fujispo.com/view/item/000000033574',standard:'https://www.fujispo.com/view/item/000000026125'};
+const catcherThumbPhotoURL='https://www.kyujisensei-shopping.com/shopdetail/000000002660/';
 const canvas = $('mitt'), draw = canvas.getContext('2d');
 const viewCache = new Map();
 const leatherPaletteByDye = new Map();
 let sourceMode=null;
 let pickLayer=null;
-const webSourcePhoto=()=>model==='catcher'&&projects.catcher.web==='ii'&&side!=='pinky'
+let thumbPhotoSelected=query.get('thumb-photo')==='1';
+const hasThumbChoice=()=>model==='catcher'&&projects.catcher.web==='ii'&&side==='thumb';
+const isThumbPhoto=()=>thumbPhotoSelected&&hasThumbChoice();
+const webSourcePhoto=()=>model==='catcher'&&projects.catcher.web==='ii'&&side!=='pinky'&&!isThumbPhoto()
   ? 'catcher-ii-reference-'+(side==='palm'?'palm':'oblique') :
   model==='first-base'&&projects[model].web==='fit'&&side!=='pinky'?'peof535-standard-'+side:null;
 let model='catcher', side='palm', part='web', projects={}, ticket=0;
@@ -112,11 +116,13 @@ function persist(){
 }
 
 function mountedWeb(){
+  if(isThumbPhoto())return null;
   const web=projects[model].web;
   return model!=='peof535' && side!=='pinky' && web!==models[model][0][0] ? model+'-'+web+'-'+side : null;
 }
 
 function nativeView(){
+  if(isThumbPhoto())return 'catcher-ii-thumb-photo';
   return (model==='peof535'?model+'-'+projects[model].web:model)+'-'+side;
 }
 function previews(){
@@ -129,7 +135,9 @@ function previews(){
   reference.src=model==='first-base'&&!isAlternate?'assets/zpro-cross-reference.webp':'assets/'+referenceModel+'-'+(projects[model].web==='fit'?'standard':projects[model].web)+'-reference.webp';
   reference.alt=$('web').selectedOptions[0].textContent;
   const webLabel=$('web').selectedOptions[0].textContent;
-  $('summary').textContent=previewMode?viewLabel+' · '+webLabel+
+  $('summary').textContent=isThumbPhoto()?viewLabel+' · '+webLabel+
+    localText(' · gefotografeerde hoek',' · photographed angle'):
+    previewMode?viewLabel+' · '+webLabel+
     (model==='catcher'&&isAlternate&&side!=='pinky'?localText(' · fotomontage',' · photo composite'):''):
     sourceMode==='web'?
     (model==='catcher'?'Catcher Mitt Web II · PEKMY044 · '+(side==='palm'?'originele palmfoto':'originele schuine productfoto van het web'):'First Mitt Web · PEOF535 · productfoto · '+sideNames[side]):
@@ -142,7 +150,7 @@ function previews(){
   const sharedPalm=model==='catcher'&&side==='palm'&&part==='body';
   const sharedBinding=model==='catcher'&&part==='binding';
   const traceBody=sourceMode==='base'||(!sourceMode&&(sharedPanel||sharedPalm||sharedBinding));
-  const sharedLaces=model==='catcher'&&isAlternate&&side!=='pinky'&&part==='laces'&&!sourceMode;
+  const sharedLaces=model==='catcher'&&isAlternate&&side!=='pinky'&&part==='laces'&&!sourceMode&&!isThumbPhoto();
   $('palmTrace').hidden=!(sharedLaces||(model==='catcher'&&side==='palm'&&isAlternate&&part==='stitching'&&!sourceMode));
   $('palmTrace').href='tracer.html?view='+nativeView();
   $('palmTrace').textContent=sharedLaces?'Veters van de mitt bewerken ↗':'Palmnaden bewerken ↗';
@@ -150,8 +158,10 @@ function previews(){
   $('trace').href='tracer.html?view='+((traceBody?null:mountedWeb())||nativeView())+
     (sharedBinding?'&part=binding':'');
   $('webSource').hidden=!isAlternate;
-  $('webSource').href=model==='catcher'?'https://item.rakuten.co.jp/bbtown/pekmy044-9047-l/':'https://www.fujispo.com/view/item/000000026125';
+  $('webSource').href=isThumbPhoto()?catcherThumbPhotoURL:model==='catcher'?
+    'https://item.rakuten.co.jp/bbtown/pekmy044-9047-l/':'https://www.fujispo.com/view/item/000000026125';
   snapshot.set('model',model);snapshot.set('view',side);snapshot.set('web',projects[model].web);
+  if(thumbPhotoSelected)snapshot.set('thumb-photo','1');else snapshot.delete('thumb-photo');
   history.replaceState(null,'','?'+snapshot.toString());
   canvas.setAttribute('aria-label',$('summary').textContent);
 }
@@ -193,7 +203,7 @@ function view(id,legacyCords=false){
   const seams=id==='catcher-palm'?decode('assets/catcher-palm-seams.png'):null;
   const zpro=/^first-base-(back|palm|thumb)$/.test(id);
   const uncoveredLeather=nativeCatcher?decode('assets/'+id+'-uncovered-light.webp'):null;
-  const hasLeather=fitted||nativeCatcher||/^catcher-ii-(back|palm|thumb)$/.test(id)||
+  const hasLeather=fitted||nativeCatcher||id==='catcher-ii-thumb-photo'||/^catcher-ii-(back|palm|thumb)$/.test(id)||
     /^(first-base|peof535-(standard|cross))-(back|palm|thumb|pinky)$/.test(id);
   const leather=hasLeather?decode('assets/'+id+'-leather-light.webp'):null;
   const cross=zpro?decode('assets/'+id+'-cross-fields.png'):null;
@@ -1006,6 +1016,10 @@ function fieldLabel(key,photoModel,splitWeb){
 function controls(){
   $('model').value=model;
   document.querySelector('.picker').hidden=Boolean(sourceMode);
+  $('thumbPhotoStudy').hidden=!hasThumbChoice();
+  $('thumbPhotoStudy').setAttribute('aria-pressed',String(isThumbPhoto()));
+  $('thumbPhotoStudy').textContent=isThumbPhoto()?localText('Terug naar montage','Back to composite'):
+    localText('Gefotografeerde hoek','Photo angle');
   $('sourcePhoto').hidden=false;
   $('sourcePhoto').setAttribute('aria-pressed',String(sourceMode==='base'));
   $('sourcePhoto').textContent=sourceMode==='base'?'Terug naar ontwerp':(webSourcePhoto()||model==='first-base'&&projects[model].web!=='cross')?'Foto basismitt':'Productfoto';
@@ -1017,6 +1031,7 @@ function controls(){
   const photoModel=model==='peof535';
   const splitWeb=photoModel||model==='first-base'&&projects[model].web!=='cross'&&side!=='pinky';
   const visibleRoles=modelRoles(model).filter(key=>{
+    if(isThumbPhoto())return ['body','web','laces','binding','lining','stitching','back1','back2','back3','thumb_loop'].includes(key);
     if(model==='catcher'&&Object.hasOwn(catcherPanels,key))return panelViews[side].includes(key);
     if(photoModel){
       if(side==='back')return true;
@@ -1034,7 +1049,7 @@ function controls(){
   if(!visibleRoles.includes(part))part=visibleRoles[0];
   $('part').replaceChildren(...visibleRoles.map(key=>new Option(fieldLabel(key,photoModel,splitWeb),key)));
   $('part').value=part;
-  $('modelSource').href=photoModel?photoURLs[projects[model].web]:model==='catcher'?(sidePhoto(side)?'https://item.rakuten.co.jp/bbtown/pnsm04426f-4812s-l/':'https://www.sskbaseball.com/item/detail/6686'):
+  $('modelSource').href=isThumbPhoto()?catcherThumbPhotoURL:photoModel?photoURLs[projects[model].web]:model==='catcher'?(sidePhoto(side)?'https://item.rakuten.co.jp/bbtown/pnsm04426f-4812s-l/':'https://www.sskbaseball.com/item/detail/6686'):
     'https://sskbaseballshop.com/gloves/ssk-limited-edition-andrew-vaughn-zpro-13-baseball-first-base-mitt-zpvaughn-1300cmlblk/';
   if(!previewMode)$('catalogue').src=$('catalogueLink').href='assets/'+(model==='catcher'?'catcher':'first-base')+'-catalogue.webp';
   for(const button of document.querySelectorAll('[data-side]')){
@@ -1065,6 +1080,7 @@ for(const [key,[name,hex]] of Object.entries(colours)){
 $('inheritColour').onclick=()=>{projects[model].colours[part]=null;persist();swatches();render();};
 $('sourcePhoto').onclick=()=>{sourceMode=sourceMode==='base'?null:'base';controls();render();};
 $('webPhoto').onclick=()=>{sourceMode=sourceMode==='web'?null:'web';controls();render();};
+$('thumbPhotoStudy').onclick=()=>{thumbPhotoSelected=!thumbPhotoSelected;update();};
 $('model').onchange=()=>{model=$('model').value;update();};
 $('web').onchange=()=>{projects[model].web=$('web').value;update();};
 $('part').onchange=()=>{part=$('part').value;swatches();previews();};

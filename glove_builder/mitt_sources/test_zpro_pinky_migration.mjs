@@ -6,7 +6,7 @@ import {createContext, runInContext} from 'node:vm';
 const file = name => readFileSync(new URL('../customiser/mitt-studio/' + name, import.meta.url), 'utf8');
 const env = createContext({atob});
 for (const name of ['first-mitt-traces-v8.js', 'upgrade-traces.js']) runInContext(file(name), env);
-const defaults = JSON.parse(file('traces.json')).shapes;
+const defaults = JSON.parse(file('traces.json')).shapes.filter(shape=>shape.view!=='catcher-ii-thumb-photo');
 const oldCords = runInContext('zproOriginalPinkyCords', env);
 const oldHoles = runInContext('zproOriginalPinkyOpenings', env);
 const outline = defaults.find(s => s.view === 'first-base-pinky' && s.cat === 'outline');

@@ -6,7 +6,7 @@ const load=name=>readFileSync(new URL('../customiser/mitt-studio/'+name,import.m
 const env=createContext({atob});
 for(const f of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(load(f),env);
 const former=structuredClone(runInContext('originalCrossPalmThread',env));
-const defaults=JSON.parse(load('traces.json')).shapes;
+const defaults=JSON.parse(load('traces.json')).shapes.filter(shape=>shape.view!=='catcher-ii-thumb-photo');
 const named=s=>s.view===former.view&&s.name.startsWith('Web 2 · Stiksel ');
 const newer=snapshot=>structuredClone(env.mittShapesFromSave(snapshot,defaults));
 
