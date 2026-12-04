@@ -216,10 +216,12 @@ function mittShapesFromSave(snapshot,defaults){
   let refitted=refitFirstMittGroups(shapes,defaults,previousCatcherBindingGroups);
   if(fromRefit)refitted=refitFirstMittGroups(refitted,defaults,firstCatcherBindingRefit);
   const key=shape=>shape.view+'|'+shape.cat;
-  const matches=(a,b)=>a&&b&&!a.hidden&&a.name===b.name&&JSON.stringify(a.pts)===JSON.stringify(b.pts);
+  const points=shape=>JSON.stringify(shape.pts);
+  const matches=(a,b)=>!a.hidden&&a.name===b.name&&points(a)===points(b);
   const score=(saved,reference)=>{
-    const byName=new Map(reference.map(shape=>[shape.name,shape]));
-    return saved.filter(shape=>matches(shape,byName.get(shape.name))).length;
+    // Visibility and display names do not affect the shape or colour mask.
+    const geometry=new Set(reference.map(points));
+    return saved.filter(shape=>geometry.has(points(shape))).length;
   };
   const legacy=new Map();
   for(const id of Object.keys(previousCatcherBindingGroups)){

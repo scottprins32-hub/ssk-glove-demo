@@ -48,6 +48,10 @@ test('an authored bies keeps its own geometry and its historical baseline',()=>{
   assert.deepEqual(saved.map(({legacyCatcherBinding,...shape})=>shape),edited);
   const read22=shapes=>structuredClone(env.mittShapesFromSave({mittVersion:22,shapes},defaults));
   assert(read22(edited).every(shape=>shape.legacyCatcherBinding===21));
+  const hidden=read22(palm.map(shape=>({...shape,hidden:true})));
+  assert(hidden.every(shape=>shape.hidden&&shape.legacyCatcherBinding===21));
+  const renamed=read22(palm.map(shape=>({...shape,name:'Mijn bies'})));
+  assert(renamed.every(shape=>shape.name==='Mijn bies'&&shape.legacyCatcherBinding===21));
   const firstRefit=former('catcher-palm',22);
   assert.deepEqual(read22(firstRefit),
     defaults.filter(shape=>shape.view==='catcher-palm'&&shape.cat==='binding'));
