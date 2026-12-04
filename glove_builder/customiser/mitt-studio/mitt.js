@@ -19,8 +19,12 @@ const originalRoles = Object.keys(zoneNames);
 Object.assign(zoneNames,{back1:'Rug 1 · rond het web',back2:'Rug 2 · duimkant',back3:'Rug 3 · bij de pols',back4:'Rug 4 · pinkkant',thumb_loop:'Duimlus',pinky_loop:'Pinklus',welting:'Welting'});
 const roles=Object.keys(zoneNames);
 const photoRoles=roles.filter(key=>key!=='side_panel');
-const modelRoles=id=>id==='peof535'?photoRoles:originalRoles;
-const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_panel:8,web2:9,back1:10,back2:11,back3:12,back4:13,thumb_loop:14,pinky_loop:15,welting:16};
+const catcherPanels={back1:'Rug 1 · buitenschaal',back2:'Rug 2 · duimplaat',back3:'Rug 3 · bij het web',back4:'Rug 4 · tussen de biezen',back5:'Rug 5 · pinkrand',thumb_loop:'Duimlus',pinky_loop:'Pinklus',adjuster:'Verstelband',uloop:'Houder van de verstelband',welting:'Lengtebies tussen de vingerpanelen'};
+const catcherRoles=originalRoles.concat(Object.keys(catcherPanels));
+const modelRoles=id=>id==='peof535'?photoRoles:id==='catcher'?catcherRoles:originalRoles;
+const panelViews={back:['back1','back2','back3','back4','back5','welting','thumb_loop','pinky_loop','adjuster','uloop'],thumb:['back2','thumb_loop'],pinky:['back1','back3','back4','back5','welting','pinky_loop','adjuster','uloop'],palm:[]};
+const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_panel:8,web2:9,back1:10,back2:11,back3:12,back4:13,thumb_loop:14,pinky_loop:15,welting:16,back5:17,adjuster:18,uloop:19};
+const catcherPanelId=Object.fromEntries(Object.keys(catcherPanels).map(key=>[materialIds[key],key]));
 const sideNames = {back:'achterkant',palm:'palm',thumb:'duimzijde',pinky:'pinkzijde'};
 const sidePhoto = side => side==='thumb'||side==='pinky';
 const available = (model,side) => Object.hasOwn(models,model)&&Object.hasOwn(sideNames,side)&&(model!=='peof535'||!sidePhoto(side));
@@ -49,7 +53,7 @@ for(const [id,webs] of Object.entries(models)) {
   projects[id]={web:webs.some(([key])=>key===project.web)?project.web:webs[0][0],colours:{}};
   for(const key of modelRoles(id)) {
     const saved=project.colours?.[key]??(key==='web2'?project.colours?.web:undefined);
-    projects[id].colours[key]=Object.hasOwn(colours,saved)?saved:(id==='peof535'?photoInitial:initial)[key];
+    projects[id].colours[key]=Object.hasOwn(colours,saved)?saved:id==='catcher'&&Object.hasOwn(catcherPanels,key)?null:(id==='peof535'?photoInitial:initial)[key];
   }
 }
 
@@ -76,11 +80,12 @@ function previews(){
   reference.src=model==='first-base'&&!isAlternate?'assets/zpro-cross-reference.webp':'assets/'+referenceModel+'-'+projects[model].web+'-reference.webp';
   reference.alt=$('web').selectedOptions[0].textContent;
   const webLabel=$('web').selectedOptions[0].textContent;
-  $('summary').textContent=showSource?viewLabel+' · originele productfoto':
+  $('summary').textContent=showSource?viewLabel+(model==='catcher'?' · productfoto met basisweb':' · originele productfoto'):
     model==='peof535'?viewLabel+' · '+webLabel+' · rechtshandige werper':
     isAlternate && side==='pinky'?viewLabel+' · '+webLabel+' ligt achter de handschoen':
     viewLabel+' · '+webLabel+(isAlternate?' · fotomontage':'');
-  $('trace').href='tracer.html?view='+(mountedWeb()||nativeView());
+  const sharedPanel=model==='catcher'&&Object.hasOwn(catcherPanels,part);
+  $('trace').href='tracer.html?view='+((sharedPanel?null:mountedWeb())||nativeView());
   $('webSource').hidden=!isAlternate;
   $('webSource').href=model==='catcher'?'https://item.rakuten.co.jp/bbtown/pekmy044-9047-l/':'https://www.fujispo.com/view/item/000000026125';
   snapshot.set('model',model);snapshot.set('view',side);snapshot.set('web',projects[model].web);
@@ -96,7 +101,9 @@ async function decode(url){
 }
 function view(id){
   if(viewCache.has(id))return viewCache.get(id);
-  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png')]).then(([source,map])=>{
+  const nativeCatcher=/^catcher-(back|palm|thumb|pinky)$/.test(id);
+  const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
+  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels]).then(([source,map,extra])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -105,7 +112,12 @@ function view(id){
     if(!map)return {pixels,mapping:null};
     ctx.clearRect(0,0,temp.width,temp.height);ctx.drawImage(map,0,0);
     const mapping=ctx.getImageData(0,0,temp.width,temp.height);
-    return {pixels,mapping};
+    let catalogue=null;
+    if(extra){
+      ctx.drawImage(extra,0,0);
+      catalogue=ctx.getImageData(0,0,temp.width,temp.height).data;
+    }
+    return {pixels,mapping,catalogue};
   }).catch(error=>{viewCache.delete(id);throw error});
   viewCache.set(id,pending);
   return pending;
@@ -122,7 +134,7 @@ function tracePaths(shapes,w,h){
   return g.getImageData(0,0,w,h).data;
 }
 
-function applyTrace(id,defaults,map,w,h){
+function applyTrace(id,defaults,map,w,h,legacy=map){
   let edited;
   try {edited=mittShapesFromSave(JSON.parse(localStorage.getItem(TRACE)),defaults.shapes);} catch {}
   if(!Array.isArray(edited))return null;
@@ -154,7 +166,8 @@ function applyTrace(id,defaults,map,w,h){
         const wasInside=previous[j*4+3]>=128, isInside=mask[j*4+3]>=128;
         if(wasInside===isInside)continue;
         if(isInside)owner[j]=role;
-        else if(owner[j]===role)owner[j]=1;
+        else if(owner[j]===role)owner[j]=catcherPanelId[role]&&legacy!==map?legacy[j*4]:1;
+        else if(legacy!==map&&legacy[j*4]===role&&catcherPanelId[owner[j]])owner[j]=1;
       }
     }
   }
@@ -182,11 +195,12 @@ function drawStitches(stitches,colour,layer=draw){
   layer.restore();
 }
 
+const productPhotos=new Map();
 async function render(){
   const id=nativeView(), mounted=mountedWeb(), revision=++ticket;
   const project=projects[model];
   const fields=modelRoles(model);
-  const chosen=fields.map(key=>colours[project.colours[key]][1]);
+  const chosen=fields.map(key=>colours[project.colours[key]??project.colours.body][1]);
   $('loading').hidden=viewCache.has(mounted||id);
   try{
     const [native,plate,defaults]=await Promise.all([view(id),view(mounted||id),defaultTrace]);
@@ -194,8 +208,17 @@ async function render(){
     if(revision!==ticket)return;
     const w=pixels.width,h=pixels.height;
     canvas.width=w;canvas.height=h;
-    if(showSource){draw.putImageData(pixels,0,0);$('loading').hidden=true;return;}
-    const corrected=applyTrace(id,defaults,native.mapping.data,w,h);
+    if(showSource){
+      if(model==='catcher'&&!sidePhoto(side)){
+        let photo=productPhotos.get(id);
+        if(!photo){photo=await decode('assets/'+id+'-product.jpg');productPhotos.set(id,photo);}
+        if(revision!==ticket)return;
+        canvas.width=photo.naturalWidth;canvas.height=photo.naturalHeight;draw.drawImage(photo,0,0);
+      }else draw.putImageData(pixels,0,0);
+      $('loading').hidden=true;return;
+    }
+    const nativeMaterials=native.catalogue??native.mapping.data;
+    const corrected=applyTrace(id,defaults,nativeMaterials,w,h,native.mapping.data);
     const webEdits=mounted?applyTrace(mounted,defaults,mapping.data,w,h):null;
     const output=draw.createImageData(w,h);
     const targets=Object.fromEntries(fields.map((role,i)=>[materialIds[role],[1,3,5].map(k=>parseInt(chosen[i].slice(k,k+2),16))]));
@@ -218,11 +241,17 @@ async function render(){
       const surface=mapping.data[i+2];
       const insert=mounted && surface>=128;
       const edits=insert?webEdits:corrected;
-      let label=edits?.owner[j]??mapping?.data[i]??7;
+      let label=edits?.owner[j]??(insert?mapping.data[i]:nativeMaterials[i]);
       const shared=corrected?.owner[j];
-      if(insert && shared && shared!==native.mapping.data[i] && shared!==materialIds.web)label=shared;
+      if(insert && shared && shared!==nativeMaterials[i] && shared!==materialIds.web)label=shared;
       if(insert && label===materialIds.stitching && webEdits?.stitchChanged && surface<255)label=surface-128;
       if(!label||corrected?.cut?.[j]||edits?.cut?.[j])continue;
+      if(model==='catcher'&&catcherPanelId[label]&&!project.colours[catcherPanelId[label]]){
+        const previous=native.mapping.data[i];
+        if(label===materialIds.thumb_loop||label===materialIds.pinky_loop||label===materialIds.adjuster||label===materialIds.uloop)label=materialIds.body;
+        else if(label===materialIds.back2&&previous===materialIds.web)label=materialIds.side_panel;
+        else label=previous&&tones[previous]?previous:materialIds.body;
+      }
       const r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2],a=edits?.revealed?.[j]?255:pixels.data[i+3];
       if(!a)continue;
       if(!mapping||label===7){
@@ -233,6 +262,11 @@ async function render(){
       const sourceRole=mapping.data[i];
       let tone=mapping.data[i+1];
       if(mids&&!insert)tone=Math.max(10,Math.min(255,Math.round(128*l/(mids[sourceRole]||75))));
+      if(!insert&&native.catalogue){
+        if(mids&&label===materialIds.lining&&sourceRole===materialIds.web)
+          tone=Math.round(128*l/mids[materialIds.lining]);
+        tone=Math.max(0,Math.min(255,tone+native.catalogue[i+1]-128));
+      }
       if(edits?.revealed?.[j])tone=113;
       const rgb=tones[label][tone];
       output.data[i]=rgb[0];output.data[i+1]=rgb[1];output.data[i+2]=rgb[2];
@@ -258,7 +292,7 @@ async function render(){
 function controls(){
   $('model').value=model;
   document.querySelector('.picker').hidden=showSource;
-  $('sourcePhoto').hidden=model!=='peof535'&&!sidePhoto(side);
+  $('sourcePhoto').hidden=model==='first-base'&&!sidePhoto(side);
   $('sourcePhoto').setAttribute('aria-pressed',String(showSource));
   $('sourcePhoto').textContent=showSource?'Terug naar ontwerp':'Productfoto';
   $('web').replaceChildren(...models[model].map(([key,label])=>new Option(label,key)));
@@ -266,6 +300,7 @@ function controls(){
   const photoModel=model==='peof535';
   const splitWeb=photoModel||model==='first-base'&&projects[model].web==='standard'&&side!=='pinky';
   const visibleRoles=modelRoles(model).filter(key=>{
+    if(model==='catcher'&&Object.hasOwn(catcherPanels,key))return panelViews[side].includes(key);
     if(photoModel){
       if(side==='back')return true;
       return ['body','web','web2','laces','binding','stitching','back2','thumb_loop','pinky_loop'].includes(key);
@@ -280,9 +315,9 @@ function controls(){
   if(!visibleRoles.includes(part))part=visibleRoles[0];
   $('part').replaceChildren(...visibleRoles.map(key=>new Option(splitWeb&&key==='web'?'Web 1 · bovenstrook':
     photoModel&&key==='web2'&&projects[model].web==='cross'?'Web 2 · kruisdelen':
-    photoModel&&key==='body'?'Palmleer':zoneNames[key],key)));
+    photoModel&&key==='body'?'Palmleer':model==='catcher'&&Object.hasOwn(catcherPanels,key)?catcherPanels[key]:zoneNames[key],key)));
   $('part').value=part;
-  $('modelSource').href=photoModel?photoURLs[projects[model].web]:model==='catcher'?'https://item.rakuten.co.jp/bbtown/pnsm04426f-4812s-l/':
+  $('modelSource').href=photoModel?photoURLs[projects[model].web]:model==='catcher'?(sidePhoto(side)?'https://item.rakuten.co.jp/bbtown/pnsm04426f-4812s-l/':'https://www.sskbaseball.com/item/detail/6686'):
     'https://sskbaseballshop.com/gloves/ssk-limited-edition-andrew-vaughn-zpro-13-baseball-first-base-mitt-zpvaughn-1300cmlblk/';
   $('catalogue').src=$('catalogueLink').href='assets/'+(model==='catcher'?'catcher':'first-base')+'-catalogue.webp';
   for(const button of document.querySelectorAll('[data-side]')){
@@ -295,7 +330,9 @@ function controls(){
 function swatches(){
   const current=projects[model].colours[part];
   for(const button of $('palette').children)button.setAttribute('aria-pressed',String(button.dataset.colour===current));
-  $('selection').textContent=$('part').selectedOptions[0].textContent+' · '+colours[current][0];
+  const inheritable=model==='catcher'&&Object.hasOwn(catcherPanels,part);
+  $('inheritColour').hidden=!inheritable||!current;
+  $('selection').textContent=$('part').selectedOptions[0].textContent+' · '+(current?colours[current][0]:'volgt de bestaande leerkleur');
 }
 function update(){showSource=false;if(!available(model,side))side='palm';persist();controls();render();}
 for(const [key,[name,hex]] of Object.entries(colours)){
@@ -304,10 +341,11 @@ for(const [key,[name,hex]] of Object.entries(colours)){
   button.onclick=()=>{projects[model].colours[part]=key;persist();swatches();render();};
   $('palette').append(button);
 }
+$('inheritColour').onclick=()=>{projects[model].colours[part]=null;persist();swatches();render();};
 $('sourcePhoto').onclick=()=>{showSource=!showSource;controls();render();};
 $('model').onchange=()=>{model=$('model').value;update();};
 $('web').onchange=()=>{projects[model].web=$('web').value;update();};
-$('part').onchange=()=>{part=$('part').value;swatches();};
+$('part').onchange=()=>{part=$('part').value;swatches();previews();};
 for(const button of document.querySelectorAll('[data-side]'))button.onclick=()=>{side=button.dataset.side;update();};
 window.addEventListener('storage',e=>{if(e.key===TRACE)render();});
 const query=new URLSearchParams(location.search);
