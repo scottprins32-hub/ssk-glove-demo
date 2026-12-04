@@ -82,8 +82,14 @@ test('older side saves adopt the new bies and keep authored pinky contours local
   const edited=structuredClone(prior);
   const authored=edited.find(s=>isSideBinding(s)&&s.view==='catcher-pinky');
   authored.pts[0][0]+=3;
-  const preserved=upgrade(edited).filter(s=>isSideBinding(s)&&s.view==='catcher-pinky');
-  assert(preserved.every(s=>s.legacyCatcherBinding===23));
+  const upgraded=upgrade(edited).filter(s=>isSideBinding(s)&&s.view==='catcher-pinky');
+  const preserved=upgraded.filter(s=>s.legacyCatcherBinding===23);
+  const newRoll=defaults.filter(s=>isSideBinding(s)&&s.view==='catcher-pinky');
   assert.deepEqual(preserved.map(({legacyCatcherBinding,...shape})=>shape),
     edited.filter(s=>isSideBinding(s)&&s.view==='catcher-pinky'));
+  assert.deepEqual(upgraded.filter(s=>!s.legacyCatcherBinding),newRoll);
+  const interim=structuredClone(env.mittShapesFromSave({mittVersion:24,shapes:preserved},defaults));
+  assert.deepEqual(interim.filter(s=>!s.legacyCatcherBinding),newRoll);
+  const deleted=structuredClone(env.mittShapesFromSave({mittVersion:25,shapes:preserved},defaults));
+  assert.deepEqual(deleted,preserved);
 });

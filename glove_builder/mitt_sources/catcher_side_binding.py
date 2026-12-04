@@ -9,7 +9,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 from scipy.interpolate import PchipInterpolator
 
-from catcher_binding import BINDING, LUMA, STUDIO, contours
+from catcher_binding import BINDING, LUMA, STUDIO
 from catcher_leather_light import build as build_leather
 
 
@@ -107,21 +107,24 @@ def refit(side, plate, catalogue, field, seat):
     return updated, backing, welting
 
 
-def welt_tips(mask, view):
-    # The visible end of a little welt can occupy one native pixel. Trace
-    # its pixel edges so it still has a closed, editable contour.
+def editable_contours(mask, view, category):
+    # Trace the pixel edges instead of the pixel centres. A removed contour
+    # must clear its last rim pixels too, including a one-pixel welt tip.
     enlarged = cv.resize(np.uint8(mask), None, fx=4, fy=4, interpolation=cv.INTER_NEAREST)
     outlines, _ = cv.findContours(enlarged, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_NONE)
     rows = []
     for outline in sorted(outlines, key=cv.contourArea, reverse=True):
-        points = cv.approxPolyDP(outline, 1.05, True).reshape(-1, 2)
+        points = cv.approxPolyDP(outline, .4 if category == "binding" else 1.05, True).reshape(-1, 2)
         if len(points) >= 3:
-            rows.append(dict(
-                view=view,
-                cat="welting",
-                name=f"Welting · uiteinde {len(rows) + 1}",
-                pts=np.round((points + .5) / 4, 1).tolist(),
-            ))
+            if category == "binding":
+                zone = "polsrand" if view == "catcher-thumb" and points[:, 1].max() < 4 * 320 else "hielrand"
+                label = f"Bies · {zone}"
+            else:
+                label = "Welting · uiteinde"
+            points = (points + .5) / 4
+            if category != "binding":
+                points = np.round(points, 1)
+            rows.append(dict(view=view, cat=category, name=f"{label} {len(rows) + 1}", pts=points.tolist()))
     return rows
 
 
@@ -144,11 +147,11 @@ def write(studio=STUDIO):
             Image.fromarray(array).save(assets / f"{view}-{tag}.webp", lossless=True, method=6)
         is_binding = lambda shape: shape["view"] == view and shape["cat"] == "binding"
         data["shapes"] = [shape for shape in data["shapes"] if not is_binding(shape)]
-        data["shapes"].extend(contours(fields, side))
+        data["shapes"].extend(editable_contours(fields[:, :, 0] == BINDING, view, "binding"))
         if side == "pinky":
             is_tip = lambda shape: shape["view"] == view and shape["name"].startswith("Welting · uiteinde ")
             data["shapes"] = [shape for shape in data["shapes"] if not is_tip(shape)]
-            data["shapes"].extend(welt_tips(welting, view))
+            data["shapes"].extend(editable_contours(welting, view, "welting"))
         legend = data["views"][view]["legend"]
         if not any(zone["id"] == "binding" for zone in legend):
             legend.append(dict(id="binding", field="binding", label="Bies", hex="#277b5d", index=4))

@@ -265,7 +265,12 @@ function applyTrace(id,defaults,edited,map,w,h,{
     const after=group(current,cat);
     const bindingBaseline=cat==='binding'&&after.find(shape=>shape.legacyCatcherBinding)?.legacyCatcherBinding;
     const bindingHistory=bindingBaseline?catcherBindingHistory(id,bindingBaseline):null;
-    const before=bindingHistory?originalContours(bindingHistory):group(original,cat);
+    const defaultsInView=group(original,cat);
+    let before=defaultsInView;
+    if(bindingHistory){
+      before=originalContours(bindingHistory);
+      if(bindingBaseline===23)before=before.concat(defaultsInView);
+    }
     if(equals(before,after)||cat==='cross_post')continue;
     let mask=tracePaths(after,w,h);
     if(cat==='opening'||cat==='remove'||cat==='outline'){

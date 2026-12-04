@@ -243,29 +243,40 @@ function previousCatcherFrontBindingShapes(snapshot,defaults){
 }
 
 function catcherBindingHistory(id,version){
-  const archive=version===23?previousCatcherSideBinding:version===22?firstCatcherBindingRefit:previousCatcherBindingGroups;
+  const archives={22:firstCatcherBindingRefit,23:previousCatcherSideBinding,24:firstCatcherSideRefit};
+  const archive=archives[version]??previousCatcherBindingGroups;
   return archive[id+'|binding'];
 }
 
 function mittShapesFromSave(snapshot,defaults){
   const shapes=previousCatcherFrontBindingShapes(snapshot,defaults);
-  if(!shapes||snapshot.mittVersion>=24)return shapes;
-  const refitted=refitFirstMittGroups(shapes,defaults,previousCatcherSideBinding);
-  const onPinky=shape=>shape.view==='catcher-pinky';
-  const pinkyBies=shape=>onPinky(shape)&&shape.cat==='binding';
-  // Deleting all the old Bies shapes deleted the mislabeled welting tips.
-  // Those shapes never covered the newly traced heel roll.
-  const newRoll=shapes.some(onPinky)&&!shapes.some(pinkyBies)?defaults.filter(pinkyBies):[];
-  const isPinkyWelt=shape=>onPinky(shape)&&shape.cat==='welting';
+  if(!shapes||snapshot.mittVersion>=25)return shapes;
+  const fromSideRefit=snapshot.mittVersion===24;
+  const key=shape=>shape.view+'|'+shape.cat;
+  const isSideBinding=shape=>Object.hasOwn(previousCatcherSideBinding,key(shape));
+  const modern=defaults.filter(isSideBinding);
+  const former=new Set(shapes);
+  const points=shape=>JSON.stringify([shape.view,shape.pts]);
+  const current=new Set(modern.map(points));
+  const history=fromSideRefit?firstCatcherSideRefit:previousCatcherSideBinding;
+  const oldTips=new Set(shapes.filter(shape=>isSideBinding(shape)&&shape.legacyCatcherBinding===23)
+    .map(shape=>shape.view));
+  let rows=refitFirstMittGroups(shapes,defaults,history).map(shape=>{
+    if(!former.has(shape)||!isSideBinding(shape)||current.has(points(shape)))return shape;
+    const baseline=fromSideRefit&&!oldTips.has(shape.view)?24:23;
+    return {...shape,legacyCatcherBinding:baseline};
+  });
+  for(const view of ['catcher-thumb','catcher-pinky']){
+    const bies=rows.filter(shape=>shape.view===view&&isSideBinding(shape));
+    const hasCurrent=bies.some(shape=>shape.legacyCatcherBinding!==23);
+    const applies=fromSideRefit?bies.some(shape=>shape.legacyCatcherBinding===23):shapes.some(shape=>shape.view===view);
+    // Keep authored versions of the old material layer while also exposing
+    // the new photographed rim in the tracer.
+    if(applies&&!hasCurrent)rows=rows.concat(modern.filter(shape=>shape.view===view));
+  }
+  const isPinkyWelt=shape=>shape.view==='catcher-pinky'&&shape.cat==='welting';
   const pinkyWelts=shapes.filter(isPinkyWelt);
-  const newTips=pinkyWelts.length&&!pinkyWelts.some(shape=>shape.name.startsWith('Welting · uiteinde '))
+  const newTips=!fromSideRefit&&pinkyWelts.length&&!pinkyWelts.some(shape=>shape.name.startsWith('Welting · uiteinde '))
     ?defaults.filter(shape=>isPinkyWelt(shape)&&shape.name.startsWith('Welting · uiteinde ')):[];
-  const former=new Set(shapes),key=shape=>shape.view+'|'+shape.cat;
-  const current=new Set(defaults.filter(shape=>Object.hasOwn(previousCatcherSideBinding,key(shape)))
-    .map(shape=>JSON.stringify([shape.view,shape.name,shape.pts])));
-  return refitted.map(shape=>{
-    if(!former.has(shape)||!Object.hasOwn(previousCatcherSideBinding,key(shape)))return shape;
-    if(current.has(JSON.stringify([shape.view,shape.name,shape.pts])))return shape;
-    return {...shape,legacyCatcherBinding:23};
-  }).concat(newRoll,newTips);
+  return rows.concat(newTips);
 }
