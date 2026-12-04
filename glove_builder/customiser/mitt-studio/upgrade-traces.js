@@ -211,18 +211,31 @@ function previousCrossStitchShapes(snapshot,defaults){
 
 function mittShapesFromSave(snapshot,defaults){
   const shapes=previousCrossStitchShapes(snapshot,defaults);
-  if(!shapes||snapshot.mittVersion>=22)return shapes;
-  const refitted=refitFirstMittGroups(shapes,defaults,previousCatcherBindingGroups);
+  if(!shapes||snapshot.mittVersion>=23)return shapes;
+  const fromRefit=snapshot.mittVersion===22;
+  let refitted=refitFirstMittGroups(shapes,defaults,previousCatcherBindingGroups);
+  if(fromRefit)refitted=refitFirstMittGroups(refitted,defaults,firstCatcherBindingRefit);
   const key=shape=>shape.view+'|'+shape.cat;
-  const legacy=new Set();
+  const matches=(a,b)=>a&&b&&!a.hidden&&a.name===b.name&&JSON.stringify(a.pts)===JSON.stringify(b.pts);
+  const score=(saved,reference)=>{
+    const byName=new Map(reference.map(shape=>[shape.name,shape]));
+    return saved.filter(shape=>matches(shape,byName.get(shape.name))).length;
+  };
+  const legacy=new Map();
   for(const id of Object.keys(previousCatcherBindingGroups)){
     const saved=shapes.filter(shape=>key(shape)===id);
     const fresh=defaults.filter(shape=>key(shape)===id);
-    const alreadyCurrent=saved.length===fresh.length&&saved.every((shape,i)=>
-      !shape.hidden&&shape.name===fresh[i].name&&JSON.stringify(shape.pts)===JSON.stringify(fresh[i].pts));
-    if(!alreadyCurrent)saved.forEach(shape=>legacy.add(shape));
+    if(!saved.length||saved.length===fresh.length&&saved.every((shape,i)=>matches(shape,fresh[i])))continue;
+    let baseline=21;
+    if(fromRefit&&!saved.some(shape=>shape.legacyCatcherBinding===true||shape.legacyCatcherBinding===21)){
+      // The first refit also auto-saved older edited groups as v22. Those
+      // still contain their original points and must keep the v21 baseline.
+      const first=originalContours(firstCatcherBindingRefit[id]);
+      const old=originalContours(previousCatcherBindingGroups[id]);
+      if(score(saved,first)>=score(saved,old))baseline=22;
+    }
+    saved.forEach(shape=>legacy.set(shape,baseline));
   }
-  // Keep the author's points, and compare them against what the author saw.
-  // This retains the refit everywhere the older save did not make an edit.
-  return refitted.map(shape=>legacy.has(shape)?{...shape,legacyCatcherBinding:true}:shape);
+  // Apply the authored delta to the new mask using the geometry the author saw.
+  return refitted.map(shape=>legacy.has(shape)?{...shape,legacyCatcherBinding:legacy.get(shape)}:shape);
 }

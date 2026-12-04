@@ -276,7 +276,7 @@ function persistTrace() {
   const indicator = $('saveStatus');
   if(storageBlocked){indicator.textContent=recoveryMessage;indicator.style.color='#b00020';return;}
   try {
-    const payload = JSON.stringify({mittVersion:22,shapes, savedAt:new Date().toISOString()});
+    const payload = JSON.stringify({mittVersion:23,shapes, savedAt:new Date().toISOString()});
     const geometry = JSON.stringify(shapes);
     if (geometry !== lastSaved) {
       const previous = localStorage.getItem(KEY);
@@ -674,7 +674,7 @@ const STITCH_SUPPLEMENT = [];
 $('clearStitches').onclick = () => {
   const count = shapes.filter(s => s.cat === 'stitching').length;
   if (!count) { say('Er zijn geen losse stikselvormen meer.'); return; }
-  const backup = JSON.stringify({mittVersion:22,shapes, savedAt:new Date().toISOString()});
+  const backup = JSON.stringify({mittVersion:23,shapes, savedAt:new Date().toISOString()});
   try { localStorage.setItem(KEY+'-before-stitch-clear',backup); }
   catch(e) { say('Herstelkopie kon niet worden opgeslagen; er is niets verwijderd.'); return; }
   snap();
@@ -767,13 +767,13 @@ $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').hidden = tru
 // out through the clipboard, and the masks are shown to save from the page.
 $('exportJson').onclick = () => {
   const out = {
-    mittVersion:22,
+    mittVersion:23,
     note: 'pts in view canvas pixels, the same space as that view\'s *-data.json; srcPts only where the view has a source photograph',
     views: Object.fromEntries(Object.entries(DATA.views).map(([k, v]) => [k, { canvas: [v.w, v.h], source: v.source || null }])),
     shapes: shapes.map(s => {
       const v = DATA.views[s.view], o = { view: s.view, cat: s.cat, name: s.name, pts: s.pts.map(p => [R(p[0]), R(p[1])]) };
       if (s.legacyZProCord) o.legacyZProCord=true;
-      if (s.legacyCatcherBinding) o.legacyCatcherBinding=true;
+      if (s.legacyCatcherBinding) o.legacyCatcherBinding=s.legacyCatcherBinding;
       if (s.piece) o.piece=s.piece;
       if (s.palmRow) o.palmRow=s.palmRow;
       if (s.dash) o.dash=s.dash;
@@ -825,7 +825,7 @@ function loadTrace(text) {
     const arr = mittShapesFromSave(Array.isArray(j)?{shapes:j}:j,DATA.shapes);
     if (!Array.isArray(arr)) throw new Error('geen shapes');
     snap();
-    shapes = arr.filter(s => CAT[s.cat] && Array.isArray(s.pts) && s.pts.length >= minPoints(s)).map(s => ({ id: uid++, view: DATA.views[s.view] ? s.view : 'palm', cat: s.cat, name: String(s.name || CAT[s.cat].label), pts: s.pts.map(p => [+p[0], +p[1]]), hidden: false, ...(s.legacyZProCord?{legacyZProCord:true}:{}), ...(s.legacyCatcherBinding?{legacyCatcherBinding:true}:{}), ...(Number.isInteger(s.piece)?{piece:s.piece}:{}), ...(Number.isInteger(s.palmRow)?{palmRow:s.palmRow}:{}), ...(Number.isInteger(s.dash)?{dash:s.dash}:{}), ...(isOpen(s) ? {closed:false,type:'polyline'} : {}) }));
+    shapes = arr.filter(s => CAT[s.cat] && Array.isArray(s.pts) && s.pts.length >= minPoints(s)).map(s => ({ id: uid++, view: DATA.views[s.view] ? s.view : 'palm', cat: s.cat, name: String(s.name || CAT[s.cat].label), pts: s.pts.map(p => [+p[0], +p[1]]), hidden: false, ...(s.legacyZProCord?{legacyZProCord:true}:{}), ...(s.legacyCatcherBinding?{legacyCatcherBinding:s.legacyCatcherBinding}:{}), ...(Number.isInteger(s.piece)?{piece:s.piece}:{}), ...(Number.isInteger(s.palmRow)?{palmRow:s.palmRow}:{}), ...(Number.isInteger(s.dash)?{dash:s.dash}:{}), ...(isOpen(s) ? {closed:false,type:'polyline'} : {}) }));
     sel = -1; save(); ui(); draw();
     say(`${shapes.length} vormen geladen.`);
   } catch (e) { say('Kon dit bestand niet lezen: ' + e.message + '. Kies een JSON uit "JSON kopiëren".'); }

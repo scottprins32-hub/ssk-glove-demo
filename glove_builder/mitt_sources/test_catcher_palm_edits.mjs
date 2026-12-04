@@ -31,9 +31,12 @@ test('an authored bies keeps its own geometry and its historical baseline',()=>{
   const defaults=JSON.parse(read('traces.json')).shapes;
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
-  const former=view=>structuredClone(runInContext(
-    `originalContours(previousCatcherBindingGroups['${view}|binding'])`,env
-  )).map(shape=>({...shape,view,cat:'binding'}));
+  const former=(view,version=21)=>{
+    const history=version===22?'firstCatcherBindingRefit':'previousCatcherBindingGroups';
+    return structuredClone(runInContext(
+      `originalContours(${history}['${view}|binding'])`,env
+    )).map(shape=>({...shape,view,cat:'binding'}));
+  };
   const back=former('catcher-back'),palm=former('catcher-palm');
   const edited=structuredClone(palm);
   edited[0].pts[0][0]+=3;
@@ -43,4 +46,13 @@ test('an authored bies keeps its own geometry and its historical baseline',()=>{
   const saved=current.filter(shape=>shape.view==='catcher-palm');
   assert(saved.every(shape=>shape.legacyCatcherBinding));
   assert.deepEqual(saved.map(({legacyCatcherBinding,...shape})=>shape),edited);
+  const read22=shapes=>structuredClone(env.mittShapesFromSave({mittVersion:22,shapes},defaults));
+  assert(read22(edited).every(shape=>shape.legacyCatcherBinding===21));
+  const firstRefit=former('catcher-palm',22);
+  assert.deepEqual(read22(firstRefit),
+    defaults.filter(shape=>shape.view==='catcher-palm'&&shape.cat==='binding'));
+  firstRefit[0].pts[0][0]+=3;
+  const editedRefit=read22(firstRefit);
+  assert(editedRefit.every(shape=>shape.legacyCatcherBinding===22));
+  assert.deepEqual(editedRefit.map(({legacyCatcherBinding,...shape})=>shape),firstRefit);
 });

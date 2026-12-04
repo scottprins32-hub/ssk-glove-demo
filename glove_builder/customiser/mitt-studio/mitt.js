@@ -263,8 +263,9 @@ function applyTrace(id,defaults,edited,map,w,h,{
   for(const cat of [...modelRoles(model),...(laceFinish?['cut_edge']:[]),'opening','remove','outline']){
     if((replaceNativeWeb||crossLayers)&&(cat==='web'||cat==='cross_post'))continue;
     const after=group(current,cat);
-    const bindingHistory=cat==='binding'&&after.some(shape=>shape.legacyCatcherBinding)
-      ?previousCatcherBindingGroups[id+'|binding']:null;
+    const bindingBaseline=cat==='binding'&&after.find(shape=>shape.legacyCatcherBinding)?.legacyCatcherBinding;
+    const bindingGroups=bindingBaseline===22?firstCatcherBindingRefit:previousCatcherBindingGroups;
+    const bindingHistory=bindingBaseline?bindingGroups[id+'|binding']:null;
     const before=bindingHistory?originalContours(bindingHistory):group(original,cat);
     if(equals(before,after)||cat==='cross_post')continue;
     let mask=tracePaths(after,w,h);
