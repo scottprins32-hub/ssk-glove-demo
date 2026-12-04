@@ -48,8 +48,8 @@ CROSSINGS = (
 )
 
 
-def window(shape, coordinates, width=None):
-    points=np.rint(np.float32([p.split(",") for p in coordinates.split()])*SCALE+PAD).astype(np.int32)
+def window(shape, coordinates, width=None, pad=PAD):
+    points=np.rint(np.float32([p.split(",") for p in coordinates.split()])*SCALE+pad).astype(np.int32)
     result=np.zeros(shape,np.uint8)
     if width:
         cv.polylines(result,[points],False,1,round(width*SCALE))
@@ -58,14 +58,11 @@ def window(shape, coordinates, width=None):
     return result!=0
 
 
-def register_cords(assets, data, ground):
-    source=np.array(Image.open(assets/(VIEW+".webp")).convert("RGBA"))
-    native=np.array(Image.open(assets/(VIEW+"-id.png")).convert("RGB"))
-    original=native[:,:,0]==LACE
+def partition_cords(original, faces):
     named=np.zeros(original.shape,np.uint8)
     rows=[]
-    for number,(title,coords) in enumerate(FACES,64):
-        selected=original & window(original.shape,coords)
+    for number,(title,mask) in enumerate(faces,64):
+        selected=original & mask
         if np.any(selected):
             named[selected]=number
             rows.append((number,title))
@@ -94,15 +91,28 @@ def register_cords(assets, data, ground):
     named[missing]=named[tuple(fallback)][missing]
     used=set(np.unique(named))- {0}
     assert used=={piece for piece,_ in rows}
+    return named,rows
 
+
+def register_cord_contours(data, view, named, rows):
     cutouts=[]
     for piece,title in rows:
         for index,vertices in enumerate(contours(named==piece,8,.50)):
             label=title if not index else f"{title} · vervolg {index+1}"
-            cutouts.append(dict(view=VIEW,cat="laces",name=label,piece=piece,pts=vertices))
+            cutouts.append(dict(view=view,cat="laces",name=label,piece=piece,pts=vertices))
     data["shapes"]=[shape for shape in data["shapes"]
-                    if not (shape["view"]==VIEW and shape["cat"]=="laces")]
+                    if not (shape["view"]==view and shape["cat"]=="laces")]
     data["shapes"].extend(cutouts)
+
+
+def register_cords(assets, data, ground):
+    source=np.array(Image.open(assets/(VIEW+".webp")).convert("RGBA"))
+    native=np.array(Image.open(assets/(VIEW+"-id.png")).convert("RGB"))
+    original=native[:,:,0]==LACE
+    named,rows=partition_cords(original,[
+        (title,window(original.shape,coords)) for title,coords in FACES
+    ])
+    register_cord_contours(data,VIEW,named,rows)
 
     # Keep subpixel fibres with their original strap. These pixels are
     # untouched in the base render and are lifted only on a geometry edit.

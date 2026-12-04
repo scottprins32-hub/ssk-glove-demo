@@ -193,6 +193,17 @@ test('the 3300 back refit only replaces stock contours and retains authored v32 
   const latest27=upgrade([...defaults.filter(is('laces')),...stock],27);
   assert.deepEqual(latest27.filter(is('web')),defaults.filter(is('web')));
   assert.deepEqual(latest27.filter(is('laces')),defaults.filter(is('laces')));
+
+  const formerLaces=archive('laces',33);
+  const registered=upgrade(formerLaces,33).filter(is('laces'));
+  assert.deepEqual(registered,defaults.filter(is('laces')));
+  assert(registered.every(shape=>shape.piece));
+  formerLaces[0].pts[0][0]+=3;
+  assert.deepEqual(upgrade(formerLaces,33).filter(is('laces')),
+    formerLaces.map(shape=>({...shape,legacyCatcher3300:33})));
+  assert.deepEqual(upgrade([other],33),[other]);
+  const kept=registered.slice(1);
+  assert.deepEqual(upgrade(kept,34),kept);
 });
 
 test('adding side leather preserves older authored ZPro laces and panel traces',()=>{

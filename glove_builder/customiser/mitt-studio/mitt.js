@@ -94,6 +94,7 @@ const isCatcherBack=()=>model==='catcher'&&side==='back';
 const isCatcher3300Palm=()=>model==='catcher'&&side==='palm'&&catcherBackPhoto==='3300';
 const isCatcherProductPhoto=()=>isCatcherBack()||isCatcher3300Palm();
 const catcherProductAsset=id=>/^catcher-(3300-(back|palm)|3350-back)$/.test(id);
+const catcherBackCords=id=>/^catcher-(3300|3350)-back$/.test(id);
 let catcherBackPhoto=catcherBackPhotos[0];
 let sourceMode=null;
 let renderedMount=null;
@@ -209,13 +210,14 @@ function view(id,legacyCords=false){
   const laceSeat=nativeCatcher?decode('assets/'+id+'-lace-seat.png'):null;
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
   const fitted=/^first-base-fit-(back|palm|thumb)$/.test(id);
-  const thread=(/^catcher-(3300|3350)-back$/.test(id)||fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
+  const thread=(catcherBackCords(id)||fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
   const registeredCord=fitted?decode('assets/'+id+'-cord.webp'):null;
   const laceJoins=/^catcher-ii-(back|thumb)$/.test(id)?decode('assets/'+id+'-lace-joins.webp'):null;
   const cordShadow=fitted&&!id.endsWith('-palm')?decode('assets/'+id+'-cord-shadow.webp'):null;
   const stitchPieces=/^peof535-cross-(back|thumb)$/.test(id)?decode('assets/'+id+'-stitch-pieces.png'):null;
   const zproPinky=id==='first-base-pinky'&&!legacyCords;
-  const layeredLaces=/^peof535-(standard|cross)-pinky$/.test(id)||zproPinky||id==='catcher-3350-back';
+  const photographedCords=catcherBackCords(id);
+  const layeredLaces=/^peof535-(standard|cross)-pinky$/.test(id)||zproPinky||photographedCords;
   const ribbonFormat=zproPinky?'.webp':'.png';
   const fCrossWeb=/^peof535-cross-(back|palm|thumb)$/.test(id);
   const paleWeb=fCrossWeb?decode('assets/'+id+'-pale-web-light.webp'):null;
@@ -227,9 +229,9 @@ function view(id,legacyCords=false){
   const pinkyMaps=zproPinky?Promise.all(['cord-fields','cord-seat-light','cord-deep','cord-shadow'].map(name=>
     decode('assets/'+id+'-'+name+'.webp'))):null;
   const ribbonEdge=layeredLaces?decode('assets/'+id+'-ribbon-edge'+ribbonFormat):null;
-  const cordSeatLight=id==='catcher-3350-back'?decode('assets/'+id+'-lace-seat-light.webp'):null;
+  const cordSeatLight=photographedCords?decode('assets/'+id+'-lace-seat-light.webp'):null;
   const backing=layeredLaces||id==='peof535-standard-thumb'
-    ?decode('assets/'+id+(id==='catcher-3350-back'?'-lace-seat':'-lace-base')+ribbonFormat):null;
+    ?decode('assets/'+id+(photographedCords?'-lace-seat':'-lace-base')+ribbonFormat):null;
   const stack=backing||(nativeCatcher&&id!=='catcher-palm')?decode('assets/'+id+'-lace-stack'+ribbonFormat):null;
   const seams=id==='catcher-palm'?decode('assets/catcher-palm-seams.png'):null;
   const zpro=/^first-base-(back|palm|thumb)$/.test(id);
@@ -335,14 +337,14 @@ function applyTrace(id,defaults,edited,map,w,h,{
   const equals=(a,b)=>a.length===b.length&&a.every((shape,i)=>JSON.stringify(shape.pts)===JSON.stringify(b[i].pts));
   const owner=Uint8Array.from({length:w*h},(_,i)=>map?.[i*4]??1);
   const layeredLaces=Boolean(backing)&&(/^peof535-(cross|standard)-pinky$/.test(id)||
-    id==='first-base-pinky'||id==='catcher-3350-back');
+    id==='first-base-pinky'||catcherBackCords(id));
   const loopRole=layeredLaces?materialIds.pinky_loop:materialIds.thumb_loop;
   const removedPieces=new Set();
   let isStationary=null;
   let cut=null, revealed=null, erasedThread=null, placedStitches=null;
   let uncovered=null, addedLace=null, ribbonPaint=null, mountedPaint=null;
   let pinkyBacking=null;
-  const photographedDetails=/^catcher-(3300|3350)-back$/.test(id)?['web_recess']:[];
+  const photographedDetails=catcherBackCords(id)?['web_recess']:[];
   for(const cat of [...photographedDetails,...modelRoles(model),...(laceFinish?['cut_edge']:[]),'opening','remove','outline']){
     if((replaceNativeWeb||crossLayers)&&(cat==='web'||cat==='cross_post'))continue;
     const after=group(current,cat);
@@ -406,7 +408,7 @@ function applyTrace(id,defaults,edited,map,w,h,{
           after:after.length?tracePaths(after,w,h,3):null
         };
       }
-      if(backing&&!catcher3350History&&(cat==='laces'||(laceFinish&&cat==='cut_edge')||(!laceFinish&&role===loopRole))){
+      if(backing&&!catcher3350History&&!catcher3300History&&(cat==='laces'||(laceFinish&&cat==='cut_edge')||(!laceFinish&&role===loopRole))){
         const key=shape=>JSON.stringify(shape.pts);
         const saved=new Set(after.map(key)),old=new Set(before.map(key));
         const retainedIds=new Set(before.filter(shape=>saved.has(key(shape))).map(shape=>shape.piece));

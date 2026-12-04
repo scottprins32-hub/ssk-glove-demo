@@ -11,6 +11,7 @@ from PIL import Image, ImageOps
 from scipy import ndimage as ndi
 
 from catcher_ii_thumb_photo import contours
+from catcher_3300_cords import lower_contact, refine_lower_mount, register_cords as register_3300_cords
 from catcher_3350_cords import register_cords
 from zpro_leather_light import lightness, local_average
 
@@ -224,6 +225,7 @@ def trace_materials(rgb, model):
         ]
         wrap_support=np.logical_or.reduce([mask(shape,curve) for curve in web_wraps])
         lace |= wrap_support & (chroma<39) & (r-g<17) & (g-b>-4)
+        lace = refine_lower_mount(lace,rgb)
         paths=np.logical_or.reduce([mask(shape,curve,width) for width,curve in STITCH_RUNS_3300])
         slots=np.logical_or.reduce([mask(shape,curve) for curve in WEB_RECESSES_3300])
         # A dark slot is visible between the pink and blue crossbars.
@@ -460,6 +462,10 @@ def save_view(data,assets,view,title,filename,rgb,ids,alpha,parts,leather,stitch
                 packed[beneath,2]=round(anchor)
     if thread_plate is not None:
         Image.fromarray(thread_plate).save(assets/(view+"-thread.png"),optimize=True)
+    if view=="catcher-3300-back":
+        contact=np.pad(lower_contact(ids[PAD:-PAD,PAD:-PAD]==3,rgb),PAD)
+        edge=(contact>0)&np.isin(ids,LEATHER)
+        packed[edge,0]=np.rint(packed[edge,0]-85*contact[edge]).clip(1,255)
     outer=rgba[:,:,3]>=128
     opening=ndi.binary_fill_holes(outer)&~outer
     material[opening,2]=255
@@ -499,6 +505,8 @@ def generate(photo_dir, studio, only_palm=False, only_3350=False, only_3300=Fals
         save_view(data,assets,view,f"SE-CM-{model} · achterkant",filename,rgb,ids,alpha,BACK_PARTS,LEATHER,stitch_base)
         if model=="3350":
             register_cords(assets,data,stitch_base)
+        else:
+            register_3300_cords(assets,data,stitch_base)
     if not (only_3350 or only_3300):
         photo=ImageOps.exif_transpose(Image.open(photo_dir/PALM_PHOTO)).convert("RGB")
         height=round(WIDTH*photo.height/photo.width)
