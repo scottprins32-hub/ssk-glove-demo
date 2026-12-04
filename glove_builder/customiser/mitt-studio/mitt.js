@@ -13,8 +13,9 @@ const models = {
 };
 const zoneNames = {body:'Basisleer',web:'Webleer',laces:'Veters',binding:'Bies',lining:'Voering',stitching:'Stiksel'};
 zoneNames.side_panel='Zijpaneel';
+zoneNames.web2='Web 2 · middenstrook';
 const roles = Object.keys(zoneNames);
-const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_panel:8};
+const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_panel:8,web2:9};
 const sideNames = {back:'achterkant',palm:'palm',thumb:'duimzijde',pinky:'pinkzijde'};
 const sidePhoto = side => side==='thumb'||side==='pinky';
 const available = (model,side) => Object.hasOwn(models,model)&&Object.hasOwn(sideNames,side);
@@ -25,7 +26,7 @@ const exposures = {
   'first-base-back':[0,78,77,222,96,44,171],
   'first-base-palm':[0,60,67,221,108,58,171]
 };
-const initial = {side_panel:'70',body:'70',web:'20',laces:'12',binding:'51',lining:'90',stitching:'12'};
+const initial = {web2:'20',side_panel:'70',body:'70',web:'20',laces:'12',binding:'51',lining:'90',stitching:'12'};
 const canvas = $('mitt'), draw = canvas.getContext('2d');
 const viewCache = new Map();
 let showSource=false;
@@ -40,7 +41,7 @@ for(const [id,webs] of Object.entries(models)) {
   const project=projects[id]||{};
   projects[id]={web:webs.some(([key])=>key===project.web)?project.web:webs[0][0],colours:{}};
   for(const key of roles) {
-    const saved=project.colours?.[key];
+    const saved=project.colours?.[key]??(key==='web2'?project.colours?.web:undefined);
     projects[id].colours[key]=Object.hasOwn(colours,saved)?saved:initial[key];
   }
 }
@@ -48,6 +49,11 @@ for(const [id,webs] of Object.entries(models)) {
 function persist(){
   try {localStorage.setItem(ACCESS,JSON.stringify({model,side,projects}));}
   catch {}
+}
+
+function mountedWeb(){
+  const web=projects[model].web;
+  return !showSource && side!=='pinky' && web!==models[model][0][0] ? model+'-'+web+'-'+side : null;
 }
 
 function previews(){
@@ -58,12 +64,16 @@ function previews(){
   const reference=$('webReference');
   reference.src='assets/'+model+'-'+projects[model].web+'-reference.webp';
   reference.alt=$('web').selectedOptions[0].textContent+' in de SSK-catalogus';
-  $('summary').textContent=showSource?viewLabel+' · SSK-productfoto':
-    isAlternate?'Webreferentie geselecteerd. In beeld staat het basisweb van dit model.':viewLabel;
-  $('trace').href='tracer.html?view='+model+'-'+side;
-  snapshot.set('model',model);snapshot.set('view',side);
+  const webLabel=$('web').selectedOptions[0].textContent;
+  $('summary').textContent=showSource?viewLabel+' · originele productfoto met basisweb':
+    isAlternate && side==='pinky'?viewLabel+' · '+webLabel+' ligt achter de handschoen':
+    viewLabel+' · '+webLabel+(isAlternate?' · fotomontage':'');
+  $('trace').href='tracer.html?view='+(mountedWeb()||model+'-'+side);
+  $('webSource').hidden=!isAlternate;
+  $('webSource').href=model==='catcher'?'https://item.rakuten.co.jp/bbtown/pekmy044-9047-l/':'https://www.fujispo.com/view/item/000000026125';
+  snapshot.set('model',model);snapshot.set('view',side);snapshot.set('web',projects[model].web);
   history.replaceState(null,'','?'+snapshot.toString());
-  canvas.setAttribute('aria-label',viewLabel);
+  canvas.setAttribute('aria-label',$('summary').textContent);
 }
 
 async function decode(url){
@@ -109,14 +119,19 @@ function applyTrace(id,defaults,map,w,h){
   const group=(shapes,cat)=>shapes.filter(shape=>shape.cat===cat);
   const equals=(a,b)=>a.length===b.length&&a.every((shape,i)=>JSON.stringify(shape.pts)===JSON.stringify(b[i].pts));
   const owner=Uint8Array.from({length:w*h},(_,i)=>map?.[i*4]??1);
-  let cut=null;
+  let cut=null, revealed=null;
   for(const cat of [...roles,'opening','remove','outline']){
     const before=group(original,cat),after=group(current,cat);
     if(equals(before,after))continue;
     const mask=tracePaths(after,w,h);
     if(cat==='opening'||cat==='remove'||cat==='outline'){
       cut??=new Uint8Array(w*h);
+      const oldOpening=cat==='opening'&&original.length?tracePaths(before,w,h):null;
+      if(oldOpening)revealed??=new Uint8Array(w*h);
       for(let j=0;j<cut.length;j++){
+        if(oldOpening&&oldOpening[j*4+3]>=128&&mask[j*4+3]<128&&map[j*4+2]>=128&&!map[j*4]){
+          revealed[j]=1;owner[j]=materialIds.web;
+        }
         if(cat==='outline'?after.length&&mask[j*4+3]<128:mask[j*4+3]>=128)cut[j]=1;
       }
     }else{
@@ -132,41 +147,43 @@ function applyTrace(id,defaults,map,w,h){
     }
   }
   const stitches=current.filter(shape=>shape.cat==='stitch_path'&&Array.isArray(shape.pts)&&shape.pts.length>=2);
-  return {owner,cut,stitches};
+  return {owner,cut,revealed,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
 }
 
-function drawStitches(stitches,colour){
-  draw.save();
-  draw.globalCompositeOperation='source-atop';
-  draw.lineCap='round';
-  draw.lineJoin='round';
-  draw.setLineDash([3.8,4.4]);
+function drawStitches(stitches,colour,layer=draw){
+  layer.save();
+  layer.globalCompositeOperation=layer===draw?'source-atop':'source-over';
+  layer.lineCap='round';
+  layer.lineJoin='round';
+  layer.setLineDash([3.8,4.4]);
   for(const {pts} of stitches){
     const path=new Path2D();
     path.moveTo(...pts[0]);
     for(const point of pts.slice(1))path.lineTo(...point);
-    draw.strokeStyle='#261d1790';
-    draw.lineWidth=2.7;
-    draw.stroke(path);
-    draw.strokeStyle=colour;
-    draw.lineWidth=1.6;
-    draw.stroke(path);
+    layer.strokeStyle='#261d1790';
+    layer.lineWidth=2.7;
+    layer.stroke(path);
+    layer.strokeStyle=colour;
+    layer.lineWidth=1.6;
+    layer.stroke(path);
   }
-  draw.restore();
+  layer.restore();
 }
 
 async function render(){
-  const id=model+'-'+side,revision=++ticket;
+  const id=model+'-'+side, mounted=mountedWeb(), revision=++ticket;
   const project=projects[model];
   const chosen=roles.map(key=>colours[project.colours[key]][1]);
-  $('loading').hidden=viewCache.has(id);
+  $('loading').hidden=viewCache.has(mounted||id);
   try{
-    const [{pixels,mapping},defaults]=await Promise.all([view(id),defaultTrace]);
+    const [native,plate,defaults]=await Promise.all([view(id),view(mounted||id),defaultTrace]);
+    const {pixels,mapping}=plate;
     if(revision!==ticket)return;
     const w=pixels.width,h=pixels.height;
     canvas.width=w;canvas.height=h;
     if(showSource){draw.putImageData(pixels,0,0);$('loading').hidden=true;return;}
-    const corrected=applyTrace(id,defaults,mapping?.data,w,h);
+    const corrected=applyTrace(id,defaults,native.mapping.data,w,h);
+    const webEdits=mounted?applyTrace(mounted,defaults,mapping.data,w,h):null;
     const output=draw.createImageData(w,h);
     const targets=Object.fromEntries(roles.map((role,i)=>[materialIds[role],[1,3,5].map(k=>parseInt(chosen[i].slice(k,k+2),16))]));
     const mids=exposures[id];
@@ -177,10 +194,22 @@ async function render(){
         return base.map(channel=>light<1?channel*(.08+.92*light):channel+(255-channel)*highlight);
       })
     ]));
+    const seamLayer=webEdits?.stitchChanged&&webEdits.stitches.length?document.createElement('canvas'):null;
+    let seamContext,seamMask;
+    if(seamLayer){
+      seamLayer.width=w;seamLayer.height=h;
+      seamContext=seamLayer.getContext('2d');seamMask=seamContext.createImageData(w,h);
+    }
     for(let i=0, j=0;i<output.data.length;i+=4,j++){
-      const label=corrected?.owner[j]??mapping?.data[i]??7;
-      if(!label||corrected?.cut?.[j])continue;
-      const r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2],a=pixels.data[i+3];
+      const surface=mapping.data[i+2];
+      const insert=mounted && surface>=128;
+      const edits=insert?webEdits:corrected;
+      let label=edits?.owner[j]??mapping?.data[i]??7;
+      const shared=corrected?.owner[j];
+      if(insert && shared && shared!==native.mapping.data[i] && shared!==materialIds.web)label=shared;
+      if(insert && label===materialIds.stitching && webEdits?.stitchChanged && surface<255)label=surface-128;
+      if(!label||corrected?.cut?.[j]||edits?.cut?.[j])continue;
+      const r=pixels.data[i],g=pixels.data[i+1],b=pixels.data[i+2],a=edits?.revealed?.[j]?255:pixels.data[i+3];
       if(!a)continue;
       if(!mapping||label===7){
         output.data[i]=r;output.data[i+1]=g;output.data[i+2]=b;output.data[i+3]=a;
@@ -188,13 +217,25 @@ async function render(){
       }
       const l=.27*r+.55*g+.18*b;
       const sourceRole=mapping.data[i];
-      const tone=mids?Math.max(10,Math.min(255,Math.round(128*l/(mids[sourceRole]||75)))):mapping.data[i+1];
+      let tone=mapping.data[i+1];
+      if(mids&&!insert)tone=Math.max(10,Math.min(255,Math.round(128*l/(mids[sourceRole]||75))));
+      if(edits?.revealed?.[j])tone=113;
       const rgb=tones[label][tone];
       output.data[i]=rgb[0];output.data[i+1]=rgb[1];output.data[i+2]=rgb[2];
       output.data[i+3]=a;
+      if(seamMask&&insert&&[materialIds.body,materialIds.web,materialIds.web2].includes(label))seamMask.data[i+3]=a;
     }
     draw.putImageData(output,0,0);
-    if(mapping&&corrected?.stitches.length)drawStitches(corrected.stitches,colours[project.colours.stitching][1]);
+    if(corrected?.stitches.length)drawStitches(corrected.stitches,colours[project.colours.stitching][1]);
+    if(seamLayer){
+      seamContext.putImageData(seamMask,0,0);
+      // Source-in clips the replacement thread to exposed leather.
+      const lineLayer=document.createElement('canvas');lineLayer.width=w;lineLayer.height=h;
+      const lines=lineLayer.getContext('2d');
+      drawStitches(webEdits.stitches,colours[project.colours.stitching][1],lines);
+      seamContext.globalCompositeOperation='source-in';seamContext.drawImage(lineLayer,0,0);
+      draw.drawImage(seamLayer,0,0);
+    }
     $('loading').hidden=true;
   }catch{
     if(revision===ticket){$('loading').textContent='Voorbeeld kon niet laden. Herlaad om opnieuw te proberen.';$('loading').hidden=false;}
@@ -208,7 +249,9 @@ function controls(){
   $('sourcePhoto').textContent=showSource?'Terug naar ontwerp':'Productfoto';
   $('web').replaceChildren(...models[model].map(([key,label])=>new Option(label,key)));
   $('web').value=projects[model].web;
+  const splitWeb=model==='first-base'&&projects[model].web==='standard'&&side!=='pinky';
   const visibleRoles=roles.filter(key=>{
+    if(key==='web2')return splitWeb;
     if(key==='side_panel')return sidePhoto(side);
     if(key==='binding'&&model==='catcher'&&side==='thumb')return false;
     if(key==='web')return side!=='pinky';
@@ -216,7 +259,7 @@ function controls(){
     return true;
   });
   if(!visibleRoles.includes(part))part=visibleRoles[0];
-  $('part').replaceChildren(...visibleRoles.map(key=>new Option(zoneNames[key],key)));
+  $('part').replaceChildren(...visibleRoles.map(key=>new Option(splitWeb&&key==='web'?'Web 1 · bovenstrook':zoneNames[key],key)));
   $('part').value=part;
   $('modelSource').href=model==='catcher'?'https://item.rakuten.co.jp/bbtown/pnsm04426f-4812s-l/':
     'https://sskbaseballshop.com/gloves/ssk-limited-edition-andrew-vaughn-zpro-13-baseball-first-base-mitt-zpvaughn-1300cmlblk/';
@@ -231,7 +274,7 @@ function controls(){
 function swatches(){
   const current=projects[model].colours[part];
   for(const button of $('palette').children)button.setAttribute('aria-pressed',String(button.dataset.colour===current));
-  $('selection').textContent=zoneNames[part]+' · '+colours[current][0];
+  $('selection').textContent=$('part').selectedOptions[0].textContent+' · '+colours[current][0];
 }
 function update(){showSource=false;if(!available(model,side))side='palm';persist();controls();render();}
 for(const [key,[name,hex]] of Object.entries(colours)){
@@ -242,11 +285,12 @@ for(const [key,[name,hex]] of Object.entries(colours)){
 }
 $('sourcePhoto').onclick=()=>{showSource=!showSource;controls();render();};
 $('model').onchange=()=>{model=$('model').value;update();};
-$('web').onchange=()=>{projects[model].web=$('web').value;persist();previews();};
+$('web').onchange=()=>{projects[model].web=$('web').value;update();};
 $('part').onchange=()=>{part=$('part').value;swatches();};
 for(const button of document.querySelectorAll('[data-side]'))button.onclick=()=>{side=button.dataset.side;update();};
 window.addEventListener('storage',e=>{if(e.key===TRACE)render();});
 const query=new URLSearchParams(location.search);
 if(Object.hasOwn(models,query.get('model')))model=query.get('model');
 if(available(model,query.get('view')))side=query.get('view');
+if(models[model].some(([key])=>key===query.get('web')))projects[model].web=query.get('web');
 update();
