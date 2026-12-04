@@ -9,11 +9,12 @@ const nativeViews = {back:'Back',palm:'Palm',thumb:'Thumb',pinky:'Pinky'};
 const angles = {...nativeViews,inside:'Inner three-quarter',heel:'Heel'};
 const palette = {'20':['Cardinal','#a31e31'],'10':['White','#f2f0ea'],'70':['Navy','#2a304a'],'90':['Black','#303132']};
 const official = {'h-web':'H_Web.jpg','spiral-i':'Spiral_I_Web.png','standard-i':'Standard_I_Web.jpg',smk:'SMK_Web.jpg',smlee:'SMLEE_Web.jpg','modified-trapeze':'Modified_Trapeze_Web.jpg','em-rocket':'Em_Rocket_Web.jpg','closed-diamond-net':'Closed_Diamond_Net_Web.jpg',trapeze:'Trapeze_Web.jpg'};
-const asset = name => 'web-studies/'+name+'?r=builder-03';
+const asset = name => 'web-studies/'+name+'?r=builder-04';
 const start = new URLSearchParams(location.search);
 let web = Object.hasOwn(webs,start.get('web'))?start.get('web'):'basket';
 let angle = start.get('view')==='oblique'?'inside':Object.hasOwn(angles,start.get('view'))?start.get('view'):'thumb';
 const imageCache = new Map();
+const renderedWebColours = new Map();
 let model, bounds, tones, fullSizeURL, revision = 0;
 for(const [group,entries] of [['Generated studies',concepts],['In the live customiser',offered]]){
   const element=document.createElement('optgroup');element.label=group;
@@ -106,11 +107,27 @@ async function renderColours(ticket,slug,view,body,colour){
     state[z.id]=f==='web'?colour:['laces','welting','stitching','thumb_loops','pinky_loops','embroidery','ring_emb'].includes(f)?'10':f==='binding'&&body==='20'?'32':body;
   }
   state.palm=body;
-  if(exactBody)ctx.drawImage(exactBody,0,0);
-  else renderer.draw(ctx,state,15,null,false,false);
+  const sampleKey=view+'-'+colour;
+  const needsTint=layers&&colour!=='20';
+  if(!exactBody||(needsTint&&!renderedWebColours.has(sampleKey))) {
+    renderer.draw(ctx,state,15,null,false,false);
+  }
+  if(needsTint&&!renderedWebColours.has(sampleKey)){
+    const pixels=ctx.getImageData(0,0,cv.width,cv.height).data;
+    const offsets=paletteByView[view].samples;
+    const median=[0,1,2].map(channel=>{
+      const values=offsets.map(offset=>pixels[offset*4+channel]).sort((a,b)=>a-b);
+      return values[Math.floor(values.length/2)];
+    });
+    renderedWebColours.set(sampleKey,median);
+  }
+  if(exactBody){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.drawImage(exactBody,0,0);
+  }
   if(layers){
     const [mask,insert]=layers;const [x,y]=boxes[view];ctx.globalCompositeOperation='destination-out';ctx.drawImage(mask,x,y);ctx.globalCompositeOperation='source-over';
-    ctx.drawImage(colour==='20'?insert:tintLeather(insert,palette[colour][1],paletteByView[view][0]),x,y);
+    ctx.drawImage(needsTint?tintLeather(insert,renderedWebColours.get(sampleKey),paletteByView[view].red,colour==='10'):insert,x,y);
   }
   const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));
   if(ticket!==revision)return;
@@ -118,11 +135,9 @@ async function renderColours(ticket,slug,view,body,colour){
   fullSizeURL=URL.createObjectURL(blob);
   $('full').href=fullSizeURL;$('photo').hidden=true;cv.hidden=false;$('status').textContent=caption();
 }
-function tintLeather(im,hex,nativeRed){
+function tintLeather(im,target,nativeRed,white){
   const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
   const g=c.getContext('2d');g.drawImage(im,0,0);const data=g.getImageData(0,0,c.width,c.height),p=data.data;
-  const target=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
-  const white=Math.max(0,Math.min(1,(Math.min(...target)-160)/68));
   for(let i=0;i<p.length;i+=4){
     if(!p[i+3])continue;
     const chroma=(p[i]-Math.max(p[i+1],p[i+2]))/Math.max(1,p[i]);
