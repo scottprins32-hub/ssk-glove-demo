@@ -1,9 +1,28 @@
 // The first release shipped these two photographs with silhouette and openings only.
 // Preserve hand-drawn work when adding the first material contours to older saves.
+const originalWebIISeams = {"catcher-ii-back":[["Webnaad 1",[[468.0,132.8],[476.8,136.6],[520.7,146.2],[562.2,160.0],[596.0,174.2],[656.5,204.5],[684.8,220.9]]],["Webnaad 2",[[470.2,140.5],[478.9,144.7],[535.7,158.0],[566.0,168.7],[605.9,185.7],[675.1,222.8],[721.3,249.4],[742.0,263.5]]],["Webnaad 2",[[795.4,309.2],[817.1,329.5]]],["Webnaad 3",[[466.6,202.6],[502.4,226.6],[512.1,231.6],[529.0,238.3],[660.4,319.6],[689.0,339.4],[697.0,341.7],[731.5,346.6],[727.8,318.2],[755.9,301.8],[761.4,303.1],[792.9,316.3]]],["Webnaad 4",[[406.5,340.6],[439.5,356.1],[456.5,371.9],[498.5,399.8],[529.3,422.9],[559.0,442.3],[580.4,454.5],[603.5,469.7],[626.3,474.7]]]],"catcher-ii-palm":[["Webnaad 1",[[62.6,362.0],[75.6,344.8],[110.8,289.9],[134.9,262.7],[162.4,242.0],[201.5,209.7],[210.4,203.5],[245.5,184.0],[293.8,163.1],[320.9,156.8],[387.6,135.8]]],["Webnaad 2",[[71.7,358.1],[84.3,341.8],[109.4,301.8],[138.2,268.0],[209.0,213.1],[218.0,207.1],[250.7,189.8],[298.3,167.1],[333.4,160.0],[391.1,143.3]]],["Webnaad 3",[[115.8,366.1],[166.3,312.0],[183.7,301.0],[242.7,257.0],[279.5,235.6],[312.2,218.5],[370.5,201.7]]],["Webnaad 4",[[160.7,399.9],[194.5,362.5],[221.7,344.1],[262.2,318.4],[321.2,283.7],[378.8,262.7]]]],"catcher-ii-thumb":[["Webnaad 1",[[831.8,495.0],[809.1,517.5],[785.7,531.2],[769.4,547.7],[731.1,575.8],[720.9,585.7]]],["Webnaad 2",[[821.7,490.4],[792.1,517.6],[780.4,524.4],[775.2,528.8],[756.4,548.5],[727.0,568.4],[695.7,599.5],[683.6,608.3]]],["Webnaad 2",[[649.0,627.8],[634.2,635.0]]],["Webnaad 3",[[737.2,434.0],[693.6,457.2],[653.4,491.2],[640.9,498.3],[611.2,526.9],[593.7,539.8],[593.5,543.8],[599.9,561.7],[624.9,574.1],[649.0,599.2],[648.9,602.7],[642.2,621.9]]],["Webnaad 4",[[652.5,323.2],[629.2,354.5],[613.9,359.9],[584.1,385.5],[572.2,394.2],[559.4,402.1],[533.3,414.9],[515.7,424.7],[501.1,436.7],[488.6,459.8]]]]};
+
+// Replace untouched machine-provided seams only. A rename, a hidden line, an
+// added point or a deliberate deletion keeps the saved group exactly as drawn.
+function refitUntouchedSeams(shapes, defaults) {
+  let result=shapes;
+  for (const [view,original] of Object.entries(originalWebIISeams)) {
+    const isSeam=shape=>shape.view===view&&shape.cat==='stitch_path';
+    const current=result.filter(isSeam);
+    if (current.length!==original.length || current.some(shape=>shape.hidden)) continue;
+    if (JSON.stringify(current.map(shape=>[shape.name,shape.pts]))!==JSON.stringify(original)) continue;
+    const updated=defaults.filter(isSeam);
+    result=result.filter(shape=>!isSeam(shape)).concat(updated);
+  }
+  return result;
+}
+
 function mittShapesFromSave(snapshot,defaults) {
   if (!Array.isArray(snapshot?.shapes)) return null;
-  if (snapshot.mittVersion >= 7) return snapshot.shapes;
-  const edited = new Set(snapshot.shapes.map(s=>s.view+'|'+s.cat));
+  if (snapshot.mittVersion >= 8) return snapshot.shapes;
+  const shapes=refitUntouchedSeams(snapshot.shapes,defaults);
+  if (snapshot.mittVersion >= 7) return shapes;
+  const edited = new Set(shapes.map(s=>s.view+'|'+s.cat));
   const introduced = defaults.filter(shape=>{
     if (edited.has(shape.view+'|'+shape.cat)) return false;
     if (/^peof535-(cross|standard)-(thumb|pinky)$/.test(shape.view)) return true;
@@ -19,5 +38,5 @@ function mittShapesFromSave(snapshot,defaults) {
     return !(snapshot.mittVersion>=2) && firstBaseSide &&
       shape.cat!=='outline' && shape.cat!=='opening';
   });
-  return snapshot.shapes.concat(introduced);
+  return shapes.concat(introduced);
 }

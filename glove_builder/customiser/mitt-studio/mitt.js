@@ -40,7 +40,9 @@ const photoInitial={body:'90',web:'90',web2:'20',laces:'12',binding:'12',lining:
 const photoURLs={cross:'https://www.fujispo.com/view/item/000000033574',standard:'https://www.fujispo.com/view/item/000000026125'};
 const canvas = $('mitt'), draw = canvas.getContext('2d');
 const viewCache = new Map();
-let showSource=false;
+let sourceMode=null;
+const webSourcePhoto=()=>model==='catcher'&&projects.catcher.web==='ii'&&side!=='pinky'
+  ? 'catcher-ii-reference-'+(side==='palm'?'palm':'oblique') : null;
 let model='catcher', side='palm', part='web', projects={}, ticket=0;
 try {
   const saved=JSON.parse(localStorage.getItem(ACCESS));
@@ -64,7 +66,7 @@ function persist(){
 
 function mountedWeb(){
   const web=projects[model].web;
-  return model!=='peof535' && !showSource && side!=='pinky' && web!==models[model][0][0] ? model+'-'+web+'-'+side : null;
+  return model!=='peof535' && side!=='pinky' && web!==models[model][0][0] ? model+'-'+web+'-'+side : null;
 }
 
 function nativeView(){
@@ -80,12 +82,15 @@ function previews(){
   reference.src=model==='first-base'&&!isAlternate?'assets/zpro-cross-reference.webp':'assets/'+referenceModel+'-'+projects[model].web+'-reference.webp';
   reference.alt=$('web').selectedOptions[0].textContent;
   const webLabel=$('web').selectedOptions[0].textContent;
-  $('summary').textContent=showSource?viewLabel+(model==='catcher'?' · productfoto met basisweb':' · originele productfoto'):
+  $('summary').textContent=sourceMode==='web'?
+    'Catcher Mitt Web II · PEKMY044 · '+(side==='palm'?'originele palmfoto':'originele schuine productfoto van het web'):
+    sourceMode?viewLabel+(model==='catcher'?' · productfoto met basisweb':' · originele productfoto'):
     model==='peof535'?viewLabel+' · '+webLabel+' · rechtshandige werper':
     isAlternate && side==='pinky'?viewLabel+' · '+webLabel+' ligt achter de handschoen':
     viewLabel+' · '+webLabel+(isAlternate?' · fotomontage':'');
   const sharedPanel=model==='catcher'&&Object.hasOwn(catcherPanels,part);
-  $('trace').href='tracer.html?view='+((sharedPanel?null:mountedWeb())||nativeView());
+  const traceBody=sourceMode==='base'||(!sourceMode&&sharedPanel);
+  $('trace').href='tracer.html?view='+((traceBody?null:mountedWeb())||nativeView());
   $('webSource').hidden=!isAlternate;
   $('webSource').href=model==='catcher'?'https://item.rakuten.co.jp/bbtown/pekmy044-9047-l/':'https://www.fujispo.com/view/item/000000026125';
   snapshot.set('model',model);snapshot.set('view',side);snapshot.set('web',projects[model].web);
@@ -197,7 +202,7 @@ function drawStitches(stitches,colour,layer=draw){
 
 const productPhotos=new Map();
 async function render(){
-  const id=nativeView(), mounted=mountedWeb(), revision=++ticket;
+  const id=nativeView(), mounted=sourceMode?null:mountedWeb(), revision=++ticket;
   const project=projects[model];
   const fields=modelRoles(model);
   const chosen=fields.map(key=>colours[project.colours[key]??project.colours.body][1]);
@@ -208,10 +213,11 @@ async function render(){
     if(revision!==ticket)return;
     const w=pixels.width,h=pixels.height;
     canvas.width=w;canvas.height=h;
-    if(showSource){
-      if(model==='catcher'&&!sidePhoto(side)){
-        let photo=productPhotos.get(id);
-        if(!photo){photo=await decode('assets/'+id+'-product.jpg');productPhotos.set(id,photo);}
+    if(sourceMode){
+      const photoKey=sourceMode==='web'?webSourcePhoto():model==='catcher'&&!sidePhoto(side)?id+'-product':null;
+      if(photoKey){
+        let photo=productPhotos.get(photoKey);
+        if(!photo){photo=await decode('assets/'+photoKey+'.jpg');productPhotos.set(photoKey,photo);}
         if(revision!==ticket)return;
         canvas.width=photo.naturalWidth;canvas.height=photo.naturalHeight;draw.drawImage(photo,0,0);
       }else draw.putImageData(pixels,0,0);
@@ -231,7 +237,11 @@ async function render(){
         return base.map(channel=>light<1?channel*(.08+.92*light):channel+(255-channel)*highlight);
       })
     ]));
-    const seamLayer=webEdits?.stitchChanged&&webEdits.stitches.length?document.createElement('canvas'):null;
+    const photographedWebII=model==='catcher'&&Boolean(mounted);
+    const seamPaths=photographedWebII
+      ? webEdits?.stitches??defaults.shapes.filter(shape=>shape.view===mounted&&shape.cat==='stitch_path')
+      : webEdits?.stitchChanged?webEdits.stitches:[];
+    const seamLayer=seamPaths.length?document.createElement('canvas'):null;
     let seamContext,seamMask;
     if(seamLayer){
       seamLayer.width=w;seamLayer.height=h;
@@ -280,7 +290,7 @@ async function render(){
       // Source-in clips the replacement thread to exposed leather.
       const lineLayer=document.createElement('canvas');lineLayer.width=w;lineLayer.height=h;
       const lines=lineLayer.getContext('2d');
-      drawStitches(webEdits.stitches,colours[project.colours.stitching][1],lines);
+      drawStitches(seamPaths,colours[project.colours.stitching][1],lines);
       seamContext.globalCompositeOperation='source-in';seamContext.drawImage(lineLayer,0,0);
       draw.drawImage(seamLayer,0,0);
     }
@@ -291,10 +301,13 @@ async function render(){
 }
 function controls(){
   $('model').value=model;
-  document.querySelector('.picker').hidden=showSource;
+  document.querySelector('.picker').hidden=Boolean(sourceMode);
   $('sourcePhoto').hidden=model==='first-base'&&!sidePhoto(side);
-  $('sourcePhoto').setAttribute('aria-pressed',String(showSource));
-  $('sourcePhoto').textContent=showSource?'Terug naar ontwerp':'Productfoto';
+  $('sourcePhoto').setAttribute('aria-pressed',String(sourceMode==='base'));
+  $('sourcePhoto').textContent=sourceMode==='base'?'Terug naar ontwerp':webSourcePhoto()?'Foto basismitt':'Productfoto';
+  $('webPhoto').hidden=!webSourcePhoto();
+  $('webPhoto').setAttribute('aria-pressed',String(sourceMode==='web'));
+  $('webPhoto').textContent=sourceMode==='web'?'Terug naar ontwerp':'Foto Web II';
   $('web').replaceChildren(...models[model].map(([key,label])=>new Option(label,key)));
   $('web').value=projects[model].web;
   const photoModel=model==='peof535';
@@ -336,7 +349,7 @@ function swatches(){
   $('inheritColour').hidden=!inheritable||!current;
   $('selection').textContent=$('part').selectedOptions[0].textContent+' · '+(current?colours[current][0]:'volgt de bestaande leerkleur');
 }
-function update(){showSource=false;if(!available(model,side))side='palm';persist();controls();render();}
+function update(){sourceMode=null;if(!available(model,side))side='palm';persist();controls();render();}
 for(const [key,[name,hex]] of Object.entries(colours)){
   const button=document.createElement('button');button.type='button';button.title=name;
   button.dataset.colour=key;button.setAttribute('aria-label',name);button.style.setProperty('--swatch',hex);
@@ -344,7 +357,8 @@ for(const [key,[name,hex]] of Object.entries(colours)){
   $('palette').append(button);
 }
 $('inheritColour').onclick=()=>{projects[model].colours[part]=null;persist();swatches();render();};
-$('sourcePhoto').onclick=()=>{showSource=!showSource;controls();render();};
+$('sourcePhoto').onclick=()=>{sourceMode=sourceMode==='base'?null:'base';controls();render();};
+$('webPhoto').onclick=()=>{sourceMode=sourceMode==='web'?null:'web';controls();render();};
 $('model').onchange=()=>{model=$('model').value;update();};
 $('web').onchange=()=>{projects[model].web=$('web').value;update();};
 $('part').onchange=()=>{part=$('part').value;swatches();previews();};
