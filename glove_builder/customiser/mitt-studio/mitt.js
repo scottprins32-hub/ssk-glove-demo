@@ -30,6 +30,11 @@ const zproRoles=originalRoles.concat('cross_post');
 const modelRoles=id=>id==='peof535'?photoRoles:id==='catcher'?catcherRoles:zproRoles;
 const panelViews={back:['back1','back2','back3','back4','back5','welting','thumb_loop','pinky_loop','adjuster','uloop'],thumb:['back2','thumb_loop'],pinky:['back1','back3','back4','back5','welting','pinky_loop','adjuster','uloop'],palm:[]};
 const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_panel:8,web2:9,back1:10,back2:11,back3:12,back4:13,thumb_loop:14,pinky_loop:15,welting:16,back5:17,adjuster:18,uloop:19,cross_post:20,cut_edge:21};
+const leatherFields={
+  catcher:['body','web','side_panel','back1','back2','back3','back4','back5','thumb_loop','pinky_loop','adjuster','uloop'],
+  peof535:['body','web','web2','back1','back2','back3','back4'],
+  'first-base':['body','side_panel']
+};
 const catcherPanelId=Object.fromEntries(Object.keys(catcherPanels).map(key=>[materialIds[key],key]));
 const sideNames = {back:'achterkant',palm:'palm',thumb:'duimzijde',pinky:'pinkzijde'};
 const sidePhoto = side => side==='thumb'||side==='pinky';
@@ -138,11 +143,14 @@ function view(id,legacyCords=false){
   const stack=backing||(nativeCatcher&&id!=='catcher-palm')?decode('assets/'+id+'-lace-stack'+ribbonFormat):null;
   const seams=id==='catcher-palm'?decode('assets/catcher-palm-seams.png'):null;
   const zpro=/^first-base-(back|palm|thumb)$/.test(id);
-  const leather=/^(first-base|peof535-(standard|cross))-(back|palm|thumb|pinky)$/.test(id)?decode('assets/'+id+'-leather-light.webp'):null;
+  const uncoveredLeather=nativeCatcher?decode('assets/'+id+'-uncovered-light.webp'):null;
+  const hasLeather=nativeCatcher||/^catcher-ii-(back|palm|thumb)$/.test(id)||
+    /^(first-base|peof535-(standard|cross))-(back|palm|thumb|pinky)$/.test(id);
+  const leather=hasLeather?decode('assets/'+id+'-leather-light.webp'):null;
   const cross=zpro?decode('assets/'+id+'-cross-fields.png'):null;
   const crossBacking=zpro?decode('assets/'+id+'-cross-backing.png'):null;
   const railBacking=zpro?decode('assets/'+id+'-rail-backing.png'):null;
-  const pending=Promise.all([decode('assets/'+id+(zproPinky?'-trace-photo.webp':'.webp')),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather,pinkyMaps,pocketSeat]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage,zproMaps,pocketImage])=>{
+  const pending=Promise.all([decode('assets/'+id+(zproPinky?'-trace-photo.webp':'.webp')),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather,pinkyMaps,pocketSeat,uncoveredLeather]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage,zproMaps,pocketImage,uncoveredImage])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -157,7 +165,7 @@ function view(id,legacyCords=false){
       return ctx.getImageData(0,0,temp.width,temp.height).data;
     }
     const zproCords=zproMaps&&{fields:readLayer(zproMaps[0]),seatLight:readLayer(zproMaps[1]),deep:readLayer(zproMaps[2]),shadow:readLayer(zproMaps[3])};
-    return {pixels,mapping,zproCords,pocketSeat:readLayer(pocketImage),leatherLight:readLayer(leatherImage),catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
+    return {pixels,mapping,zproCords,pocketSeat:readLayer(pocketImage),leatherLight:readLayer(leatherImage),uncoveredLeather:readLayer(uncoveredImage),catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
   }).catch(error=>{viewCache.delete(key);throw error});
   viewCache.set(key,pending);
   return pending;
@@ -451,8 +459,7 @@ async function render(){
     const output=draw.createImageData(w,h);
     const targets=Object.fromEntries(fields.map((role,i)=>[materialIds[role],[1,3,5].map(k=>parseInt(chosen[i].slice(k,k+2),16))]));
     const mids=exposures[id];
-    const hideFields=model==='peof535'?['body','web','web2','back1','back2','back3','back4']:['body','side_panel'];
-    const leatherTones=native.leatherLight?Object.fromEntries(hideFields.map(key=>{
+    const leatherTones=native.leatherLight?Object.fromEntries(leatherFields[model].map(key=>{
       const id=materialIds[key];
       const dye=targets[id].join(',');
       if(!leatherPaletteByDye.has(dye))leatherPaletteByDye.set(dye,leatherPalette(targets[id]));
@@ -577,6 +584,8 @@ async function render(){
           if(catcherPanelId[under]&&!project.colours[catcherPanelId[under]])
             under=under===materialIds.welting?materialIds.binding:materialIds.body;
           let base=under===7||under===21?Array(3).fill(seat[i+2]):tones[under]?.[seat[i+2]];
+          const photo=lifted?native.uncoveredLeather:native.leatherLight;
+          if(leatherTones[under]&&photo[i])base=shadeLeather(leatherTones[under],photo,i);
           const restore=lifted===1&&native.stack?.[i+2];
           if(restore&&restore<255&&base){
             let face=native.catalogue[i];
@@ -584,7 +593,7 @@ async function render(){
             const lum=.27*r+.55*g+.18*b;
             const sourceTone=mids?Math.round(128*lum/(mids[native.mapping.data[i]]||75)):native.mapping.data[i+1];
             const tone=Math.max(10,Math.min(255,sourceTone+native.catalogue[i+1]-128));
-            const skin=tones[face]?.[tone];
+            const skin=leatherTones[face]&&native.leatherLight[i]?shadeLeather(leatherTones[face],native.leatherLight,i):tones[face]?.[tone];
             if(skin)base=skin.map((v,k)=>v+(base[k]-v)*restore/255);
           }
           const cord=tones[materialIds.laces][lifted===2?native.stack[i+1]:added||layer[i+1]||128];
@@ -638,7 +647,7 @@ async function render(){
         for(let c=0;c<3;c++)output.data[i+c]=hide[c]+(fibre[c]-hide[c])*coverage/255;
       }else if(row&&palm.present[row]&&!palm.erased?.[j]&&native.palmSeams[i+2]&&
                (label===materialIds.body||label===materialIds.web)){
-        const hide=tones[label][tone];
+        const hide=leatherTones[label]&&native.leatherLight[i]?shadeLeather(leatherTones[label],native.leatherLight,i):tones[label][tone];
         const fibre=tones[materialIds.stitching][Math.round(128+(tone-128)*.42)];
         const opacity=native.palmSeams[i+2]/255;
         for(let c=0;c<3;c++)output.data[i+c]=hide[c]+(fibre[c]-hide[c])*opacity;
@@ -650,10 +659,10 @@ async function render(){
           output.data[i+3]=a;
           continue;
         }
-        const light=native.zproCords&&native.mapping.data[i]===materialIds.laces&&label!==materialIds.laces
-          ?native.zproCords.seatLight:native.leatherLight;
-        const surfaceLight=!insert&&!crossEdit&&!edits?.uncovered?.[j]&&!edits?.revealed?.[j]
-          &&leatherTones?.[label]&&light[i];
+        const liftedZproLace=native.zproCords&&native.mapping.data[i]===materialIds.laces&&label!==materialIds.laces;
+        const light=insert?plate.leatherLight:liftedZproLace?native.zproCords.seatLight:native.leatherLight;
+        const surfaceLight=!crossEdit&&!edits?.uncovered?.[j]&&!edits?.revealed?.[j]
+          &&leatherTones?.[label]&&light?.[i];
         let rgb=surfaceLight?shadeLeather(leatherTones[label],light,i):tones[label][tone];
         const pocketPiece=native.pocketSeat?.[i];
         if(pocketPiece&&label===materialIds.body&&(pocketPiece<128||edits?.removedPieces.has(pocketPiece-128))){
