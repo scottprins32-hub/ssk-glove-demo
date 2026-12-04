@@ -6,6 +6,7 @@ import cv2 as cv
 import numpy as np
 from catcher_ii_seams import FRONT_RUNS, PALM_RUNS
 from catcher_leather_light import ASSETS
+import catcher_ii_lace_joins
 from finish_catcher_ii import FRONT, MOUNTS, PALM, registration
 from PIL import Image
 from scipy import ndimage as ndi
@@ -248,3 +249,5 @@ if __name__ == "__main__":
         Image.fromarray(build(side)).save(
             ASSETS / f"catcher-ii-{side}-leather-light.webp", lossless=True, method=6
         )
+        if side in catcher_ii_lace_joins.VIEWS:
+            catcher_ii_lace_joins.write(side, ASSETS)
