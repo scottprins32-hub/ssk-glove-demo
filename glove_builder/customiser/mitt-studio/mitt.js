@@ -136,7 +136,8 @@ function previews(){
   reference.alt=$('web').selectedOptions[0].textContent;
   const webLabel=$('web').selectedOptions[0].textContent;
   $('summary').textContent=isThumbPhoto()?'PEKMY044 · '+webLabel+
-    localText(' · lage duimzijde (productfoto)',' · lower thumb angle (product photo)'):
+    (sourceMode==='base'?localText(' · originele productfoto',' · original product photo'):
+      localText(' · inkleurbare duimzijde',' · recolourable thumb angle')):
     previewMode?viewLabel+' · '+webLabel+
     (model==='catcher'&&isAlternate&&side!=='pinky'?localText(' · fotomontage',' · photo composite'):''):
     sourceMode==='web'?
