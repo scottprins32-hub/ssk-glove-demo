@@ -137,7 +137,7 @@ function nativeView(){
 }
 function previews(){
   const snapshot=new URLSearchParams(location.search);
-  const title=$('model').selectedOptions[0].textContent;
+  const title=model==='catcher'&&!isCatcherBack()?'Catcher 044 SBN':$('model').selectedOptions[0].textContent;
   const isAlternate=model!=='peof535'&&!isCatcherBack()&&models[model][0][0]!==projects[model].web;
   const viewLabel=title+' · '+sideNames[side];
   const reference=$('webReference');
