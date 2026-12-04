@@ -52,6 +52,14 @@ def build(side,assets=ASSETS):
         delta=diffuse-anchor
         observed=WHITE_ANCHOR+np.minimum(delta,0)*.64+np.maximum(delta,0)*.22
         broad=.62*normalized+.38*observed
+        if side=='palm' and role==2:
+            # The openings between closely packed wraps are in real shadow.
+            # Use the measured loss of light there instead of the diffuse
+            # white exposure inferred from the open face of the roll.
+            distance=ndi.distance_transform_edt(raw!=3)
+            shaded=np.clip((20-restored)/17,0,1)
+            occlusion=ndi.gaussian_filter(shaded*np.clip((4-distance)/3,0,1),.7)
+            broad-=23*occlusion
         grain=restored-diffuse
         grain=np.clip(grain*np.where(grain>0,.39,.60),-10,7)
         layer[area,0]=np.rint(160+2*(broad[area]-WHITE_ANCHOR)).clip(1,255)

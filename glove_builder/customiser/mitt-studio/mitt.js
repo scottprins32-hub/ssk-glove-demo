@@ -146,7 +146,7 @@ function view(id,legacyCords=false){
   const webJoins=fCrossWeb?decode('assets/'+id+'-web-joins.webp'):null;
   const fCrossPalm=id==='peof535-cross-palm';
   const pocketSeat=fCrossPalm?decode('assets/'+id+'-pocket-seat.webp'):null;
-  const pocketRim=fCrossPalm?Promise.all(['pocket-rim','pocket-rim-light','pale-light'].map(part=>
+  const pocketRim=fCrossPalm?Promise.all(['pocket-rim','pocket-rim-light','pale-light','crown-laces'].map(part=>
     decode('assets/'+id+'-'+part+'.webp'))):null;
   const pinkyMaps=zproPinky?Promise.all(['cord-fields','cord-seat-light','cord-deep','cord-shadow'].map(name=>
     decode('assets/'+id+'-'+name+'.webp'))):null;
@@ -631,7 +631,7 @@ async function render(){
     const seamPaths=photographedWebII
       ? webEdits?.stitches??defaults.shapes.filter(shape=>shape.view===mounted&&shape.cat==='stitch_path')
       : webEdits?.stitchChanged?webEdits.stitches:[];
-    const [rim,rimLight,paleField]=native.pocketRim??[];
+    const [rim,rimLight,paleField,crownLaces]=native.pocketRim??[];
     const pocketDye=leatherTones?.[materialIds.body];
     const paleMix=paleField?paleDyeWeight(targets[materialIds.body]):0;
     const {paleWeb,webJoins}=native;
@@ -643,6 +643,21 @@ async function render(){
       const offset=4*sample,role=nativeMaterials[offset];
       const light=shadeConfiguredLeather(role,native.leatherLight,offset);
       return shadePaleWeb(light,role,offset,paleWeb,webMix,leatherTones);
+    }
+    function paintPhotoJoin(join,edit,pixel,label,alpha,wrap=false){
+      const offset=4*pixel;
+      if(!join?.[offset+1]||label!==nativeMaterials[offset])return false;
+      const exposedCap=wrap&&join[offset+1]===255;
+      const face=exposedCap?pixel:joinSample(pixel,join[offset+1],w);
+      const ground=joinSample(pixel,join[offset+2],w);
+      if(edit&&[face,ground].some(sample=>
+        edit.owner[sample]!==nativeMaterials[4*sample]||edit.cut?.[sample]))return false;
+      const opacity=join[offset]/255;
+      const lower=exposedCap?shadeLeatherLevels(leatherTones[materialIds.web],join[offset],128,42):shadeWebJoin(ground);
+      const upper=exposedCap?lower:wrap?tones[materialIds.laces][nativeMaterials[4*face+1]]:shadeWebJoin(face);
+      for(let c=0;c<3;c++)output.data[offset+c]=lower[c]+(upper[c]-lower[c])*opacity;
+      output.data[offset+3]=alpha;
+      return true;
     }
     const seamMask=seamPaths.length?draw.createImageData(w,h):null;
     const palm=native.palmSeams?palmPaths(defaults.shapes,corrected?.stitches,native.palmSeams,w,h):null;
@@ -677,6 +692,7 @@ async function render(){
       const a=edits?.revealed?.[j]||((crossEdit||!insert&&edits?.addedLace?.[j])&&!platePixels[i+3])?255:platePixels[i+3];
       if(!a)continue;
       if(insert&&cordFootprint)cordFootprint[j]=1;
+      if(crownLaces?.[i+1]&&paintPhotoJoin(crownLaces,edits,j,label,a,true))continue;
       if(rim?.[i]&&(label===materialIds.body||label===materialIds.laces||label===materialIds.binding)&&
          label===nativeMaterials[i]&&!edits?.addedLace?.[j]){
         const piece=rim[i]>16?rim[i]-16:0;
@@ -819,18 +835,7 @@ async function render(){
       if(edits?.revealed?.[j])tone=113;
       const threads=insert?plate.threads:native.threads;
       const coverage=threads?.[i+2];
-      if(webJoins?.[i+1]&&label===nativeMaterials[i]){
-        const face=joinSample(j,webJoins[i+1],w),ground=joinSample(j,webJoins[i+2],w);
-        const stationary=sample=>!edits||
-          (edits.owner[sample]===nativeMaterials[4*sample]&&!edits.cut?.[sample]);
-        if(stationary(face)&&stationary(ground)){
-          const upper=shadeWebJoin(face),lower=shadeWebJoin(ground);
-          const opacity=webJoins[i]/255;
-          for(let c=0;c<3;c++)output.data[i+c]=lower[c]+(upper[c]-lower[c])*opacity;
-          output.data[i+3]=a;
-          continue;
-        }
-      }
+      if(webJoins?.[i+1]&&paintPhotoJoin(webJoins,edits,j,label,a))continue;
       if(coverage&&edits?.erasedThread?.[j]&&label===threads[i])tone=threads[i+1];
       if(coverage&&label===sourceRole&&!edits?.erasedThread?.[j]){
         const skin=leatherTones?.[threads[i]];

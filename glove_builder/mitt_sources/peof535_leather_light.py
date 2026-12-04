@@ -7,6 +7,7 @@ import peof535_pocket_rim
 import peof535_pale_pocket
 import peof535_pale_web
 import peof535_web_joins
+import peof535_crown_laces
 from peof535_cross_palm_back import pocket_components
 from peof535_guides import recover_pocket_light
 from PIL import Image
@@ -111,6 +112,8 @@ def build(kind, side, assets=ASSETS):
         Image.fromarray(seat).save(
             assets / (stem + "-pocket-seat.webp"), lossless=True, method=6
         )
+    if (kind, side) == ("cross", "palm"):
+        peof535_crown_laces.soften_roll_light(substrate, packed)
     Image.fromarray(packed).save(
         assets / (stem + "-leather-light.webp"), lossless=True, method=6
     )
@@ -120,6 +123,7 @@ def build(kind, side, assets=ASSETS):
     if (kind, side) == ("cross", "palm"):
         peof535_pocket_rim.build(assets)
         peof535_pale_pocket.build(assets)
+        peof535_crown_laces.write(assets)
 
 
 if __name__ == "__main__":
