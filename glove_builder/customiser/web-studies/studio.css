@@ -2,5 +2,8 @@
 
 #part { padding:.45rem .75rem; background:transparent; border:1px solid #aca99f; border-radius:3px; }
 
-#stage.studio-light {background:radial-gradient(ellipse at 42% 34%,#dad7d1,#c8c3bc 62%,#b4aea7);}
-#stage.studio-light > * {filter:drop-shadow(3px 9px 7px rgba(44,34,27,.16));}
+#stage.configurator-stage { position:relative; background:var(--review-bg,#a0a0a0); }
+#stage.configurator-stage::before, #stage.configurator-stage::after { content:""; position:absolute; inset:0; pointer-events:none; }
+#stage.configurator-stage::before { background:radial-gradient(ellipse 70% 60% at 50% 48%,var(--review-glow,transparent) 0%,transparent 70%); opacity:.22; }
+#stage.configurator-stage::after { background:radial-gradient(ellipse 85% 80% at 50% 50%,transparent 55%,rgba(0,0,0,.16) 100%); }
+#stage.configurator-stage > * { position:relative; z-index:1; filter:drop-shadow(0 28px 26px rgba(0,0,0,.30)); }
