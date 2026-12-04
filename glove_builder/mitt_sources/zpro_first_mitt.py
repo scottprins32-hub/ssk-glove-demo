@@ -117,6 +117,52 @@ def cords(side, ids, photo):
     return mask
 
 
+def cord_light(side, photo, donor, ids, valid, opacity):
+    """Keep the photographed differences between the broad face and folded ends."""
+    lum=photo[:,:,:3]@np.float32([.27,.55,.18])
+    silver=valid & (ids==3)
+    photograph=lum[nearest(silver)]
+    if side=='thumb':
+        # The source tracer separates each visible return at its crossing.
+        # Read within that same face so a nearby highlight cannot brighten
+        # the shadow along the cut end of a different piece.
+        pieces=read(donor,'-lace-base.png')[:,:,0]
+        for piece,(name,_) in enumerate(THUMB_LACES,1):
+            if not name.startswith(('Web ·','Palm ·')):continue
+            zone=(pieces==piece)&(opacity>0)
+            if not zone.any():continue
+            fitted=zone & silver
+            if not fitted.any():continue
+            photograph[zone]=lum[nearest(fitted)][zone]
+    soft=cv.bilateralFilter(photograph,5,21,2.1)
+    tone=128*((soft+15)/171)**(.93 if side=='thumb' else .68)
+    height=cv.GaussianBlur(np.minimum(cv.distanceTransform(
+        np.uint8(opacity>=128),cv.DIST_L2,5),3),(0,0),.9)
+    dy,dx=np.gradient(height)
+    tone+=12*np.clip(.7*dx+.7*dy,-1,1)
+    return np.uint8(tone.clip(46,189))
+
+
+def cord_shadow(opacity, active):
+    """Contact shade outside a cord. Record the caster for trace deletions."""
+    packed=np.zeros((*opacity.shape,3),np.uint8)
+    core=active & (opacity>=.5)
+    if not core.any():return packed
+    # Existing top-left key light: the photographed ties shade down and right.
+    shift=np.float32([[1,0,1.8],[0,1,2.8]])
+    raised=cv.warpAffine(opacity*active,shift,opacity.shape[::-1])
+    contact=cv.GaussianBlur(raised,(0,0),1.2)
+    soft=cv.GaussianBlur(raised,(0,0),2.6)
+    weight=(.35*contact+.14*soft)*(1-opacity)
+    select=active & (weight>=1/255)
+    y,x=np.where(select)
+    near=nearest(core)
+    packed[y,x,0]=(128+near[1][y,x]-x).clip(0,255)
+    packed[y,x,1]=(128+near[0][y,x]-y).clip(0,255)
+    packed[y,x,2]=np.rint(255*weight[y,x])
+    return packed
+
+
 def nearest(valid):
     return tuple(ndi.distance_transform_edt(~valid,return_distances=False,return_indices=True))
 
@@ -194,20 +240,7 @@ def build(side):
         # to the glove already in the foreground on the left and right.
         cord_alpha.fill(0)
     visible_cord=cord_alpha>=.5
-    cord=valid & (ids==3)
-    lum=photo[:,:,:3]@np.float32([.27,.55,.18])
-    local_cord=lum[nearest(cord)]
-    soft=cv.bilateralFilter(local_cord,5,21,2.1)
-    cord_tone=sample(np.uint8(np.clip(128*((soft+15)/171)**.68,65,182)))
-    if side in ('thumb','back'):
-        # The camera resolves the contact side better than the free cut
-        # edge. Retain its measured tone, with a soft edge falloff derived
-        # from the traced ribbon's own thickness in the source photograph.
-        edge_distance=cv.distanceTransform(np.uint8(source_cord>=128),cv.DIST_L2,5)
-        height=cv.GaussianBlur(np.minimum(edge_distance,3),(0,0),.9)
-        dy,dx=np.gradient(height)
-        slope=sample(np.clip(.7*dx+.7*dy,-1,1))
-        cord_tone=np.uint8(np.clip(cord_tone.astype(float)+12*slope,60,184))
+    cord_tone=sample(cord_light(side,photo,donor,ids,valid,source_cord)) if visible_cord.any() else np.zeros_like(old)
     target[active,0]=under[active]
     target[active,2]=255
     target[:,:,0][active&visible_cord]=3
@@ -316,6 +349,8 @@ def build(side):
         trace_rgb[area]=np.asarray(colour)*shading[area,None]
     cord_opacity=np.where(active,cord_alpha,0)[:,:,None]
     cord_rgb=np.float32([238,232,216])*cord_tone[:,:,None]/128
+    shadow=cord_shadow(cord_alpha,active)
+    trace_rgb*=1-shadow[:,:,2:3]/255
     trace_rgb+=cord_opacity*(cord_rgb-trace_rgb)
     stitch_opacity=fitted_thread[:,:,2:3]/255
     trace_rgb+=stitch_opacity*(np.float32([180,154,126])-trace_rgb)
@@ -330,6 +365,8 @@ def build(side):
     cord_face[edge,1]=np.rint(cord_alpha[edge]*255)
     cord_face[edge,2]=cord_tone[edge]
     store(fitted,'-cord.webp',cord_face)
+    if side!='palm':
+        store(fitted,'-cord-shadow.webp',shadow)
     return contours(fitted,target[:,:,0],footprint & (plate[:,:,3]>0))
 
 

@@ -28,3 +28,18 @@ class FirstMittStudy(unittest.TestCase):
                 self.assertTrue(np.all(np.isin(cord[:,:,0][visible],[1,2,9])))
                 self.assertTrue(np.all(read(fitted,'-leather-light.webp')[:,:,0][visible]>0))
                 self.assertTrue(np.all(read(fitted,'-thread.png')[:,:,2][cord[:,:,1]>=128]==0))
+
+    def test_contact_shadow_follows_the_cord_and_stays_inside_the_mount(self):
+        for side in ('back','thumb'):
+            with self.subTest(side=side):
+                fitted='first-base-fit-'+side
+                cord=read(fitted,'-cord.webp')[:,:,1]
+                shade=read(fitted,'-cord-shadow.webp').astype(np.int32)
+                target=read(fitted,'-id.png')
+                visible=shade[:,:,2]>0
+                y,x=np.where(visible)
+                self.assertGreater(len(y),1500)
+                caster=shade[y,x,:2]-128
+                self.assertTrue(np.all(cord[y+caster[:,1],x+caster[:,0]]>=128))
+                self.assertTrue(np.all(target[:,:,2][visible]>=128))
+                self.assertTrue(np.all(shade[:,:,2][cord==255]==0))
