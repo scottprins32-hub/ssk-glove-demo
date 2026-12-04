@@ -1,4 +1,4 @@
-"""Trace the supplied SE-CM-3300 and SE-CM-3350 catcher backs."""
+"""Trace the supplied SE-CM catcher photographs and the ZPro back panels."""
 
 import argparse
 import json
@@ -26,6 +26,12 @@ PARTS = {
 }
 LEATHER = (2, 10, 11, 22)
 PHOTOS = {"3300": "SE-CM-3300-PIN-COL.jpg", "3350": "SE-CM-3350-CHO-COL.jpg"}
+PALM_PHOTO = "SE-CM-3300-PIN-COL Inside.jpg"
+PALM_PARTS = {role:PARTS[role] for role in (2,3,4,6,7)}
+PALM_PARTS.update({
+    23: ("toe", "Toe", "#5394a3"),
+    24: ("palm", "Palm", "#bd6682"),
+})
 CURVES = {
     "3300": {
         "web": "686,38 727,35 778,54 820,80 864,121 907,173 946,232 976,306 986,374 977,422 955,444 930,455 897,473 868,478 849,467 822,488 793,480 761,472 739,463 704,448 671,425 643,400 616,366 590,330 575,295 565,265 570,236 583,206 604,176 631,153 648,139 668,123 683,108 678,84",
@@ -166,6 +172,94 @@ def clean_lace_support(candidate, thickness):
     return thick_faces & (ndi.distance_transform_edt(~wide)<11*SCALE)
 
 
+def trace_palm(rgb):
+    r,g,b=rgb.astype(np.float32).transpose(2,0,1)
+    shape=r.shape
+    chill=(g-r>7)&(b-r>10)
+    pink=(r-g>30)&(r-b>12)
+    chroma=rgb.max(axis=2)-rgb.min(axis=2)
+    grey=(np.abs(r-g)<18)&(g-b>-4)&(chroma<34)
+    web_search=mask(shape,"72,94 141,70 497,5 535,9 548,86 513,101 500,130 495,176 489,214 492,250 431,263 379,283 331,291 283,306 239,324 217,297 207,245 189,194 177,161 153,135 104,137")
+    toe_search=mask(shape,"0,108 104,110 166,114 174,150 165,199 163,247 164,294 174,349 183,401 197,453 217,512 241,573 264,625 294,680 330,737 371,791 413,833 444,857 461,888 408,918 187,823 34,594 0,305")
+    rim_search=mask(shape,"877,196 922,206 977,265 999,435 975,582 918,722 829,825 749,890 694,851 719,816 756,770 797,723 833,677 865,625 891,567 906,505 914,452 913,399 907,344 901,291 891,243")
+    owner=np.full(shape,24,np.uint8)
+    for zone,region in [(2,web_search),(23,toe_search),(4,rim_search)]:
+        inside=region&chill
+        nearby=ndi.distance_transform_edt(~inside)<3*SCALE
+        owner[region & (inside|(nearby & ~pink))]=zone
+    # The folded face remains the Toe in the grey contact shadows between
+    # each wrap. Dye follows that leather, even where cyan is invisible.
+    owner[toe_search & ~pink & ~web_search]=23
+
+    mid_laces=[
+        "228,305 239,300 247,317 250,327 263,337 273,337 272,351 265,361 257,358 253,346 245,336 237,329",
+        "548,223 589,227 606,238 601,253 563,248 543,235",
+        "625,246 659,247 688,265 697,285 674,292 643,270",
+        "710,300 732,303 753,325 755,347 735,351 715,329",
+        "764,320 779,284 800,249 823,247 828,268 809,309 790,331",
+        "742,478 744,407 755,392 770,405 765,435 762,468 750,482",
+        "641,609 652,583 679,555 692,555 703,565 691,588 672,608 650,622",
+        "448,698 461,688 479,710 494,742 506,783 518,815 491,826 476,786",
+        "510,680 529,666 548,692 556,726 562,753 573,791 555,806 538,787",
+        "588,668 603,651 619,678 622,712 638,750 647,785 626,798 615,776",
+    ]
+    crown_and_edge="27,218 52,153 104,107 167,76 245,52 330,37 425,22 489,22 539,54 608,68 693,85 761,119 832,159 895,216 948,286 968,369 976,447 966,526 940,611 903,676 857,733 802,791 728,830 662,856 595,876 525,895 473,904 414,887 354,859 291,828 228,774 178,720 131,657 100,592 77,524 63,448 50,372 43,295 36,244"
+    perimeter=mask(shape,crown_and_edge,60)
+    web_joins=mask(shape,"501,111 493,140 494,176 489,209 501,249 508,278 511,317",40)
+    web_joins |= mask(shape,"230,297 244,320 257,344 269,361",25)
+    palm_fibre=grey & (g>36)
+    cord=clean_lace_support(palm_fibre & (perimeter|web_joins) & ~pink,2.1)
+    # Each of these slots exposes a single continuous folded strap. The cut
+    # edge takes on some pink bounce in the original, so a global grey
+    # threshold drops valid material here. Keep the connected face.
+    inner_ties=np.zeros(shape,bool)
+    for piece in mid_laces:
+        support=mask(shape,piece)
+        candidate=support & (r-g<43) & (r-b<55)
+        count,regions,stats,_=cv.connectedComponentsWithStats(candidate.astype(np.uint8))
+        if count>1:
+            face=regions==(1+np.argmax(stats[1:,cv.CC_STAT_AREA]))
+            face=cv.morphologyEx(face.astype(np.uint8),cv.MORPH_CLOSE,np.ones((3,3),np.uint8))
+            inner_ties |= ndi.binary_fill_holes(face)
+    cord |= inner_ties
+    # Pale cut edges on the heel ties follow the same pieces, while the
+    # shadow between the ties remains part of the palm leather.
+    close_edge=(chroma<39)&(np.abs(r-g)<20)&(g-b>-6)&~pink
+    cord |= close_edge & (ndi.distance_transform_edt(~cord)<1.9)
+    toe_wordmark=mask(shape,"111,433 139,420 171,430 197,471 207,516 221,566 251,625 242,650 216,651 196,620 182,575 163,527 149,507 126,491")
+    badge=toe_wordmark & (r-g>-9)&(b-r<17) & (g>66)
+    badge=ndi.binary_fill_holes(cv.morphologyEx(badge.astype(np.uint8),
+        cv.MORPH_CLOSE,np.ones((3,3),np.uint8))>0)
+
+    seam_paths=[
+        "185,128 230,121 294,112 351,101 423,89 486,80",
+        "219,179 270,170 328,159 392,148 467,137",
+        "240,242 299,230 362,215 423,207 483,199",
+        "253,350 296,340 342,327 385,316 431,306 471,297",
+        "253,401 284,421 325,425 363,425 402,416 444,406 486,385 518,361 537,334 541,309 529,278",
+    ]
+    stitch_search=np.logical_or.reduce([mask(shape,path,15) for path in seam_paths])
+    luminance=.25*r+.55*g+.20*b
+    relief=cv.GaussianBlur(luminance,(0,0),3)-luminance
+    seam=stitch_search & (relief>5) & (b-g>1) & ~cord & ~badge
+    owner[cv.medianBlur(cord.astype(np.uint8),3)>0]=3
+    owner[seam]=6
+    owner[badge]=7
+
+    white=rgb.min(axis=2)
+    background=(white>=237)&(chroma<=18)
+    outside=~ndi.binary_fill_holes(~background)
+    # This slit is visible in both the full photograph and the close-up.
+    # Closed shadows elsewhere do not get punched through the photo.
+    through=mask(shape,"235,303 269,290 316,280 361,267 414,256 443,252 445,268 414,275 365,284 321,295 274,306 237,323")
+    alpha=np.where(outside,np.clip((255-white)/18,0,1)*255,255).astype(np.uint8)
+    alpha[white>=253]=np.where(outside[white>=253],0,255)
+    through_white=through & (white>=196) & (chroma<32)
+    alpha[through_white]=np.clip((228-white[through_white].astype(float))/32,0,1)*255
+    owner[alpha<8]=0
+    return owner,alpha
+
+
 def add_first_base_parts(data, assets):
     # Follow the seams of the ZPro photo corresponding to the three coloured
     # panels in the supplied first-base drawing. Coordinates are native pixels.
@@ -200,61 +294,72 @@ def add_first_base_parts(data, assets):
             data["shapes"].append(dict(view=view,cat=name,name=f"{title} · {n}",pts=vertices))
 
 
-def generate(photo_dir, studio):
+def save_view(data,assets,view,title,filename,rgb,ids,alpha,parts,leather):
+    rgba=np.dstack((rgb,alpha))
+    rgba[ids==0]=0
+    ids=np.pad(ids,PAD)
+    rgba=np.pad(rgba,((PAD,PAD),(PAD,PAD),(0,0)))
+    light=lightness(rgba[:,:,:3])
+    packed=np.zeros((*ids.shape,3),np.uint8)
+    material=np.zeros_like(packed)
+    material[:,:,0]=ids
+    for role in parts:
+        zone=ids==role
+        opaque=zone & (rgba[:,:,3]>225)
+        if not np.any(opaque):
+            continue
+        anchor=float(np.median(light[opaque]))
+        relative=light[zone]-anchor
+        material[zone,1]=np.rint(128+2.8*relative).clip(22,231)
+        if role in leather:
+            # The photo light stays in the leather. Keep local grain and
+            # reflected creases attached to the measured surface, not the dye.
+            base=local_average(opaque.astype(np.float32),light,6)
+            packed[zone,0]=np.rint(160+2*(base[zone]-anchor)).clip(1,255)
+            packed[zone,1]=np.rint(128+4.4*(light[zone]-base[zone])).clip(1,255)
+            packed[zone,2]=round(anchor)
+    outer=rgba[:,:,3]>=128
+    opening=ndi.binary_fill_holes(outer)&~outer
+    material[opening,2]=255
+    Image.fromarray(rgba).save(assets/(view+".webp"),lossless=True,method=6)
+    Image.fromarray(material).save(assets/(view+"-id.png"),optimize=True)
+    Image.fromarray(packed).save(assets/(view+"-leather-light.webp"),lossless=True,method=6)
+    data["views"][view]=dict(
+        label=title,w=ids.shape[1],h=ids.shape[0],
+        legend=[dict(id=cat,field=cat,label=title,hex=colour,index=role)
+                for role,(cat,title,colour) in parts.items() if np.any(ids==role)],
+        render=f"assets/{view}.webp", photo=f"assets/{view}.webp",
+        idmap=f"assets/{view}-id.png", source=filename,
+    )
+    data["shapes"]=[s for s in data["shapes"] if s["view"]!=view]
+    def append(category,title,region,minimum,tolerance=.55):
+        for n,vertices in enumerate(contours(region,minimum,tolerance),1):
+            data["shapes"].append(dict(view=view,cat=category,name=f"{title} {n}",pts=vertices))
+    append("outline","Buitencontour",outer,60)
+    append("opening","Opening",opening,5)
+    for role,(category,title,_) in parts.items():
+        append(category,title,ids==role,2 if role==6 else 8,.28 if role==6 else .55)
+
+
+def generate(photo_dir, studio, only_palm=False):
     assets=studio/"assets"
     trace_file=studio/"traces.json"
     data=json.loads(trace_file.read_text())
-    for model,filename in PHOTOS.items():
+    for model,filename in (() if only_palm else PHOTOS.items()):
         view=f"catcher-{model}-back"
         image=ImageOps.exif_transpose(Image.open(photo_dir/filename)).convert("RGB")
         height=round(WIDTH*image.height/image.width)
         rgb=np.array(image.resize((WIDTH,height),Image.Resampling.LANCZOS))
         ids,alpha=trace_materials(rgb,model)
-        rgba=np.dstack((rgb,alpha))
-        rgba[ids==0]=0
-        ids=np.pad(ids,PAD)
-        rgba=np.pad(rgba,((PAD,PAD),(PAD,PAD),(0,0)))
-        light=lightness(rgba[:,:,:3])
-        packed=np.zeros((*ids.shape,3),np.uint8)
-        material=np.zeros_like(packed)
-        material[:,:,0]=ids
-        for role in PARTS:
-            zone=ids==role
-            opaque=zone & (rgba[:,:,3]>225)
-            if not np.any(opaque):
-                continue
-            anchor=float(np.median(light[opaque]))
-            relative=light[zone]-anchor
-            material[zone,1]=np.rint(128+2.8*relative).clip(22,231)
-            if role in LEATHER:
-                # The photo light stays in the leather. Keep local grain and
-                # reflected creases attached to the measured surface, not the dye.
-                base=local_average(opaque.astype(np.float32),light,6)
-                packed[zone,0]=np.rint(160+2*(base[zone]-anchor)).clip(1,255)
-                packed[zone,1]=np.rint(128+4.4*(light[zone]-base[zone])).clip(1,255)
-                packed[zone,2]=round(anchor)
-        outer=rgba[:,:,3]>=128
-        opening=ndi.binary_fill_holes(outer)&~outer
-        material[opening,2]=255
-        Image.fromarray(rgba).save(assets/(view+".webp"),lossless=True,method=6)
-        Image.fromarray(material).save(assets/(view+"-id.png"),optimize=True)
-        Image.fromarray(packed).save(assets/(view+"-leather-light.webp"),lossless=True,method=6)
-        data["views"][view]=dict(
-            label=f"SE-CM-{model} · achterkant",w=ids.shape[1],h=ids.shape[0],
-            legend=[dict(id=cat,field=cat,label=title,hex=colour,index=role)
-                    for role,(cat,title,colour) in PARTS.items() if np.any(ids==role)],
-            render=f"assets/{view}.webp", photo=f"assets/{view}.webp",
-            idmap=f"assets/{view}-id.png", source=filename,
-        )
-        data["shapes"]=[s for s in data["shapes"] if s["view"]!=view]
-        def append(category,title,region,minimum,tolerance=.55):
-            for n,vertices in enumerate(contours(region,minimum,tolerance),1):
-                data["shapes"].append(dict(view=view,cat=category,name=f"{title} {n}",pts=vertices))
-        append("outline","Buitencontour",outer,60)
-        append("opening","Opening",opening,5)
-        for role,(category,title,_) in PARTS.items():
-            append(category,title,ids==role,2 if role==6 else 8,.28 if role==6 else .55)
-    add_first_base_parts(data,assets)
+        save_view(data,assets,view,f"SE-CM-{model} · achterkant",filename,rgb,ids,alpha,PARTS,LEATHER)
+    photo=ImageOps.exif_transpose(Image.open(photo_dir/PALM_PHOTO)).convert("RGB")
+    height=round(WIDTH*photo.height/photo.width)
+    rgb=np.array(photo.resize((WIDTH,height),Image.Resampling.LANCZOS))
+    ids,alpha=trace_palm(rgb)
+    save_view(data,assets,"catcher-3300-palm","SE-CM-3300 · palm",PALM_PHOTO,rgb,ids,alpha,PALM_PARTS,(2,4,23,24))
+    data["start"]="catcher-3300-palm"
+    if not only_palm:
+        add_first_base_parts(data,assets)
     serialized=json.dumps(data,separators=(",",":"))
     trace_file.write_text(serialized+"\n")
     tracer=studio/"tracer.html"
@@ -266,5 +371,6 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("photo_dir",type=Path)
     parser.add_argument("--studio",type=Path,default=STUDIO)
+    parser.add_argument("--only-palm",action="store_true")
     args=parser.parse_args()
-    generate(args.photo_dir,args.studio)
+    generate(args.photo_dir,args.studio,args.only_palm)

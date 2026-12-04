@@ -28,7 +28,7 @@ test('renaming preserves the photographed thread and deletion removes its row',(
 
 test('an authored bies keeps its own geometry and its historical baseline',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes.filter(shape=>!['catcher-ii-thumb-photo','catcher-3300-back','catcher-3350-back'].includes(shape.view) &&
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(shape=>!['catcher-ii-thumb-photo','catcher-3300-back','catcher-3350-back','catcher-3300-palm'].includes(shape.view) &&
     !(shape.view==='first-base-back'&&['back1','back2','back3'].includes(shape.cat)));
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
@@ -64,7 +64,7 @@ test('an authored bies keeps its own geometry and its historical baseline',()=>{
 
 test('older side saves adopt the new bies and keep authored pinky contours local',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes.filter(shape=>!['catcher-ii-thumb-photo','catcher-3300-back','catcher-3350-back'].includes(shape.view) &&
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(shape=>!['catcher-ii-thumb-photo','catcher-3300-back','catcher-3350-back','catcher-3300-palm'].includes(shape.view) &&
     !(shape.view==='first-base-back'&&['back1','back2','back3'].includes(shape.cat)));
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
@@ -99,7 +99,7 @@ test('older side saves adopt the new bies and keep authored pinky contours local
 test('adding the photographed thumb angle preserves existing traces and seeds it only once',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
   const defaults=JSON.parse(read('traces.json')).shapes.filter(shape=>
-    !['catcher-3300-back','catcher-3350-back'].includes(shape.view)&&
+    !['catcher-3300-back','catcher-3350-back','catcher-3300-palm'].includes(shape.view)&&
     !(shape.view==='first-base-back'&&['back1','back2','back3'].includes(shape.cat)));
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
@@ -118,7 +118,7 @@ test('adding the photographed thumb angle preserves existing traces and seeds it
 
 test('the owner-supplied backs and ZPro panels seed older saves without replacing edits',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes;
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(shape=>shape.view!=='catcher-3300-palm');
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
   const refs=['catcher-3300-back','catcher-3350-back'];
@@ -132,4 +132,22 @@ test('the owner-supplied backs and ZPro panels seed older saves without replacin
   assert.deepEqual(upgraded.filter(shape=>shape.view==='first-base-back'&&shape.cat==='back1'),[zproEdit]);
   assert(upgraded.some(shape=>shape.view==='first-base-back'&&shape.cat==='back3'));
   assert.deepEqual(upgrade([sourceEdit,zproEdit],27),[sourceEdit,zproEdit]);
+});
+
+test('the 3300 palm trace is added to v27 saves without rewriting the existing plates',()=>{
+  const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
+  const defaults=JSON.parse(read('traces.json')).shapes;
+  const env=createContext({atob});
+  for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
+  const isNew=shape=>shape.view==='catcher-3300-palm';
+  const palm=defaults.filter(isNew);
+  for(const category of ['palm','web','toe','laces','opening'])
+    assert(palm.some(shape=>shape.cat===category));
+  const saved=structuredClone(defaults.find(shape=>shape.view==='catcher-3300-back'&&shape.cat==='laces'));
+  saved.pts[0][0]+=3;
+  const upgrade=(shapes,mittVersion)=>structuredClone(env.mittShapesFromSave({shapes,mittVersion},defaults));
+  assert.deepEqual(upgrade([saved],27).filter(isNew),palm);
+  assert.deepEqual(upgrade([saved],27).filter(shape=>!isNew(shape)),[saved]);
+  assert.deepEqual(upgrade([saved,palm[0]],27),[saved,palm[0]]);
+  assert.deepEqual(upgrade([saved],28),[saved]);
 });

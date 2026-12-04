@@ -250,11 +250,15 @@ function catcherBindingHistory(id,version){
 
 function mittShapesFromSave(snapshot,defaults){
   const shapes=previousCatcherFrontBindingShapes(snapshot,defaults);
-  if(!shapes||snapshot.mittVersion>=27)return shapes;
-  const addedViews=new Set(['catcher-3300-back','catcher-3350-back']);
+  if(!shapes||snapshot.mittVersion>=28)return shapes;
+  const addedViews=new Set(['catcher-3300-palm']);
+  if(!(snapshot.mittVersion>=27)){
+    addedViews.add('catcher-3300-back');
+    addedViews.add('catcher-3350-back');
+  }
   if(!(snapshot.mittVersion>=26))addedViews.add('catcher-ii-thumb-photo');
   for(const shape of shapes)addedViews.delete(shape.view);
-  const firstBasePanels=new Set(['back1','back2','back3']);
+  const firstBasePanels=new Set(snapshot.mittVersion>=27?[]:['back1','back2','back3']);
   for(const shape of shapes)if(shape.view==='first-base-back')firstBasePanels.delete(shape.cat);
   const photoRows=defaults.filter(shape=>addedViews.has(shape.view)||
     (shape.view==='first-base-back'&&firstBasePanels.has(shape.cat)));
