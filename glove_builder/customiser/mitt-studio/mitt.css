@@ -40,6 +40,7 @@ body.preview-mode h1 {
 body.preview-mode #mitt.can-pick { cursor:pointer; }
 body.preview-mode nav button, body.preview-mode #palette button { min-height:44px; }
 body.preview-mode #palette button { width:44px; }
+body.preview-mode #palette button:focus-visible { outline:3px solid #a31e31; }
 @media (min-width:761px) and (max-width:1040px) {
   body.preview-mode #stage { height:min(61vh,550px); }
 }

@@ -1068,6 +1068,18 @@ $('webPhoto').onclick=()=>{sourceMode=sourceMode==='web'?null:'web';controls();r
 $('model').onchange=()=>{model=$('model').value;update();};
 $('web').onchange=()=>{projects[model].web=$('web').value;update();};
 $('part').onchange=()=>{part=$('part').value;swatches();previews();};
+if(previewMode){
+  const picture=document.querySelector('.canvas-card');
+  document.querySelector('main > aside').addEventListener('focusin',event=>{
+    if(getComputedStyle(picture).position!=='sticky')return;
+    requestAnimationFrame(()=>{
+      if(document.activeElement!==event.target)return;
+      const pictureBottom=picture.getBoundingClientRect().bottom;
+      const controlTop=event.target.getBoundingClientRect().top;
+      if(controlTop<pictureBottom+8)window.scrollBy(0,controlTop-pictureBottom-8);
+    });
+  });
+}
 if(previewMode)canvas.addEventListener('click',event=>{
   if(!pickLayer)return;
   const rect=canvas.getBoundingClientRect();
