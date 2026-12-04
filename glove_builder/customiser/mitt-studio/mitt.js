@@ -44,29 +44,30 @@ const originalRoles = Object.keys(zoneNames);
 Object.assign(zoneNames,{back1:'Rug 1 · rond het web',back2:'Rug 2 · duimkant',back3:'Rug 3 · bij de pols',back4:'Rug 4 · pinkkant',thumb_loop:'Duimlus',pinky_loop:'Pinklus',welting:'Welting'});
 const roles=Object.keys(zoneNames);
 const photoRoles=roles.filter(key=>key!=='side_panel');
-const catcherPanels={back1:'Rug 1 · buitenschaal',back2:'Rug 2 · duimplaat',back3:'Rug 3 · bij het web',back4:'Rug 4 · tussen de biezen',back5:'Rug 5 · pinkrand',thumb_loop:'Duimlus',pinky_loop:'Pinklus',adjuster:'Verstelband',uloop:'Houder van de verstelband',welting:'Lengtebies tussen de vingerpanelen'};
+const catcherPanels={back1:'Rug 1 · buitenschaal',back2:'Rug 2 · duimplaat',back3:'Rug 3 · bij het web',back4:'Rug 4 · tussen de biezen',back5:'Rug 5 · pinkrand',thumb_loop:'Duimlus',pinky_loop:'Pinklus',adjuster:'Verstelband',uloop:'Houder van de verstelband',welting:'Lengtebies tussen de vingerpanelen',belt:'Belt · polsband'};
 const catcherRoles=originalRoles.concat(Object.keys(catcherPanels));
 zoneNames.cross_post='Web 2 · middenband';
-const zproRoles=originalRoles.concat('cross_post');
+const zproBackFields=['back1','back2','back3'];
+const zproRoles=originalRoles.concat('cross_post',zproBackFields);
 const modelRoles=id=>id==='peof535'?photoRoles:id==='catcher'?catcherRoles:zproRoles;
 const panelViews={back:['back1','back2','back3','back4','back5','welting','thumb_loop','pinky_loop','adjuster','uloop'],thumb:['back2','thumb_loop'],pinky:['back1','back3','back4','back5','welting','pinky_loop','adjuster','uloop'],palm:[]};
-const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_panel:8,web2:9,back1:10,back2:11,back3:12,back4:13,thumb_loop:14,pinky_loop:15,welting:16,back5:17,adjuster:18,uloop:19,cross_post:20,cut_edge:21};
+const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_panel:8,web2:9,back1:10,back2:11,back3:12,back4:13,thumb_loop:14,pinky_loop:15,welting:16,back5:17,adjuster:18,uloop:19,cross_post:20,cut_edge:21,belt:22};
 const materialFields=Object.fromEntries(Object.entries(materialIds).map(([field,id])=>[id,field]));
 const englishFields={
   body:'Base leather',web:'Web leather',web2:'Web 2 · centre strip',laces:'Laces',binding:'Binding',
   lining:'Lining',stitching:'Stitching',side_panel:'Side panel',back1:'Back 1 · around the web',
   back2:'Back 2 · thumb panel',back3:'Back 3 · near the wrist',back4:'Back 4 · pinky panel',
   back5:'Back 5 · pinky edge',thumb_loop:'Thumb loop',pinky_loop:'Pinky loop',welting:'Welting',
-  adjuster:'Adjuster strap',uloop:'Adjuster strap keeper',cross_post:'Web 2 · centre post'
+  adjuster:'Adjuster strap',uloop:'Adjuster strap keeper',cross_post:'Web 2 · centre post',belt:'Belt · wrist strap'
 };
 const englishCatcherPanels={
   back1:'Back 1 · outer shell',back3:'Back 3 · near the web',
   back4:'Back 4 · between the welts',welting:'Welting between the fingers'
 };
 const leatherFields={
-  catcher:['body','web','side_panel','back1','back2','back3','back4','back5','thumb_loop','pinky_loop','adjuster','uloop'],
+  catcher:['body','web','side_panel','back1','back2','back3','back4','back5','thumb_loop','pinky_loop','adjuster','uloop','belt'],
   peof535:['body','web','web2','back1','back2','back3','back4'],
-  'first-base':['body','side_panel']
+  'first-base':['body','side_panel',...zproBackFields]
 };
 const catcherPanelId=Object.fromEntries(Object.keys(catcherPanels).map(key=>[materialIds[key],key]));
 const sideNames = {back:localText('achterkant','back'),palm:'palm',thumb:localText('duimzijde','thumb'),pinky:localText('pinkzijde','pinky')};
@@ -87,12 +88,16 @@ const catcherThumbPhotoURL='https://www.kyujisensei-shopping.com/shopdetail/0000
 const canvas = $('mitt'), draw = canvas.getContext('2d');
 const viewCache = new Map();
 const leatherPaletteByDye = new Map();
+const catcherBackPhotos=['3300','3350'];
+const isCatcherBack=()=>model==='catcher'&&side==='back';
+const catcherBackAsset=id=>/^catcher-(3300|3350)-back$/.test(id);
+let catcherBackPhoto=catcherBackPhotos[0];
 let sourceMode=null;
 let pickLayer=null;
 let thumbPhotoSelected=query.get('thumb-photo')==='1';
 const hasThumbChoice=()=>model==='catcher'&&projects.catcher.web==='ii'&&side==='thumb';
 const isThumbPhoto=()=>thumbPhotoSelected&&hasThumbChoice();
-const webSourcePhoto=()=>model==='catcher'&&projects.catcher.web==='ii'&&side!=='pinky'&&!isThumbPhoto()
+const webSourcePhoto=()=>model==='catcher'&&projects.catcher.web==='ii'&&side!=='pinky'&&!isThumbPhoto()&&!isCatcherBack()
   ? 'catcher-ii-reference-'+(side==='palm'?'palm':'oblique') :
   model==='first-base'&&projects[model].web==='fit'&&side!=='pinky'?'peof535-standard-'+side:null;
 let model='catcher', side='palm', part='web', projects={}, ticket=0;
@@ -100,6 +105,7 @@ try {
   const saved=JSON.parse(localStorage.getItem(ACCESS));
   model=restoredModel(saved?.model)??model;
   if(available(model,saved?.side))side=saved.side;
+  if(catcherBackPhotos.includes(saved?.catcherBackPhoto))catcherBackPhoto=saved.catcherBackPhoto;
   if(saved?.projects&&typeof saved.projects==='object')projects=saved.projects;
 } catch {}
 for(const id of selectableModels) {
@@ -108,36 +114,41 @@ for(const id of selectableModels) {
   projects[id]={web:webs.some(([key])=>key===project.web)?project.web:webs[0][0],colours:{}};
   for(const key of modelRoles(id)) {
     const saved=project.colours?.[key]??(key==='web2'?project.colours?.web:undefined);
-    projects[id].colours[key]=Object.hasOwn(colours,saved)?saved:(key==='cross_post'||id==='catcher'&&Object.hasOwn(catcherPanels,key))?null:initial[key];
+    const inherits=key==='cross_post'||(id==='catcher'?Object.hasOwn(catcherPanels,key):zproBackFields.includes(key));
+    projects[id].colours[key]=Object.hasOwn(colours,saved)?saved:inherits?null:initial[key];
   }
 }
 
 function persist(){
-  try {localStorage.setItem(ACCESS,JSON.stringify({model,side,projects}));}
+  try {localStorage.setItem(ACCESS,JSON.stringify({model,side,projects,catcherBackPhoto}));}
   catch {}
 }
 
 function mountedWeb(){
-  if(isThumbPhoto())return null;
+  if(isThumbPhoto()||isCatcherBack())return null;
   const web=projects[model].web;
   return model!=='peof535' && side!=='pinky' && web!==models[model][0][0] ? model+'-'+web+'-'+side : null;
 }
 
 function nativeView(){
   if(isThumbPhoto())return 'catcher-ii-thumb-photo';
+  if(isCatcherBack())return 'catcher-'+catcherBackPhoto+'-back';
   return (model==='peof535'?model+'-'+projects[model].web:model)+'-'+side;
 }
 function previews(){
   const snapshot=new URLSearchParams(location.search);
   const title=$('model').selectedOptions[0].textContent;
-  const isAlternate=model!=='peof535'&&models[model][0][0]!==projects[model].web;
+  const isAlternate=model!=='peof535'&&!isCatcherBack()&&models[model][0][0]!==projects[model].web;
   const viewLabel=title+' · '+sideNames[side];
   const reference=$('webReference');
   const referenceModel=model==='catcher'?'catcher':'first-base';
   reference.src=model==='first-base'&&!isAlternate?'assets/zpro-cross-reference.webp':'assets/'+referenceModel+'-'+(projects[model].web==='fit'?'standard':projects[model].web)+'-reference.webp';
   reference.alt=$('web').selectedOptions[0].textContent;
   const webLabel=$('web').selectedOptions[0].textContent;
-  $('summary').textContent=isThumbPhoto()?'PEKMY044 · '+webLabel+
+  $('summary').textContent=isCatcherBack()?'SE-CM-'+catcherBackPhoto+
+    (sourceMode==='base'?localText(' · originele rugfoto',' · original back photo'):
+      localText(' · inkleurbare rug met het afgebeelde web',' · recolourable back with pictured web')):
+    isThumbPhoto()?'PEKMY044 · '+webLabel+
     (sourceMode==='base'?localText(' · originele productfoto',' · original product photo'):
       localText(' · inkleurbare duimzijde',' · recolourable thumb angle')):
     previewMode?viewLabel+' · '+webLabel+
@@ -164,6 +175,7 @@ function previews(){
   $('webSource').href=isThumbPhoto()?catcherThumbPhotoURL:model==='catcher'?
     'https://item.rakuten.co.jp/bbtown/pekmy044-9047-l/':'https://www.fujispo.com/view/item/000000026125';
   snapshot.set('model',model);snapshot.set('view',side);snapshot.set('web',projects[model].web);
+  if(isCatcherBack())snapshot.set('back-photo',catcherBackPhoto);else snapshot.delete('back-photo');
   if(thumbPhotoSelected)snapshot.set('thumb-photo','1');else snapshot.delete('thumb-photo');
   history.replaceState(null,'','?'+snapshot.toString());
   canvas.setAttribute('aria-label',$('summary').textContent);
@@ -205,14 +217,15 @@ function view(id,legacyCords=false){
   const stack=backing||(nativeCatcher&&id!=='catcher-palm')?decode('assets/'+id+'-lace-stack'+ribbonFormat):null;
   const seams=id==='catcher-palm'?decode('assets/catcher-palm-seams.png'):null;
   const zpro=/^first-base-(back|palm|thumb)$/.test(id);
+  const firstBasePanels=id==='first-base-back'?decode('assets/first-base-back-parts.png'):null;
   const uncoveredLeather=nativeCatcher?decode('assets/'+id+'-uncovered-light.webp'):null;
-  const hasLeather=fitted||nativeCatcher||id==='catcher-ii-thumb-photo'||/^catcher-ii-(back|palm|thumb)$/.test(id)||
+  const hasLeather=fitted||nativeCatcher||catcherBackAsset(id)||id==='catcher-ii-thumb-photo'||/^catcher-ii-(back|palm|thumb)$/.test(id)||
     /^(first-base|peof535-(standard|cross))-(back|palm|thumb|pinky)$/.test(id);
   const leather=hasLeather?decode('assets/'+id+'-leather-light.webp'):null;
   const cross=zpro?decode('assets/'+id+'-cross-fields.png'):null;
   const crossBacking=zpro?decode('assets/'+id+'-cross-backing.png'):null;
   const railBacking=zpro?decode('assets/'+id+'-rail-backing.png'):null;
-  const pending=Promise.all([decode('assets/'+id+(zproPinky?'-trace-photo.webp':'.webp')),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather,pinkyMaps,pocketSeat,uncoveredLeather,registeredCord,cordShadow,pocketRim,paleWeb,webJoins,laceJoins]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage,zproMaps,pocketImage,uncoveredImage,registeredCordImage,cordShadowImage,pocketRimImages,paleWebImage,webJoinImage,laceJoinImage])=>{
+  const pending=Promise.all([decode('assets/'+id+(zproPinky?'-trace-photo.webp':'.webp')),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather,pinkyMaps,pocketSeat,uncoveredLeather,registeredCord,cordShadow,pocketRim,paleWeb,webJoins,laceJoins,firstBasePanels]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage,zproMaps,pocketImage,uncoveredImage,registeredCordImage,cordShadowImage,pocketRimImages,paleWebImage,webJoinImage,laceJoinImage,firstBaseImage])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -227,7 +240,7 @@ function view(id,legacyCords=false){
       return ctx.getImageData(0,0,temp.width,temp.height).data;
     }
     const zproCords=zproMaps&&{fields:readLayer(zproMaps[0]),seatLight:readLayer(zproMaps[1]),deep:readLayer(zproMaps[2]),shadow:readLayer(zproMaps[3])};
-    return {pixels,mapping,registeredCord:readLayer(registeredCordImage),cordShadow:readLayer(cordShadowImage),zproCords,pocketSeat:readLayer(pocketImage),pocketRim:pocketRimImages?.map(readLayer),paleWeb:readLayer(paleWebImage),webJoins:readLayer(webJoinImage),laceJoins:readLayer(laceJoinImage),leatherLight:readLayer(leatherImage),uncoveredLeather:readLayer(uncoveredImage),catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
+    return {pixels,mapping,registeredCord:readLayer(registeredCordImage),cordShadow:readLayer(cordShadowImage),zproCords,pocketSeat:readLayer(pocketImage),pocketRim:pocketRimImages?.map(readLayer),paleWeb:readLayer(paleWebImage),webJoins:readLayer(webJoinImage),laceJoins:readLayer(laceJoinImage),leatherLight:readLayer(leatherImage),uncoveredLeather:readLayer(uncoveredImage),catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage),firstBasePanels:readLayer(firstBaseImage)};
   }).catch(error=>{viewCache.delete(key);throw error});
   viewCache.set(key,pending);
   return pending;
@@ -595,7 +608,8 @@ async function render(){
     const w=pixels.width,h=pixels.height;
     canvas.width=w;canvas.height=h;
     if(sourceMode){
-      const photoKey=sourceMode==='web'?webSourcePhoto():((model==='catcher'||model==='first-base')&&!sidePhoto(side)||id==='first-base-pinky')?id+'-product':null;
+      const photoKey=sourceMode==='web'?webSourcePhoto():
+        (!isCatcherBack()&&(model==='catcher'||model==='first-base')&&!sidePhoto(side)||id==='first-base-pinky')?id+'-product':null;
       if(photoKey){
         let photo=productPhotos.get(photoKey);
         if(!photo){photo=await decode('assets/'+photoKey+(photoKey.startsWith('peof535-')?'.webp':'.jpg'));productPhotos.set(photoKey,photo);}
@@ -612,7 +626,13 @@ async function render(){
     const native=legacy?await view(id,true):source;
     if(legacy){if(revision!==ticket)return;pixels=native.pixels;mapping=native.mapping;}
     const traceDefaults=legacy?{shapes:defaults.shapes.filter(s=>s.view!==id||s.cat!=='laces').concat(zproOriginalPinkyCords,zproOriginalPinkyOpenings)}:defaults;
-    const nativeMaterials=native.zproCords?.fields||native.laceFields||(!mounted&&native.cross)||native.catalogue||native.mapping.data;
+    const baseMaterials=native.zproCords?.fields||native.laceFields||(!mounted&&native.cross)||native.catalogue||native.mapping.data;
+    const nativeMaterials=native.firstBasePanels?baseMaterials.slice():baseMaterials;
+    if(native.firstBasePanels)for(let i=0;i<nativeMaterials.length;i+=4){
+      const zone=native.firstBasePanels[i];
+      if(zone>=materialIds.back1&&zone<=materialIds.back3&&(baseMaterials[i]===materialIds.body||baseMaterials[i]===materialIds.side_panel))
+        nativeMaterials[i]=zone;
+    }
     const corrected=applyTrace(id,traceDefaults,saved,nativeMaterials,w,h,{
       legacy:native.mapping.data, threads:native.threads, backing:native.laceSeat??native.backing,
       stack:native.stack, crossLayers:native.cross&&!mounted?native:null,
@@ -749,6 +769,8 @@ async function render(){
       if(insert && label===materialIds.stitching && webEdits?.stitchChanged && surface<255)label=surface-128;
       if(!label||edits?.cut?.[j]||(insert&&!native.cross&&corrected?.cut?.[j]))continue;
       const pickRole=label;
+      if(native.firstBasePanels&&zproBackFields.includes(materialFields[label])&&!project.colours[materialFields[label]])
+        label=baseMaterials[i]||materialIds.body;
       if(model==='catcher'&&catcherPanelId[label]&&!project.colours[catcherPanelId[label]]){
         let previous=native.mapping.data[i];
         if(native.laceFields&&native.catalogue[i]!==native.laceFields[i]&&(previous===3||previous===7))
@@ -1009,6 +1031,8 @@ async function render(){
   }
 }
 function fieldLabel(key,photoModel,splitWeb){
+  if(model==='first-base'&&zproBackFields.includes(key))return 'Back '+(zproBackFields.indexOf(key)+1);
+  if(isCatcherBack()&&(key==='back1'||key==='back2'))return key==='back1'?'Back 1':'Back 2';
   if(key==='web'&&model==='first-base'&&!splitWeb)return localText('Web 1 · dwarsstroken','Web 1 · crossbars');
   if(key==='web'&&splitWeb)return localText('Web 1 · bovenstrook','Web 1 · top strip');
   if(photoModel&&key==='web2'&&projects[model].web==='cross')return localText('Web 2 · kruisdelen','Web 2 · cross pieces');
@@ -1018,6 +1042,9 @@ function fieldLabel(key,photoModel,splitWeb){
 }
 function controls(){
   $('model').value=model;
+  $('backChoice').hidden=!isCatcherBack();
+  $('webChoice').hidden=isCatcherBack();
+  $('backPlate').value=catcherBackPhoto;
   document.querySelector('.picker').hidden=Boolean(sourceMode);
   $('thumbPhotoStudy').hidden=!hasThumbChoice();
   $('thumbPhotoStudy').setAttribute('aria-pressed',String(isThumbPhoto()));
@@ -1034,6 +1061,8 @@ function controls(){
   const photoModel=model==='peof535';
   const splitWeb=photoModel||model==='first-base'&&projects[model].web!=='cross'&&side!=='pinky';
   const visibleRoles=modelRoles(model).filter(key=>{
+    if(model==='first-base'&&zproBackFields.includes(key))return side==='back';
+    if(isCatcherBack())return ['web','laces','binding','lining','stitching','back1','back2','welting','belt'].includes(key);
     if(isThumbPhoto())return ['body','web','laces','binding','lining','stitching','back1','back2','back3','thumb_loop'].includes(key);
     if(model==='catcher'&&Object.hasOwn(catcherPanels,key))return panelViews[side].includes(key);
     if(photoModel){
@@ -1052,9 +1081,10 @@ function controls(){
   if(!visibleRoles.includes(part))part=visibleRoles[0];
   $('part').replaceChildren(...visibleRoles.map(key=>new Option(fieldLabel(key,photoModel,splitWeb),key)));
   $('part').value=part;
+  $('modelSource').hidden=isCatcherBack();
   $('modelSource').href=isThumbPhoto()?catcherThumbPhotoURL:photoModel?photoURLs[projects[model].web]:model==='catcher'?(sidePhoto(side)?'https://item.rakuten.co.jp/bbtown/pnsm04426f-4812s-l/':'https://www.sskbaseball.com/item/detail/6686'):
     'https://sskbaseballshop.com/gloves/ssk-limited-edition-andrew-vaughn-zpro-13-baseball-first-base-mitt-zpvaughn-1300cmlblk/';
-  if(!previewMode)$('catalogue').src=$('catalogueLink').href='assets/'+(model==='catcher'?'catcher':'first-base')+'-catalogue.webp';
+  if(!previewMode)$('catalogue').src=$('catalogueLink').href='assets/'+(model==='catcher'?'catcher':'first-base')+'-parts-reference.webp';
   for(const button of document.querySelectorAll('[data-side]')){
     button.hidden=!available(model,button.dataset.side);
     button.setAttribute('aria-pressed',String(button.dataset.side===side));
@@ -1065,7 +1095,7 @@ function controls(){
 function swatches(){
   const current=projects[model].colours[part];
   for(const button of $('palette').children)button.setAttribute('aria-pressed',String(button.dataset.colour===current));
-  const inheritable=part==='cross_post'||model==='catcher'&&Object.hasOwn(catcherPanels,part);
+  const inheritable=part==='cross_post'||(model==='catcher'?Object.hasOwn(catcherPanels,part):zproBackFields.includes(part));
   const follows=part==='cross_post'?localText('volgt de kleur van web 1','matches Web 1'):
     localText('volgt de bestaande leerkleur','matches the existing leather');
   $('inheritColour').textContent=part==='cross_post'?localText('Volg de kleur van web 1','Match Web 1'):
@@ -1086,6 +1116,7 @@ $('webPhoto').onclick=()=>{sourceMode=sourceMode==='web'?null:'web';controls();r
 $('thumbPhotoStudy').onclick=()=>{thumbPhotoSelected=!thumbPhotoSelected;update();};
 $('model').onchange=()=>{model=$('model').value;update();};
 $('web').onchange=()=>{projects[model].web=$('web').value;update();};
+$('backPlate').onchange=()=>{catcherBackPhoto=$('backPlate').value;update();};
 $('part').onchange=()=>{part=$('part').value;swatches();previews();};
 if(previewMode){
   const picture=document.querySelector('.canvas-card');
@@ -1119,6 +1150,7 @@ for(const button of document.querySelectorAll('[data-side]'))button.onclick=()=>
 window.addEventListener('storage',e=>{if(e.key===TRACE)render();});
 const requestedModel=query.get('model');
 model=restoredModel(requestedModel)??model;
+if(catcherBackPhotos.includes(query.get('back-photo')))catcherBackPhoto=query.get('back-photo');
 if(available(model,query.get('view')))side=query.get('view');
 if(requestedModel!=='peof535'&&models[model].some(([key])=>key===query.get('web')))projects[model].web=query.get('web');
 update();

@@ -33,11 +33,15 @@
       <div class="mitt-selectors">
         <div>
           <label for="model">Model</label>
-          <select id="model"><option value="catcher">Catcher 044 SBN</option><option value="first-base" data-en="First base ZPro">Eerste honk · ZPro</option></select>
+          <select id="model"><option value="catcher" data-en="Catcher's mitt">Catcher mitt</option><option value="first-base" data-en="First base ZPro">Eerste honk · ZPro</option></select>
         </div>
-        <div>
+        <div id="webChoice">
           <label for="web">Web</label>
           <div class="web-options"><select id="web"></select><img id="webReference" width="72" height="68" alt=""></div>
+        </div>
+        <div id="backChoice" hidden>
+          <label for="backPlate" data-en="Back photo">Rugfoto</label>
+          <select id="backPlate"><option value="3300">SE-CM-3300</option><option value="3350">SE-CM-3350</option></select>
         </div>
       </div>
       <div class="picker">
@@ -47,10 +51,10 @@
         <button id="inheritColour" type="button" hidden>Volg de bestaande leerkleur</button>
       </div>
       <details data-atelier>
-        <summary>SSK-catalogus</summary>
+        <summary>SSK-onderdelentekening</summary>
         <p><a id="modelSource" target="_blank" rel="noopener">Productfoto’s van deze mitt ↗</a></p>
         <p><a id="webSource" target="_blank" rel="noopener" hidden>Productfoto’s van het gekozen web ↗</a></p>
-        <a id="catalogueLink" href="" target="_blank" rel="noopener"><img id="catalogue" alt="SSK-catalogus met onderdeelindeling"></a>
+        <a id="catalogueLink" href="" target="_blank" rel="noopener"><img id="catalogue" alt="Door SSK aangeleverde onderdeelindeling"></a>
       </details>
       <p class="hint" data-atelier>Lokale ontwerpproef. Kleuren en contourwijzigingen worden op dit apparaat bewaard.</p>
       <p id="pick-on-mitt" class="hint" data-en="Tap the mitt to select a part. Your colours are saved on this device." hidden>Tik op de mitt om een onderdeel te kiezen. Je kleuren worden op dit apparaat bewaard.</p>
