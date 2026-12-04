@@ -1,4 +1,4 @@
-"""Build the separate, low-angle PEKMY044 thumb photo study."""
+"""Build the low-angle thumb study from retailer gallery photo 000000002660_1_fnN3vsk.jpg."""
 
 import argparse
 import json
@@ -51,7 +51,11 @@ def material_photo(rgb, alpha):
     top_tag = fill(shape, "503,250 550,185 661,133 714,185 674,184 648,186 626,197 609,213 585,220 565,229 539,242")
     heel_tag = fill(shape, "878,643 910,622 934,599 947,575 958,552 1069,540 1055,669 902,680")
     paper = (g > 89) & (b-r > 2)
-    remove = ((top_tag | heel_tag) & paper).astype(np.float32)
+    # The white backdrop is visible through two gaps in the rightmost ties.
+    lace_gaps = fill(shape,"1046,430 1055,429 1064,435 1067,441 1062,450 1055,454 1045,449 1041,436")
+    lace_gaps |= fill(shape,"1012,481 1022,480 1037,481 1045,479 1034,487 1018,494 1014,489")
+    remove = (((top_tag | heel_tag) & paper) |
+              (lace_gaps & (g>182) & (b-r>1))).astype(np.float32)
     alpha = np.rint(alpha*(1-cv.GaussianBlur(remove,(0,0),.7))).astype(np.uint8)
     owner = np.full(shape, 11, np.uint8)
 
@@ -73,6 +77,8 @@ def material_photo(rgb, alpha):
     core = (r-g>=10) & (r-b>=23) & (g-b>=7)
     edge = (r-g>=7) & (r-b>=14) & (g-b>=3)
     lace = core | (edge & (ndi.distance_transform_edt(~core)<2.1))
+    right_ties = fill(shape,"1009,431 1028,431 1045,429 1058,428 1070,431 1071,442 1065,451 1076,456 1079,469 1073,477 1045,482 1051,496 1047,502 1013,512 986,521 983,508 985,494 979,479 983,468 997,464 1011,467 1025,464 1038,454 1038,447 1009,444")
+    lace |= right_ties & (r>=g-5) & (r>b+4)
     owner[lace]=3
     grey_fold = (g<92) & (r<g+13)
     owner[loop & grey_fold]=14
@@ -91,6 +97,15 @@ def material_photo(rgb, alpha):
     return owner,alpha
 
 
+def remove_tag_filament(rgb):
+    # Restore only the narrow plastic thread crossing the photographed ties.
+    # Two short runs avoid sampling white from the gap between the ties.
+    filament = stroke(rgb.shape[:2],
+                      "1047,447 1042,452 1038,456 1034,464 1031,470 1030,476 1028,482",5)
+    filament |= stroke(rgb.shape[:2], "1026,493 1025,497 1024,501 1023,505",4)
+    return cv.inpaint(rgb,filament.astype(np.uint8),2,cv.INPAINT_TELEA)
+
+
 def contours(mask, minimum, tolerance):
     # Oversample the pixel edges before simplifying the editable points.
     broad=cv.resize(np.uint8(mask),None,fx=4,fy=4,interpolation=cv.INTER_NEAREST)
@@ -107,6 +122,7 @@ def generate(photo,studio):
     alpha=np.array(Image.open(photo.with_name(photo.stem+"-alpha.png")).convert("L"))
     if rgb.shape!=(900,1200,3) or alpha.shape!=rgb.shape[:2]:
         raise ValueError("This trace expects the 1200×900 PEKMY044 low-angle photograph")
+    rgb=remove_tag_filament(rgb)
     raw,alpha=material_photo(rgb,alpha)
     bounds=np.s_[135:755,75:1100]
     crop=np.dstack((rgb,alpha))[bounds]
