@@ -11,6 +11,7 @@ from PIL import Image, ImageOps
 from scipy import ndimage as ndi
 
 from catcher_ii_thumb_photo import contours
+from catcher_3350_cords import register_cords
 from zpro_leather_light import lightness, local_average
 
 STUDIO = Path(__file__).resolve().parents[1] / "customiser" / "mitt-studio"
@@ -461,6 +462,8 @@ def generate(photo_dir, studio, only_palm=False, only_3350=False):
         ids,alpha,stitch_base=trace_materials(rgb,model)
         parts=BACK_3350_PARTS if model=="3350" else PARTS
         save_view(data,assets,view,f"SE-CM-{model} · achterkant",filename,rgb,ids,alpha,parts,LEATHER,stitch_base)
+        if model=="3350":
+            register_cords(assets,data,stitch_base)
     if not only_3350:
         photo=ImageOps.exif_transpose(Image.open(photo_dir/PALM_PHOTO)).convert("RGB")
         height=round(WIDTH*photo.height/photo.width)

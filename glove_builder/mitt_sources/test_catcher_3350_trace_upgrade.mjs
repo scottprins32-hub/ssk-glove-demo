@@ -35,3 +35,17 @@ test('authored points and intentional deletions on the old SE-CM-3350 survive th
   const withoutRecess = shapes.filter(shape=>shape.cat!=='web_recess');
   assert.deepEqual(upgrade(withoutRecess,30),withoutRecess);
 });
+
+test('version 30 opens the separated cords while keeping an older authored lace', () => {
+  const prior = structuredClone(runInContext(
+    'originalContours(catcher3350TraceHistory("laces",30))', env
+  )).map(shape=>({...shape, view:photo, cat:'laces'}));
+  const split = upgrade(prior,30);
+  assert.deepEqual(group(split,'laces'),group(defaults,'laces'));
+  assert(group(split,'laces').some(shape=>shape.name==='Losse webveter met knoop'&&shape.piece));
+
+  prior[0].pts[0][1] += 3;
+  const authored = upgrade(prior,30);
+  assert.deepEqual(group(authored,'laces'),prior.map(shape=>({...shape,legacyCatcher3350:30})));
+  assert.deepEqual(upgrade(authored,31),authored);
+});
