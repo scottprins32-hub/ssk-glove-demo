@@ -28,7 +28,7 @@ test('renaming preserves the photographed thread and deletion removes its row',(
 
 test('an authored bies keeps its own geometry and its historical baseline',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back').filter(shape=>!['catcher-ii-thumb-photo','catcher-3300-back','catcher-3350-back','catcher-3300-palm'].includes(shape.view) &&
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1225-back').filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back').filter(shape=>!['catcher-ii-thumb-photo','catcher-3300-back','catcher-3350-back','catcher-3300-palm'].includes(shape.view) &&
     !(['first-base-back','first-base-thumb','first-base-pinky'].includes(shape.view)&&['back1','back2','back3'].includes(shape.cat)));
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
@@ -64,7 +64,7 @@ test('an authored bies keeps its own geometry and its historical baseline',()=>{
 
 test('older side saves adopt the new bies and keep authored pinky contours local',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back').filter(shape=>!['catcher-ii-thumb-photo','catcher-3300-back','catcher-3350-back','catcher-3300-palm'].includes(shape.view) &&
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1225-back').filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back').filter(shape=>!['catcher-ii-thumb-photo','catcher-3300-back','catcher-3350-back','catcher-3300-palm'].includes(shape.view) &&
     !(['first-base-back','first-base-thumb','first-base-pinky'].includes(shape.view)&&['back1','back2','back3'].includes(shape.cat)));
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
@@ -98,7 +98,7 @@ test('older side saves adopt the new bies and keep authored pinky contours local
 
 test('adding the photographed thumb angle preserves existing traces and seeds it only once',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back').filter(shape=>
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1225-back').filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back').filter(shape=>
     !['catcher-3300-back','catcher-3350-back','catcher-3300-palm'].includes(shape.view)&&
     !(['first-base-back','first-base-thumb','first-base-pinky'].includes(shape.view)&&['back1','back2','back3'].includes(shape.cat)));
   const env=createContext({atob});
@@ -118,7 +118,7 @@ test('adding the photographed thumb angle preserves existing traces and seeds it
 
 test('the owner-supplied backs and ZPro panels seed older saves without replacing edits',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back').filter(shape=>shape.view!=='catcher-3300-palm'&&
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1225-back').filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back').filter(shape=>shape.view!=='catcher-3300-palm'&&
     !(['first-base-thumb','first-base-pinky'].includes(shape.view)&&['back1','back2','back3'].includes(shape.cat)));
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
@@ -138,7 +138,7 @@ test('the owner-supplied backs and ZPro panels seed older saves without replacin
 
 test('the 3300 palm trace is added to v27 saves without rewriting the existing plates',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back').filter(shape=>!(['first-base-thumb','first-base-pinky'].includes(shape.view)&&['back1','back2','back3'].includes(shape.cat)));
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1225-back').filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back').filter(shape=>!(['first-base-thumb','first-base-pinky'].includes(shape.view)&&['back1','back2','back3'].includes(shape.cat)));
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
   const isNew=shape=>shape.view==='catcher-3300-palm';
@@ -157,7 +157,7 @@ test('the 3300 palm trace is added to v27 saves without rewriting the existing p
 
 test('the 3300 back refit only replaces stock contours and retains authored v32 geometry',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back');
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1225-back').filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back');
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
   const view='catcher-3300-back';
@@ -210,7 +210,7 @@ test('the 3300 back refit only replaces stock contours and retains authored v32 
 
 test('adding side leather preserves older authored ZPro laces and panel traces',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back');
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1225-back').filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back');
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
   const group=(view,category)=>shape=>shape.view===view&&shape.cat===category;
@@ -233,7 +233,7 @@ test('adding side leather preserves older authored ZPro laces and panel traces',
 
 test('the ZPro strap adds its own contours and preserves both generations of authored panel points',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back');
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1225-back').filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back');
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
   const upgrade=(shapes,mittVersion)=>structuredClone(env.mittShapesFromSave({shapes,mittVersion},defaults));
@@ -256,7 +256,7 @@ test('the ZPro strap adds its own contours and preserves both generations of aut
 
 test('all photographed palm revisions adopt the separate cords without rewriting authored points',()=>{
   const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
-  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back');
+  const defaults=JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1225-back').filter(s=>s.view!=='first-base-1300-back').filter(shape=>shape.view!=='first-base-1250-back');
   const env=createContext({atob});
   for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
   const view='catcher-3300-palm';

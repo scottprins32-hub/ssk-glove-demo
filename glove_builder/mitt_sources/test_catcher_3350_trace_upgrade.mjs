@@ -7,7 +7,7 @@ const read = name => readFileSync(new URL('../customiser/mitt-studio/' + name, i
 const env = createContext({atob});
 for (const name of ['first-mitt-traces-v8.js', 'upgrade-traces.js']) runInContext(read(name), env);
 const photo = 'catcher-3350-back';
-const defaults = JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1300-back');
+const defaults = JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1225-back').filter(s=>s.view!=='first-base-1300-back');
 const group = (shapes, category) => shapes.filter(shape => shape.view === photo && shape.cat === category);
 const historical = category => structuredClone(runInContext(
   'originalContours(catcher3350TraceHistory(' + JSON.stringify(category) + '))', env

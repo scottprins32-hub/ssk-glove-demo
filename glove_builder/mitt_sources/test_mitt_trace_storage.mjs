@@ -6,7 +6,8 @@ import {createContext,runInContext} from 'node:vm';
 const read = name=>readFileSync(new URL('../customiser/mitt-studio/'+name,import.meta.url),'utf8');
 const env=createContext({atob});
 for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
-const defaults=JSON.parse(read('traces.json')).shapes;
+const catalogue=JSON.parse(read('traces.json')).shapes;
+const defaults=catalogue.filter(s=>s.view!=='first-base-1225-back');
 const photo='first-base-1300-back';
 const plain=value=>structuredClone(value);
 
@@ -30,4 +31,12 @@ test('older complete and authored partial snapshots retain their existing points
   const upgraded=plain(env.mittShapesFromSave({mittVersion:38,shapes:[authored]},defaults));
   assert.deepEqual(upgraded.filter(s=>s.view!==photo),[authored]);
   assert.deepEqual(upgraded.filter(s=>s.view===photo),defaults.filter(s=>s.view===photo));
+});
+
+test('a v39 packed draft seeds the 1225 and preserves a deleted older view',()=>{
+  const existing={mittVersion:39,viewOverrides:{'first-base-1300-back':[]}};
+  const loaded=plain(env.mittShapesFromSave(existing,catalogue));
+  assert.deepEqual(loaded.filter(row=>row.view==='first-base-1300-back'),[]);
+  assert.deepEqual(loaded.filter(row=>row.view==='first-base-1225-back'),
+    catalogue.filter(row=>row.view==='first-base-1225-back'));
 });

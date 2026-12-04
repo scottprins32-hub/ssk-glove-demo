@@ -6,7 +6,7 @@ import {createContext,runInContext} from 'node:vm';
 const load=name=>readFileSync(new URL('../customiser/mitt-studio/'+name,import.meta.url),'utf8');
 const env=createContext({atob});
 for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(load(file),env);
-const defaults=JSON.parse(load('traces.json')).shapes.filter(s=>s.view!=='first-base-1300-back').filter(shape=>!['catcher-ii-thumb-photo','catcher-3300-back','catcher-3350-back','catcher-3300-palm'].includes(shape.view) &&
+const defaults=JSON.parse(load('traces.json')).shapes.filter(s=>s.view!=='first-base-1225-back').filter(s=>s.view!=='first-base-1300-back').filter(shape=>!['catcher-ii-thumb-photo','catcher-3300-back','catcher-3350-back','catcher-3300-palm'].includes(shape.view) &&
     !(['first-base-back','first-base-thumb','first-base-pinky'].includes(shape.view)&&['back1','back2','back3'].includes(shape.cat)));
 const fitted=s=>s.view.startsWith('first-base-fit-');
 const upgrade=snapshot=>structuredClone(env.mittShapesFromSave(snapshot,defaults));
