@@ -36,7 +36,7 @@ export function leatherPalette(rgb) {
       return Math.round(encode(Math.max(0, Math.min(1, reflected))));
     });
   });
-  const curves = [82, 14].map(anchor => {
+  function curveFromAnchor(anchor) {
     const response = Math.max(.65, Math.min(2.35, (middle + 8) / (anchor + 8)));
     // Grain and stamped lettering reflect light locally. Scaling them like the
     // pocket's broad shadow would bleach the stamp when black hide becomes white.
@@ -54,14 +54,21 @@ export function leatherPalette(rgb) {
       return value;
     });
     return {diffuseLevels, detailGain};
-  });
-  return {colours, curves};
+  }
+  // The original ZPro maps used 0 for camel and 128 for black. Newer
+  // photographed materials store the measured diffuse lightness directly.
+  const curves = {0:curveFromAnchor(82),128:curveFromAnchor(14)};
+  return {colours, curves, curveFromAnchor};
 }
 
 export function shadeLeather(palette, map, offset) {
-  const curve = palette.curves[map[offset + 2] >= 128 ? 1 : 0];
-  const broad = curve.diffuseLevels[map[offset]];
-  const detail = (map[offset+1] - 128) / 5;
+  return shadeLeatherLevels(palette,map[offset],map[offset+1],map[offset+2]);
+}
+
+export function shadeLeatherLevels(palette, diffuse, grain, anchor) {
+  const curve = palette.curves[anchor] ??= palette.curveFromAnchor(anchor);
+  const broad = curve.diffuseLevels[diffuse];
+  const detail = (grain - 128) / 5;
   let value = broad + detail * curve.detailGain;
   if (value > 94) value = 94 + 5 * (1 - Math.exp(-(value - 94) / 5));
   if (value < 3) value = 3 * Math.exp((value - 3) / 3);

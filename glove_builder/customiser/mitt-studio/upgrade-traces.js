@@ -133,7 +133,7 @@ function previousZProShapes(snapshot,defaults){
   return refitFirstMittGroups(shapes,defaults,previousCrossThumbGroups);
 }
 
-function mittShapesFromSave(snapshot,defaults){
+function previousZproCordShapes(snapshot,defaults){
   const previous=previousZProShapes(snapshot,defaults);
   if(!previous||snapshot.mittVersion>=16)return previous;
   const pinky='first-base-pinky';
@@ -155,4 +155,10 @@ function mittShapesFromSave(snapshot,defaults){
   const updated=shapes.filter(s=>!isCord(s));
   updated.splice(shapes.indexOf(saved[0]),0,...defaults.filter(isCord));
   return updated;
+}
+
+function mittShapesFromSave(snapshot,defaults){
+  const shapes=previousZproCordShapes(snapshot,defaults);
+  if(!shapes||snapshot.mittVersion>=17)return shapes;
+  return refitFirstMittGroups(shapes,defaults,previousPocketAndWristGroups);
 }

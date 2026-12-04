@@ -7,6 +7,8 @@ from scipy import ndimage as ndi
 import json,re
 import peof535_guides as refine
 import peof535_pinky
+import peof535_leather_light
+import peof535_cross_palm_back
 import peof535_cross_thumb
 import peof535_cross_stitches
 import peof535_sides
@@ -181,6 +183,8 @@ def build(kind,side,file):
             donor=material_map('cross','palm',SOURCES['cross','palm'])
             response = 128+np.clip((l-mid)*.95,-100,20)+refine.recover_pocket_light(l,ids,donor[3],donor[2])
         tone[mask]=np.clip(response,20,244)[mask]
+    if kind=='cross' and side in ('back','palm'):
+        peof535_cross_palm_back.refit(side,rgb,a,ids,tone)
     if kind=='cross' and side=='thumb':
         web_finish.recover_cross_pocket(rgb,a,ids,tone)
         thread=peof535_cross_thumb.refit(rgb,a,ids,tone)
@@ -242,6 +246,16 @@ def build(kind,side,file):
             add(cat,name,(material[:,:,0]==i)&(owners==0),13,.5)
             continue
         add(cat,name,material[:,:,0]==i,3 if i==6 else 13,.5 if i==3 else .65)
+    if kind=='cross' and side=='palm':
+        pieces=peof535_cross_palm_back.pocket_components(material[:,:,0])
+        for shape in shapes:
+            if shape['cat']!='laces':
+                continue
+            x,y=np.int32(shape['pts']).T
+            hits=pieces[y,x]
+            if hits.any():
+                piece=int(np.bincount(hits[hits>0]).argmax())
+                shape.update(piece=piece,name=f'Palmveter · {piece}')
     labels=[dict(id=k,field=k,label=n,hex=c) for k,n,c in ROLES]
     title=('F-Cross' if kind=='cross' else 'First Mitt Web')+' · '+{'back':'rug','palm':'palm','thumb':'duimzijde','pinky':'pinkzijde'}[side]
     desc=dict(label='PEOF535 · '+title,w=raw.shape[1],h=raw.shape[0],legend=labels,render=f'assets/{id}.webp',idmap=f'assets/{id}-id.png',source='SSK PEOF535 · Fujispo · '+('PE2512X209047C023210' if kind=='cross' else 'PEOF535 First Mitt Web'))
@@ -251,5 +265,7 @@ def build(kind,side,file):
 j=json.loads((S/'traces.json').read_text());replaced={f'peof535-{kind}-{side}' for kind,side in SOURCES};j['shapes']=[s for s in j['shapes'] if s['view'] not in replaced]
 for (kind,side),file in SOURCES.items():
     k,desc,shapes=build(kind,side,file);j['views'][k]=desc;j['shapes'].extend(shapes)
+for kind,side in SOURCES:
+    peof535_leather_light.build(kind,side,S/'assets')
 data=json.dumps(j,separators=(',',':'));(S/'traces.json').write_text(data+'\n')
 html=S/'tracer.html';html.write_text(re.sub(r'^const DATA = .+;$',lambda _: 'const DATA = '+data+';',html.read_text(),count=1,flags=re.M))
