@@ -9,7 +9,7 @@ from PIL import Image
 from photographed_materials import image_layers
 from scipy import ndimage as ndi
 from tie_registration import register_ties
-from sms_palm_seams import fit_palm_seams
+from palm_seams import fit_palm_seams
 
 HERE = Path(__file__).resolve().parent
 STUDIO = HERE.parent / 'customiser' / 'web-studies'
@@ -156,16 +156,6 @@ def render(photos):
             def sample(layer, at=xy):
                 return cv.remap(layer,at,None,cv.INTER_LINEAR,borderMode=cv.BORDER_REPLICATE)
             light,cord,thread,cord_light,thread_light=[sample(layer) for layer in layers]
-            if trace.get('seam_runs'):
-                with Image.open(photos/trace['file']) as source:
-                    photo = np.asarray(source.convert('RGB'))
-                thread, seam_band = fit_palm_seams(photo, trace['seam_runs'], xy, cord)
-                # The donor's broad, coloured compression edge is wider than
-                # its filament. Sample neighbouring hide for the leather under it.
-                surround = np.float32((alpha > 0) & (cord < .1)) * (1 - seam_band)
-                weights = cv.GaussianBlur(surround, (0, 0), 7)
-                local = cv.GaussianBlur(light * surround, (0, 0), 7) / np.maximum(weights, .001)
-                light += .92 * seam_band * (1 - cord) * np.where(weights > .04, local - light, 0)
             if trace.get('registered_ties'):
                 # Only adapt the flat ties. Surrounding leather, its lighting
                 # and the neighbouring double seam stay on their original route.
@@ -173,6 +163,16 @@ def render(photos):
                 cord=sample(layers[1],fitted)
                 cord_light=sample(layers[3],fitted)
                 thread=np.minimum(thread,1-cord)
+            if trace.get('seam_runs'):
+                with Image.open(photos/trace['file']) as source:
+                    photo = np.asarray(source.convert('RGB'))
+                thread, seam_band = fit_palm_seams(web, photo, trace['seam_runs'], xy, cord)
+                # The donor's broad, coloured compression edge is wider than
+                # its filament. Sample neighbouring hide for the leather under it.
+                surround = np.float32((alpha > 0) & (cord < .1)) * (1 - seam_band)
+                weights = cv.GaussianBlur(surround, (0, 0), 7)
+                local = cv.GaussianBlur(light * surround, (0, 0), 7) / np.maximum(weights, .001)
+                light += .92 * seam_band * (1 - cord) * np.where(weights > .04, local - light, 0)
             native=np.median(body.reshape(-1,4)[targets[view]['samples'],:3],axis=0)
             good=(leather>180)&(lace<8)&(base[:,:,0]>base[:,:,1].astype(float)*1.6)
             weight=good.astype('float32')

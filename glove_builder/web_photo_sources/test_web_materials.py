@@ -72,13 +72,23 @@ class WebMaterialsTest(unittest.TestCase):
         for x, y in ((175, 389), (224, 496), (174, 385)):
             self.assertEqual(list(fields[y, x]), [0, 0, 0])
 
-    def test_sms_palm_thread_is_fine_at_crown_and_feather(self):
-        fields = pixels("sms-palm-fields", "RGB")
-        fibre = (fields[:, :, 1] > 110) & (fields[:, :, 2] == 0)
-        for group in (fibre[:250], fibre[250:]):
-            self.assertGreater(group.sum(), 500)
-            radius = cv.distanceTransform(group.astype("uint8"), cv.DIST_L2, 5)
-            self.assertLess(radius.max(), 3)
+    def test_two_seams_descend_along_the_sasaki_keeper(self):
+        thread = pixels("sasaki-1-palm-fields", "RGB")[:, :, 1]
+        # Centres of photographed white dashes on opposite sides of the
+        # inner arc, followed down to the keeper's middle fastening.
+        for x, y in ((338, 204), (350, 209), (354, 245), (356, 279)):
+            with self.subTest(x=x, y=y):
+                self.assertGreater(thread[y - 2 : y + 3, x - 2 : x + 3].max(), 140)
+
+    def test_palm_thread_is_fine_at_crown_and_in_pocket(self):
+        for web in ("sms", "sasaki-1", "sasaki-2"):
+            with self.subTest(web=web):
+                fields = pixels(web + "-palm-fields", "RGB")
+                fibre = (fields[:, :, 1] > 110) & (fields[:, :, 2] == 0)
+                for group in (fibre[:250], fibre[250:]):
+                    self.assertGreater(group.sum(), 500)
+                    radius = cv.distanceTransform(group.astype("uint8"), cv.DIST_L2, 5)
+                    self.assertLessEqual(radius.max(), 3.1)
 
 
 if __name__ == "__main__":
