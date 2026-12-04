@@ -264,8 +264,7 @@ function applyTrace(id,defaults,edited,map,w,h,{
     if((replaceNativeWeb||crossLayers)&&(cat==='web'||cat==='cross_post'))continue;
     const after=group(current,cat);
     const bindingBaseline=cat==='binding'&&after.find(shape=>shape.legacyCatcherBinding)?.legacyCatcherBinding;
-    const bindingGroups=bindingBaseline===22?firstCatcherBindingRefit:previousCatcherBindingGroups;
-    const bindingHistory=bindingBaseline?bindingGroups[id+'|binding']:null;
+    const bindingHistory=bindingBaseline?catcherBindingHistory(id,bindingBaseline):null;
     const before=bindingHistory?originalContours(bindingHistory):group(original,cat);
     if(equals(before,after)||cat==='cross_post')continue;
     let mask=tracePaths(after,w,h);
@@ -916,7 +915,6 @@ function controls(){
     if(key==='cross_post')return projects[model].web==='cross'&&side!=='pinky';
     if(key==='web2')return splitWeb;
     if(key==='side_panel')return sidePhoto(side);
-    if(key==='binding'&&model==='catcher'&&side==='thumb')return false;
     if(key==='web')return side!=='pinky';
     if(key==='lining')return side==='back'||(model==='first-base'&&side==='pinky')||(model==='catcher'&&side==='thumb');
     return true;

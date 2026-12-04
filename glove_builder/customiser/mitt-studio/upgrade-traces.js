@@ -209,7 +209,7 @@ function previousCrossStitchShapes(snapshot,defaults){
     shape.name.startsWith('Web 2 · korte steek ')&&!ids.has(shape.dash)));
 }
 
-function mittShapesFromSave(snapshot,defaults){
+function previousCatcherFrontBindingShapes(snapshot,defaults){
   const shapes=previousCrossStitchShapes(snapshot,defaults);
   if(!shapes||snapshot.mittVersion>=23)return shapes;
   const fromRefit=snapshot.mittVersion===22;
@@ -240,4 +240,27 @@ function mittShapesFromSave(snapshot,defaults){
   }
   // Apply the authored delta to the new mask using the geometry the author saw.
   return refitted.map(shape=>legacy.has(shape)?{...shape,legacyCatcherBinding:legacy.get(shape)}:shape);
+}
+
+function catcherBindingHistory(id,version){
+  const archive=version===23?previousCatcherSideBinding:version===22?firstCatcherBindingRefit:previousCatcherBindingGroups;
+  return archive[id+'|binding'];
+}
+
+function mittShapesFromSave(snapshot,defaults){
+  const shapes=previousCatcherFrontBindingShapes(snapshot,defaults);
+  if(!shapes||snapshot.mittVersion>=24)return shapes;
+  const refitted=refitFirstMittGroups(shapes,defaults,previousCatcherSideBinding);
+  const isPinkyWelt=shape=>shape.view==='catcher-pinky'&&shape.cat==='welting';
+  const pinkyWelts=shapes.filter(isPinkyWelt);
+  const newTips=pinkyWelts.length&&!pinkyWelts.some(shape=>shape.name.startsWith('Welting · uiteinde '))
+    ?defaults.filter(shape=>isPinkyWelt(shape)&&shape.name.startsWith('Welting · uiteinde ')):[];
+  const former=new Set(shapes),key=shape=>shape.view+'|'+shape.cat;
+  const current=new Set(defaults.filter(shape=>Object.hasOwn(previousCatcherSideBinding,key(shape)))
+    .map(shape=>JSON.stringify([shape.view,shape.name,shape.pts])));
+  return refitted.map(shape=>{
+    if(!former.has(shape)||!Object.hasOwn(previousCatcherSideBinding,key(shape)))return shape;
+    if(current.has(JSON.stringify([shape.view,shape.name,shape.pts])))return shape;
+    return {...shape,legacyCatcherBinding:23};
+  }).concat(newTips);
 }

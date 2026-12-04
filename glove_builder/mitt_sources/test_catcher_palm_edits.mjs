@@ -60,3 +60,27 @@ test('an authored bies keeps its own geometry and its historical baseline',()=>{
   assert(editedRefit.every(shape=>shape.legacyCatcherBinding===22));
   assert.deepEqual(editedRefit.map(({legacyCatcherBinding,...shape})=>shape),firstRefit);
 });
+
+test('older side saves adopt the new bies and keep authored pinky contours local',()=>{
+  const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
+  const defaults=JSON.parse(read('traces.json')).shapes;
+  const env=createContext({atob});
+  for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
+  const old=structuredClone(runInContext("originalContours(previousCatcherSideBinding['catcher-pinky|binding'])",env))
+    .map(shape=>({...shape,view:'catcher-pinky',cat:'binding'}));
+  const isSideBinding=shape=>shape.cat==='binding'&&['catcher-pinky','catcher-thumb'].includes(shape.view);
+  const isTip=shape=>shape.view==='catcher-pinky'&&shape.name.startsWith('Welting · uiteinde ');
+  const prior=defaults.filter(shape=>!isSideBinding(shape)&&!isTip(shape)).concat(old);
+  const upgrade=shapes=>structuredClone(env.mittShapesFromSave({mittVersion:23,shapes},defaults));
+  const current=upgrade(prior);
+  assert.deepEqual(current.filter(s=>isSideBinding(s)&&s.view==='catcher-thumb'),
+    defaults.filter(s=>isSideBinding(s)&&s.view==='catcher-thumb'));
+  assert.deepEqual(current.filter(isTip),defaults.filter(isTip));
+  const edited=structuredClone(prior);
+  const authored=edited.find(s=>isSideBinding(s)&&s.view==='catcher-pinky');
+  authored.pts[0][0]+=3;
+  const preserved=upgrade(edited).filter(s=>isSideBinding(s)&&s.view==='catcher-pinky');
+  assert(preserved.every(s=>s.legacyCatcherBinding===23));
+  assert.deepEqual(preserved.map(({legacyCatcherBinding,...shape})=>shape),
+    edited.filter(s=>isSideBinding(s)&&s.view==='catcher-pinky'));
+});
