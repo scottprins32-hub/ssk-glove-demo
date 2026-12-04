@@ -578,12 +578,18 @@ async function render(){
       if(!leatherPaletteByDye.has(dye))leatherPaletteByDye.set(dye,leatherPalette(targets[id]));
       return [id,leatherPaletteByDye.get(dye)];
     })):null;
-    const paleFinishRoles=model==='catcher'?Object.keys(leatherTones??{}):
+    const firstMittFinish=model==='peof535'&&project.web==='standard';
+    const paleFinishRoles=model==='catcher'||firstMittFinish?Object.keys(leatherTones??{}):
       native.webJoins?[materialIds.body,materialIds.back1,materialIds.back3]:[];
     const leatherMatte=Object.fromEntries(paleFinishRoles.map(role=>[role,paleDyeWeight(targets[role])]));
     // The pinky camera sees the strongest reflected light along the backs
     // of the fingers. Keep the ridge, but compress its dark-to-light jump.
-    const matteStrength=native.webJoins
+    // The white/pink stock plate of the First Mitt Web has a concentrated
+    // flash reflection on the side panels. Retain the rounded folds and
+    // compressed contact shadows when those panels are recoloured.
+    const matteStrength=firstMittFinish
+      ?{shadow:side==='palm'?.26:.39,highlight:.68,crease:.38,grain:.72}
+      :native.webJoins
       ?{shadow:.35,highlight:.65,crease:.30,grain:.72}
       :side==='pinky'
       ?{shadow:.49,highlight:.66,crease:.38,grain:.71}
