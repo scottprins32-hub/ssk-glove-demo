@@ -17,7 +17,18 @@ HIDE = (1, 2, 4, 8, 10, 11, 12, 13, 17)
 LUMA = np.array([0.27, 0.55, 0.18], np.float32)
 
 
-def refit(plate, catalogue, fields, seat):
+def thumb_return(shape):
+    # The first palmlace crosses two adjacent pieces here. Follow the visible
+    # crease between the navy edge and the teal roll, ignoring JPEG mottling.
+    y, x = np.indices(shape)
+    rows = (480, 484, 489, 494, 499, 504, 509, 514)
+    outer = np.interp(y, rows, (67, 67, 68, 69, 71, 73, 75, 79))
+    inner = np.interp(y, rows, (79, 81, 83, 85, 88, 90, 94, 98))
+    region = (y >= rows[0]) & (y <= rows[-1]) & (x >= 55) & (x <= 101)
+    return region, (x >= outer) & (x <= inner)
+
+
+def refit(side, plate, catalogue, fields, seat):
     """Recover the width of the rolled strip without repainting narrow welts."""
     owner, _, fibre = fields.transpose(2, 0, 1)
     leather = np.isin(owner, HIDE) & (plate[:, :, 3] > 32)
@@ -40,7 +51,13 @@ def refit(plate, catalogue, fields, seat):
     width = cv.distanceTransform(np.uint8(connected | filled), cv.DIST_L2, 5)
     roll = ndi.distance_transform_edt(width < 3.6) <= 12
     restored = (connected | filled) & leather & roll
-    added = restored & ~original
+    if side == "palm":
+        region, strip = thumb_return(owner.shape)
+        final = np.where(region, strip & leather, restored | original)
+    else:
+        final = restored | original
+    added = final & ~original
+    rejected = (owner == BINDING) & ~final
 
     # Use the same light scale as the original trim. A recovered teal pixel
     # previously used the shell exposure, which made it next to white.
@@ -49,12 +66,16 @@ def refit(plate, catalogue, fields, seat):
     updated = fields.copy()
     updated[added, 0] = BINDING
     updated[added, 1] = tone[added]
+    updated[rejected, 0] = 1
+    updated[rejected, 1] = 0
     base = seat.copy()
     # On a fractional cord edge, this exposed substrate is the same leather.
     # Preserve the measured foreground opacity and every lace piece ID.
     collar = added & (fibre > 0) & (fibre < 255)
     base[collar, 1] = BINDING
     base[collar, 2] = tone[collar]
+    under_shell = rejected & (fibre > 0) & (fibre < 255)
+    base[under_shell, 1] = 1
     return updated, base
 
 
@@ -87,6 +108,7 @@ def write(studio=STUDIO):
             return np.asarray(Image.open(assets / f"{stem}{suffix}"))
 
         fields, seat = refit(
+            side,
             read(".webp"),
             read("-catalogue-id.png"),
             read("-lace-fields.png"),

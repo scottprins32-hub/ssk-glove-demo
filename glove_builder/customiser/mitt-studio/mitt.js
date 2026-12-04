@@ -111,7 +111,8 @@ function previews(){
   $('palmTrace').href='tracer.html?view='+nativeView();
   $('palmTrace').textContent=sharedLaces?'Veters van de mitt bewerken ↗':'Palmnaden bewerken ↗';
   $('trace').textContent=sharedLaces?'Webveters bewerken ↗':'Open tracer ↗';
-  $('trace').href='tracer.html?view='+((traceBody?null:mountedWeb())||nativeView());
+  $('trace').href='tracer.html?view='+((traceBody?null:mountedWeb())||nativeView())+
+    (sharedBinding?'&part=binding':'');
   $('webSource').hidden=!isAlternate;
   $('webSource').href=model==='catcher'?'https://item.rakuten.co.jp/bbtown/pekmy044-9047-l/':'https://www.fujispo.com/view/item/000000026125';
   snapshot.set('model',model);snapshot.set('view',side);snapshot.set('web',projects[model].web);
@@ -261,7 +262,10 @@ function applyTrace(id,defaults,edited,map,w,h,{
   let uncovered=null, addedLace=null, ribbonPaint=null, mountedPaint=null;
   for(const cat of [...modelRoles(model),...(laceFinish?['cut_edge']:[]),'opening','remove','outline']){
     if((replaceNativeWeb||crossLayers)&&(cat==='web'||cat==='cross_post'))continue;
-    const before=group(original,cat),after=group(current,cat);
+    const after=group(current,cat);
+    const bindingHistory=cat==='binding'&&after.some(shape=>shape.legacyCatcherBinding)
+      ?previousCatcherBindingGroups[id+'|binding']:null;
+    const before=bindingHistory?originalContours(bindingHistory):group(original,cat);
     if(equals(before,after)||cat==='cross_post')continue;
     let mask=tracePaths(after,w,h);
     if(cat==='opening'||cat==='remove'||cat==='outline'){

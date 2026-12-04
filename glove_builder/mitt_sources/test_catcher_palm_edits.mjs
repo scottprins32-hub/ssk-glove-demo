@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {createContext,runInContext} from 'node:vm';
 import {palmPaths} from '../customiser/mitt-studio/catcher-palm-paths.js';
 
 const row={view:'catcher-palm',cat:'stitch_path',palmRow:1,pts:[[2,1],[9,1],[16,1],[23,1],[30,1]]};
@@ -22,4 +24,23 @@ test('renaming preserves the photographed thread and deletion removes its row',(
   assert.deepEqual(renamed.drawn,[]);
   assert.equal(renamed.erased,null);
   assert.equal(palmPaths([row],[],photo,width,height).present[1],0);
+});
+
+test('an authored bies keeps its own geometry and its historical baseline',()=>{
+  const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
+  const defaults=JSON.parse(read('traces.json')).shapes;
+  const env=createContext({atob});
+  for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
+  const former=view=>structuredClone(runInContext(
+    `originalContours(previousCatcherBindingGroups['${view}|binding'])`,env
+  )).map(shape=>({...shape,view,cat:'binding'}));
+  const back=former('catcher-back'),palm=former('catcher-palm');
+  const edited=structuredClone(palm);
+  edited[0].pts[0][0]+=3;
+  const current=structuredClone(env.mittShapesFromSave({mittVersion:21,shapes:[...back,...edited]},defaults));
+  assert.deepEqual(current.filter(shape=>shape.view==='catcher-back'),
+    defaults.filter(shape=>shape.view==='catcher-back'&&shape.cat==='binding'));
+  const saved=current.filter(shape=>shape.view==='catcher-palm');
+  assert(saved.every(shape=>shape.legacyCatcherBinding));
+  assert.deepEqual(saved.map(({legacyCatcherBinding,...shape})=>shape),edited);
 });

@@ -17,10 +17,8 @@ function refitUntouchedSeams(shapes, defaults) {
   return result;
 }
 
-// Compare directly with the original integer geometry. Decoding only old
-// saves avoids loading repeated arrays of points on every studio visit.
-function matchesOriginalContours(saved,[title,count,packed]){
-  if(saved.length!==count)return false;
+// Decode historical geometry only when a save from that version needs it.
+function originalContours([title,count,packed]){
   const bytes=atob(packed);
   let cursor=0;
   function integer(){
@@ -36,15 +34,22 @@ function matchesOriginalContours(saved,[title,count,packed]){
     const n=integer();
     return n&1?-(n+1)/2:n/2;
   }
-  for(const [index,shape] of saved.entries()){
-    if(shape.hidden||shape.name!==title+' '+(index+1)||shape.pts.length!==integer())return false;
+  return Array.from({length:count},(_,index)=>{
     let x=0,y=0;
-    for(const point of shape.pts){
+    const pts=Array.from({length:integer()},()=>{
       x+=delta();y+=delta();
-      if(x!==point[0]||y!==point[1])return false;
-    }
-  }
-  return cursor===bytes.length;
+      return [x,y];
+    });
+    return {name:title+' '+(index+1),pts};
+  });
+}
+
+function matchesOriginalContours(saved,history){
+  if(saved.length!==history[1])return false;
+  return originalContours(history).every(({name,pts},i)=>{
+    const shape=saved[i];
+    return !shape.hidden&&shape.name===name&&JSON.stringify(shape.pts)===JSON.stringify(pts);
+  });
 }
 
 function refitFirstMittGroups(shapes, defaults, history) {
@@ -207,5 +212,17 @@ function previousCrossStitchShapes(snapshot,defaults){
 function mittShapesFromSave(snapshot,defaults){
   const shapes=previousCrossStitchShapes(snapshot,defaults);
   if(!shapes||snapshot.mittVersion>=22)return shapes;
-  return refitFirstMittGroups(shapes,defaults,previousCatcherBindingGroups);
+  const refitted=refitFirstMittGroups(shapes,defaults,previousCatcherBindingGroups);
+  const key=shape=>shape.view+'|'+shape.cat;
+  const legacy=new Set();
+  for(const id of Object.keys(previousCatcherBindingGroups)){
+    const saved=shapes.filter(shape=>key(shape)===id);
+    const fresh=defaults.filter(shape=>key(shape)===id);
+    const alreadyCurrent=saved.length===fresh.length&&saved.every((shape,i)=>
+      !shape.hidden&&shape.name===fresh[i].name&&JSON.stringify(shape.pts)===JSON.stringify(fresh[i].pts));
+    if(!alreadyCurrent)saved.forEach(shape=>legacy.add(shape));
+  }
+  // Keep the author's points, and compare them against what the author saw.
+  // This retains the refit everywhere the older save did not make an edit.
+  return refitted.map(shape=>legacy.has(shape)?{...shape,legacyCatcherBinding:true}:shape);
 }
