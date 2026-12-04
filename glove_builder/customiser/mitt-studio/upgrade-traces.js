@@ -157,8 +157,17 @@ function previousZproCordShapes(snapshot,defaults){
   return updated;
 }
 
-function mittShapesFromSave(snapshot,defaults){
+function previousPocketShapes(snapshot,defaults){
   const shapes=previousZproCordShapes(snapshot,defaults);
   if(!shapes||snapshot.mittVersion>=17)return shapes;
   return refitFirstMittGroups(shapes,defaults,previousPocketAndWristGroups);
+}
+
+function mittShapesFromSave(snapshot,defaults){
+  const shapes=previousPocketShapes(snapshot,defaults);
+  if(!shapes||snapshot.mittVersion>=18)return shapes;
+  // The study has its own canvas coordinates. Add its defaults only when
+  // opening an older save; every original mount keeps its existing artwork.
+  const existing=new Set(shapes.map(s=>s.view));
+  return shapes.concat(defaults.filter(s=>s.view.startsWith('first-base-fit-')&&!existing.has(s.view)));
 }
