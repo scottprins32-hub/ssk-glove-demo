@@ -7,7 +7,7 @@ const env=createContext({atob});
 for(const f of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(load(f),env);
 const former=structuredClone(runInContext('originalCrossPalmThread',env));
 const defaults=JSON.parse(load('traces.json')).shapes.filter(shape=>!['catcher-ii-thumb-photo','catcher-3300-back','catcher-3350-back','catcher-3300-palm'].includes(shape.view) &&
-    !(shape.view==='first-base-back'&&['back1','back2','back3'].includes(shape.cat)));
+    !(['first-base-back','first-base-thumb','first-base-pinky'].includes(shape.view)&&['back1','back2','back3'].includes(shape.cat)));
 const named=s=>s.view===former.view&&s.name.startsWith('Web 2 · Stiksel ');
 const newer=snapshot=>structuredClone(env.mittShapesFromSave(snapshot,defaults));
 

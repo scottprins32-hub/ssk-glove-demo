@@ -250,8 +250,8 @@ function catcherBindingHistory(id,version){
 
 function mittShapesFromSave(snapshot,defaults){
   const shapes=previousCatcherFrontBindingShapes(snapshot,defaults);
-  if(!shapes||snapshot.mittVersion>=28)return shapes;
-  const addedViews=new Set(['catcher-3300-palm']);
+  if(!shapes||snapshot.mittVersion>=29)return shapes;
+  const addedViews=new Set(snapshot.mittVersion>=28?[]:['catcher-3300-palm']);
   if(!(snapshot.mittVersion>=27)){
     addedViews.add('catcher-3300-back');
     addedViews.add('catcher-3350-back');
@@ -260,8 +260,11 @@ function mittShapesFromSave(snapshot,defaults){
   for(const shape of shapes)addedViews.delete(shape.view);
   const firstBasePanels=new Set(snapshot.mittVersion>=27?[]:['back1','back2','back3']);
   for(const shape of shapes)if(shape.view==='first-base-back')firstBasePanels.delete(shape.cat);
+  const zproSides=new Set(['first-base-thumb|back1','first-base-thumb|back2','first-base-pinky|back3']);
+  const group=shape=>shape.view+'|'+shape.cat;
+  for(const shape of shapes)zproSides.delete(group(shape));
   const photoRows=defaults.filter(shape=>addedViews.has(shape.view)||
-    (shape.view==='first-base-back'&&firstBasePanels.has(shape.cat)));
+    (shape.view==='first-base-back'&&firstBasePanels.has(shape.cat))||zproSides.has(group(shape)));
   if(snapshot.mittVersion>=25)return photoRows.length?shapes.concat(photoRows):shapes;
   const fromSideRefit=snapshot.mittVersion===24;
   const key=shape=>shape.view+'|'+shape.cat;

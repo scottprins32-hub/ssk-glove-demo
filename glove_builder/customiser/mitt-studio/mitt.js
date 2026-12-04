@@ -48,6 +48,7 @@ const catcherPanels={back1:'Rug 1 · buitenschaal',back2:'Rug 2 · duimplaat',ba
 const catcherRoles=originalRoles.concat(Object.keys(catcherPanels));
 zoneNames.cross_post='Web 2 · middenband';
 const zproBackFields=['back1','back2','back3'];
+const zproFieldsByView={back:zproBackFields,thumb:['back1','back2'],pinky:['back3'],palm:[]};
 const zproRoles=originalRoles.concat('cross_post',zproBackFields);
 const modelRoles=id=>id==='peof535'?photoRoles:id==='catcher'?catcherRoles:zproRoles;
 const panelViews={back:['back1','back2','back3','back4','back5','welting','thumb_loop','pinky_loop','adjuster','uloop'],thumb:['back2','thumb_loop'],pinky:['back1','back3','back4','back5','welting','pinky_loop','adjuster','uloop'],palm:[]};
@@ -223,7 +224,7 @@ function view(id,legacyCords=false){
   const stack=backing||(nativeCatcher&&id!=='catcher-palm')?decode('assets/'+id+'-lace-stack'+ribbonFormat):null;
   const seams=id==='catcher-palm'?decode('assets/catcher-palm-seams.png'):null;
   const zpro=/^first-base-(back|palm|thumb)$/.test(id);
-  const firstBasePanels=id==='first-base-back'?decode('assets/first-base-back-parts.png'):null;
+  const firstBasePanels=/^first-base-(back|thumb|pinky)$/.test(id)?decode('assets/'+id+'-parts.png'):null;
   const uncoveredLeather=nativeCatcher?decode('assets/'+id+'-uncovered-light.webp'):null;
   const hasLeather=fitted||nativeCatcher||catcherProductAsset(id)||id==='catcher-ii-thumb-photo'||/^catcher-ii-(back|palm|thumb)$/.test(id)||
     /^(first-base|peof535-(standard|cross))-(back|palm|thumb|pinky)$/.test(id);
@@ -639,6 +640,11 @@ async function render(){
       if(zone>=materialIds.back1&&zone<=materialIds.back3&&(baseMaterials[i]===materialIds.body||baseMaterials[i]===materialIds.side_panel))
         nativeMaterials[i]=zone;
     }
+    // At a pinky lace's soft edge or after retracing a wrap, dye the
+    // photographed leather beneath it with the same Back 3 swatch.
+    const pinkyBackDye=id==='first-base-pinky'&&project.colours.back3;
+    const pinkySeatRole=(role,i)=>pinkyBackDye&&role===materialIds.body&&baseMaterials[i]!==7&&native.firstBasePanels?.[i+1]===materialIds.back3
+      ?materialIds.back3:role;
     const corrected=applyTrace(id,traceDefaults,saved,nativeMaterials,w,h,{
       legacy:native.mapping.data, threads:native.threads, backing:native.laceSeat??native.backing,
       stack:native.stack, crossLayers:native.cross&&!mounted?native:null,
@@ -831,7 +837,7 @@ async function render(){
         const paint=edits?.ribbonPaint,k=4*j;
         if(paint?.[k]&&edits.addedLace[j]&&!edits.uncovered[j]){
           const opacity=paint[k]/255;
-          const under=paint[k+1],baseAlpha=under?platePixels[i+3]/255:0;
+          const under=pinkySeatRole(paint[k+1],i),baseAlpha=under?platePixels[i+3]/255:0;
           const total=opacity+(1-opacity)*baseAlpha;
           const face=tones[label][edits.addedLace[j]];
           const base=tones[under]?.[paint[k+2]]??platePixels.subarray(i,i+3);
@@ -860,8 +866,9 @@ async function render(){
           const lower=underlying?.[i]&&!edits?.removedPieces.has(underlying[i])?underlying[i]:0;
           const lowerRole=lower>128?materialIds.pinky_loop:materialIds.laces;
           const seatLight=native.zproCords?.seatLight;
-          const substrate=seatLight?.[i]&&leatherTones[seat[i+1]]
-            ?shadeLeather(leatherTones[seat[i+1]],seatLight,i):tones[seat[i+1]]?.[seat[i+2]];
+          const seatRole=pinkySeatRole(seat[i+1],i);
+          const substrate=seatLight?.[i]&&leatherTones[seatRole]
+            ?shadeLeather(leatherTones[seatRole],seatLight,i):tones[seatRole]?.[seat[i+2]];
           const base=lower&&!lifted?tones[lowerRole][underlying[i+1]]:substrate;
           let surface=null,coverage=0;
           if(lifted>=2){surface=tones[lowerRole][underlying[i+1]];coverage=1;}
@@ -991,7 +998,7 @@ async function render(){
       for(let j=0,i=0;j<w*h;j++,i+=4){
         if(!shadow[i+1]||corrected.addedLace?.[j]||corrected.cut?.[j]||corrected.uncovered[j]>=2)continue;
         if(!corrected.uncovered[j]&&!corrected.removedPieces.has(shadow[i]))continue;
-        const zone=seat[i+1],opacity=shadow[i+1]/255;
+        const zone=pinkySeatRole(seat[i+1],i),opacity=shadow[i+1]/255;
         const colour=seatLight[i]&&leatherTones[zone]?shadeLeather(leatherTones[zone],seatLight,i):tones[zone]?.[seat[i+2]];
         const underAlpha=colour?shadow[i+2]:0,oldAlpha=output.data[i+3];
         const alpha=underAlpha*opacity+oldAlpha*(1-opacity);
@@ -1067,7 +1074,7 @@ function controls(){
   const photoModel=model==='peof535';
   const splitWeb=photoModel||model==='first-base'&&projects[model].web!=='cross'&&side!=='pinky';
   const visibleRoles=modelRoles(model).filter(key=>{
-    if(model==='first-base'&&zproBackFields.includes(key))return side==='back';
+    if(model==='first-base'&&zproBackFields.includes(key))return zproFieldsByView[side].includes(key);
     if(isCatcherBack())return ['web','laces','binding','lining','stitching','back1','back2','welting','belt'].includes(key);
     if(isCatcher3300Palm())return ['palm','web','toe','binding','laces','stitching'].includes(key);
     if(isThumbPhoto())return ['body','web','laces','binding','lining','stitching','back1','back2','back3','thumb_loop'].includes(key);
