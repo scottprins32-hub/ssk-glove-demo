@@ -135,8 +135,8 @@ function previews(){
   reference.src=model==='first-base'&&!isAlternate?'assets/zpro-cross-reference.webp':'assets/'+referenceModel+'-'+(projects[model].web==='fit'?'standard':projects[model].web)+'-reference.webp';
   reference.alt=$('web').selectedOptions[0].textContent;
   const webLabel=$('web').selectedOptions[0].textContent;
-  $('summary').textContent=isThumbPhoto()?viewLabel+' · '+webLabel+
-    localText(' · gefotografeerde hoek',' · photographed angle'):
+  $('summary').textContent=isThumbPhoto()?'PEKMY044 · '+webLabel+
+    localText(' · lage duimzijde (productfoto)',' · lower thumb angle (product photo)'):
     previewMode?viewLabel+' · '+webLabel+
     (model==='catcher'&&isAlternate&&side!=='pinky'?localText(' · fotomontage',' · photo composite'):''):
     sourceMode==='web'?
@@ -1019,7 +1019,7 @@ function controls(){
   $('thumbPhotoStudy').hidden=!hasThumbChoice();
   $('thumbPhotoStudy').setAttribute('aria-pressed',String(isThumbPhoto()));
   $('thumbPhotoStudy').textContent=isThumbPhoto()?localText('Terug naar montage','Back to composite'):
-    localText('Gefotografeerde hoek','Photo angle');
+    localText('PEKMY044-foto','PEKMY044 photo');
   $('sourcePhoto').hidden=false;
   $('sourcePhoto').setAttribute('aria-pressed',String(sourceMode==='base'));
   $('sourcePhoto').textContent=sourceMode==='base'?'Terug naar ontwerp':(webSourcePhoto()||model==='first-base'&&projects[model].web!=='cross')?'Foto basismitt':'Productfoto';
