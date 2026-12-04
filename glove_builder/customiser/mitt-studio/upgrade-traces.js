@@ -163,11 +163,22 @@ function previousPocketShapes(snapshot,defaults){
   return refitFirstMittGroups(shapes,defaults,previousPocketAndWristGroups);
 }
 
-function mittShapesFromSave(snapshot,defaults){
+function previousFittedWebShapes(snapshot,defaults){
   const shapes=previousPocketShapes(snapshot,defaults);
   if(!shapes||snapshot.mittVersion>=18)return shapes;
   // The study has its own canvas coordinates. Add its defaults only when
   // opening an older save; every original mount keeps its existing artwork.
   const existing=new Set(shapes.map(s=>s.view));
   return shapes.concat(defaults.filter(s=>s.view.startsWith('first-base-fit-')&&!existing.has(s.view)));
+}
+
+function mittShapesFromSave(snapshot,defaults){
+  const shapes=previousFittedWebShapes(snapshot,defaults);
+  if(!shapes||snapshot.mittVersion>=19)return shapes;
+  const refitted=refitFirstMittGroups(shapes,defaults,originalCrossCrownGroups);
+  const former=originalCrossPalmThread;
+  const misplaced=refitted.find(s=>s.view===former.view&&s.cat===former.cat&&s.name===former.name);
+  if(!misplaced||misplaced.hidden||JSON.stringify(misplaced.pts)!==JSON.stringify(former.pts))return refitted;
+  const rows=defaults.filter(s=>s.view===former.view&&s.cat==='stitching'&&s.name.startsWith('Web 2 · Stiksel '));
+  return refitted.filter(s=>s!==misplaced).concat(rows);
 }

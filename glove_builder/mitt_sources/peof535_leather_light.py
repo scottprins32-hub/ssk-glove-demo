@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import peof535_pocket_rim
 import peof535_pale_pocket
+import peof535_pale_web
 from peof535_cross_palm_back import pocket_components
 from peof535_guides import recover_pocket_light
 from PIL import Image
@@ -112,6 +113,8 @@ def build(kind, side, assets=ASSETS):
     Image.fromarray(packed).save(
         assets / (stem + "-leather-light.webp"), lossless=True, method=6
     )
+    if kind == "cross" and side in peof535_pale_web.VIEWS:
+        peof535_pale_web.build(side,assets)
     if (kind, side) == ("cross", "palm"):
         peof535_pocket_rim.build(assets)
         peof535_pale_pocket.build(assets)

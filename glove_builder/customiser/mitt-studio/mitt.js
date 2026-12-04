@@ -132,13 +132,15 @@ function view(id,legacyCords=false){
   const laceSeat=nativeCatcher?decode('assets/'+id+'-lace-seat.png'):null;
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
   const fitted=/^first-base-fit-(back|palm|thumb)$/.test(id);
-  const thread=(fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||id==='peof535-cross-thumb')?decode('assets/'+id+'-thread.png'):null;
+  const thread=(fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
   const registeredCord=fitted?decode('assets/'+id+'-cord.webp'):null;
   const cordShadow=fitted&&!id.endsWith('-palm')?decode('assets/'+id+'-cord-shadow.webp'):null;
   const stitchPieces=id==='peof535-cross-thumb'?decode('assets/'+id+'-stitch-pieces.png'):null;
   const zproPinky=id==='first-base-pinky'&&!legacyCords;
   const pinkyRibbons=/^peof535-(standard|cross)-pinky$/.test(id)||zproPinky;
   const ribbonFormat=zproPinky?'.webp':'.png';
+  const paleWeb=/^peof535-cross-(back|palm|thumb)$/.test(id)?
+    decode('assets/'+id+'-pale-web-light.webp'):null;
   const fCrossPalm=id==='peof535-cross-palm';
   const pocketSeat=fCrossPalm?decode('assets/'+id+'-pocket-seat.webp'):null;
   const pocketRim=fCrossPalm?Promise.all(['pocket-rim','pocket-rim-light','pale-light'].map(part=>
@@ -157,7 +159,7 @@ function view(id,legacyCords=false){
   const cross=zpro?decode('assets/'+id+'-cross-fields.png'):null;
   const crossBacking=zpro?decode('assets/'+id+'-cross-backing.png'):null;
   const railBacking=zpro?decode('assets/'+id+'-rail-backing.png'):null;
-  const pending=Promise.all([decode('assets/'+id+(zproPinky?'-trace-photo.webp':'.webp')),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather,pinkyMaps,pocketSeat,uncoveredLeather,registeredCord,cordShadow,pocketRim]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage,zproMaps,pocketImage,uncoveredImage,registeredCordImage,cordShadowImage,pocketRimImages])=>{
+  const pending=Promise.all([decode('assets/'+id+(zproPinky?'-trace-photo.webp':'.webp')),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather,pinkyMaps,pocketSeat,uncoveredLeather,registeredCord,cordShadow,pocketRim,paleWeb]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage,zproMaps,pocketImage,uncoveredImage,registeredCordImage,cordShadowImage,pocketRimImages,paleWebImage])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -172,7 +174,7 @@ function view(id,legacyCords=false){
       return ctx.getImageData(0,0,temp.width,temp.height).data;
     }
     const zproCords=zproMaps&&{fields:readLayer(zproMaps[0]),seatLight:readLayer(zproMaps[1]),deep:readLayer(zproMaps[2]),shadow:readLayer(zproMaps[3])};
-    return {pixels,mapping,registeredCord:readLayer(registeredCordImage),cordShadow:readLayer(cordShadowImage),zproCords,pocketSeat:readLayer(pocketImage),pocketRim:pocketRimImages?.map(readLayer),leatherLight:readLayer(leatherImage),uncoveredLeather:readLayer(uncoveredImage),catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
+    return {pixels,mapping,registeredCord:readLayer(registeredCordImage),cordShadow:readLayer(cordShadowImage),zproCords,pocketSeat:readLayer(pocketImage),pocketRim:pocketRimImages?.map(readLayer),paleWeb:readLayer(paleWebImage),leatherLight:readLayer(leatherImage),uncoveredLeather:readLayer(uncoveredImage),catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
   }).catch(error=>{viewCache.delete(key);throw error});
   viewCache.set(key,pending);
   return pending;
@@ -487,6 +489,17 @@ function paleLeatherTone(channel, light){
   return diffuse+headroom*(1-Math.exp(-.43*diffuse*(light-1)/headroom));
 }
 
+function paleDyeWeight([r,g,b]){
+  const luma=.2126*r+.7152*g+.0722*b;
+  return Math.max(0,Math.min(1,(luma-146)/91));
+}
+
+function shadePaleWeb(rgb,role,offset,map,mix,palettes){
+  if(map?.[offset+2]!==role||!mix[role])return rgb;
+  const finish=shadeLeatherLevels(palettes[role],map[offset],map[offset+1],88);
+  return rgb.map((c,i)=>c+(finish[i]-c)*mix[role]);
+}
+
 const productPhotos=new Map();
 async function render(){
   const id=nativeView(), mounted=sourceMode?null:mountedWeb(), revision=++ticket;
@@ -573,9 +586,12 @@ async function render(){
       : webEdits?.stitchChanged?webEdits.stitches:[];
     const [rim,rimLight,paleField]=native.pocketRim??[];
     const pocketDye=leatherTones?.[materialIds.body];
-    const [red,green,blue]=targets[materialIds.body];
-    const luma=.2126*red+.7152*green+.0722*blue;
-    const paleMix=paleField?Math.max(0,Math.min(1,(luma-146)/91)):0;
+    const paleMix=paleField?paleDyeWeight(targets[materialIds.body]):0;
+    const paleWeb=native.paleWeb;
+    const webMix=paleWeb?{
+      [materialIds.web]:paleDyeWeight(targets[materialIds.web]),
+      [materialIds.web2]:paleDyeWeight(targets[materialIds.web2])
+    }:null;
     const seamMask=seamPaths.length?draw.createImageData(w,h):null;
     const palm=native.palmSeams?palmPaths(defaults.shapes,corrected?.stitches,native.palmSeams,w,h):null;
     const palmMask=palm?.drawn.length?draw.createImageData(w,h):null;
@@ -755,7 +771,8 @@ async function render(){
       if(coverage&&label===sourceRole&&!edits?.erasedThread?.[j]){
         const skin=leatherTones?.[threads[i]];
         const lighting=insert?plate.leatherLight:native.leatherLight;
-        const hide=skin&&lighting?.[i]?shadeLeather(skin,lighting,i):tones[threads[i]][threads[i+1]];
+        const underlying=skin&&lighting?.[i]?shadeLeather(skin,lighting,i):tones[threads[i]][threads[i+1]];
+        const hide=paleWeb?shadePaleWeb(underlying,threads[i],i,paleWeb,webMix,leatherTones):underlying;
         const fibre=tones[materialIds.stitching][sourceRole===materialIds.stitching?tone:128];
         for(let c=0;c<3;c++)output.data[i+c]=hide[c]+(fibre[c]-hide[c])*coverage/255;
       }else if(row&&palm.present[row]&&!palm.erased?.[j]&&native.palmSeams[i+2]&&
@@ -777,6 +794,7 @@ async function render(){
         const surfaceLight=!crossEdit&&!edits?.uncovered?.[j]&&!edits?.revealed?.[j]
           &&leatherTones?.[label]&&light?.[i];
         let rgb=surfaceLight?shadeLeather(leatherTones[label],light,i):tones[label][tone];
+        if(paleWeb&&surfaceLight)rgb=shadePaleWeb(rgb,label,i,paleWeb,webMix,leatherTones);
         const pocketPiece=native.pocketSeat?.[i];
         const liftedPocket=pocketPiece&&label===materialIds.body&&(pocketPiece<128||edits?.removedPieces.has(pocketPiece-128));
         if(liftedPocket){

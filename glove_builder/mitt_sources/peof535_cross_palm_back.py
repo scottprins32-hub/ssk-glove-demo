@@ -273,12 +273,63 @@ def palm(rgb, alpha, owners, xx, yy):
     owners[nearby] = 1
 
 
+def crossbar_thread(rgb,alpha,owners):
+    # The long sewn row on the red crossbar runs beside separate wrap laces.
+    # Small yellow flecks along this narrow ribbon are thread, not lace.
+    centre=[(201,313),(211,296),(222,279),(237,263),(252,249),(270,233),
+            (290,218),(312,205),(334,193),(354,185)]
+    run=stroke(owners.shape,centre,16)
+    r,g,b=rgb.astype(np.float32).transpose(2,0,1)
+    gold=(g-b>=7)&(g>=.32*r)&(r>36)
+    _,labels,stats,_=cv.connectedComponentsWithStats(np.uint8(owners==3))
+    lace=(owners==3)&(stats[labels,cv.CC_STAT_AREA]<140)
+    thread=run & gold & (alpha>180) & (lace|(owners==9))
+    owners[thread]=6
+    return thread
+
+
+def crossbar_layer(mask,rgb,owners,tones):
+    """The actual sewn row keeps both its opacity and the web below it."""
+    layer=np.zeros((*owners.shape,3),np.uint8)
+    ys,xs=np.where(mask)
+    if not len(ys):return layer
+    is_web=(owners==9)
+    _,near=cv.distanceTransformWithLabels(np.uint8(~is_web),cv.DIST_L2,5,labelType=cv.DIST_LABEL_PIXEL)
+    lookup=np.zeros(1+near.max(),np.uint8)
+    lookup[near[is_web]]=tones[is_web]
+    r,g,b=rgb.astype(np.float32).transpose(2,0,1)
+    amount=np.clip((g-b-3)*255/23,112,250)
+    layer[ys,xs,0]=9
+    layer[ys,xs,1]=lookup[near[ys,xs]]
+    layer[ys,xs,2]=np.rint(amount[ys,xs])
+    return layer
+
+
+def dorsal_web_crown(rgb,alpha,owners):
+    # The upper black roll continues behind the yellow crown lace and the
+    # red diagonal. Trace the visible join, using the red photograph to keep
+    # the ends of both strips independent where they touch.
+    crown=np.zeros(owners.shape,np.uint8)
+    path=[(448,73),(461,64),(482,67),(506,76),(527,88),(545,103),(562,124),
+          (563,135),(551,148),(541,143),(532,128),(518,116),(502,104),
+          (485,94),(466,86),(449,84)]
+    cv.fillPoly(crown,[np.int32(path)],1)
+    r,g,b=rgb.astype(np.float32).transpose(2,0,1)
+    black=(r-g<17)&(r-b<29)
+    region=(crown>0)&black&(alpha>0)&np.isin(owners,[1,2,9,10])
+    owners[region]=2
+
+
 def refit(side, rgb, alpha, owners, tones):
     # Express all guides in the same coordinates as the tracer and its exports.
     yy, xx = np.indices(owners.shape) + 24
     original = owners.copy()
+    recovered=None
     if side == "back":
         dorsal_wrist(rgb, owners, xx, yy)
+        corrected=np.pad(owners,24)
+        dorsal_web_crown(np.pad(rgb,((24,24),(24,24),(0,0))),np.pad(alpha,24),corrected)
+        owners[:]=corrected[24:-24,24:-24]
     else:
 
         def pad(a):
@@ -287,6 +338,7 @@ def refit(side, rgb, alpha, owners, tones):
         framed = pad(owners)
         fy, fx = np.indices(framed.shape)
         palm(pad(rgb), pad(alpha), framed, fx, fy)
+        recovered=crossbar_thread(pad(rgb),pad(alpha),framed)[24:-24,24:-24]
         owners[:] = framed[24:-24, 24:-24]
     luminance = rgb @ np.float32([0.27, 0.55, 0.18])
     changed = original != owners
@@ -302,6 +354,8 @@ def refit(side, rgb, alpha, owners, tones):
         tones[changed & (owners == role)] = np.clip(response, 20, 244)[
             changed & (owners == role)
         ]
+    if recovered is not None:
+        return crossbar_layer(recovered,rgb,owners,tones)
 
 
 def pocket_components(owner):
