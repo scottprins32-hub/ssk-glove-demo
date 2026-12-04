@@ -1,7 +1,8 @@
 """Regression checks for the optional photographic mount, including legacy edges."""
 import unittest
+import cv2 as cv
 import numpy as np
-from zpro_first_mitt import MOUNTS, read
+from zpro_first_mitt import CLOSED_EDGE, MOUNTS, close_donor_apertures, read
 
 
 class FirstMittStudy(unittest.TestCase):
@@ -13,10 +14,33 @@ class FirstMittStudy(unittest.TestCase):
                 original=read(previous,'.webp')
                 plate=read(fitted,'.webp')
                 owners=read(previous,'-id.png')
+                mounted=read(fitted,'-id.png')
                 shared=owners[:,:,2]<128
-                np.testing.assert_array_equal(original[:,:,3],plate[:,:,3])
-                np.testing.assert_array_equal(original[shared],plate[shared])
-                np.testing.assert_array_equal(owners[shared],read(fitted,'-id.png')[shared])
+                continuation=np.zeros(shared.shape,np.uint8)
+                if side in CLOSED_EDGE:
+                    for guide in CLOSED_EDGE[side]:
+                        points=np.int32([pair.split(',') for pair in guide.split()])
+                        cv.fillPoly(continuation,[points],1)
+                apertures=close_donor_apertures(original[:,:,3],side)&(mounted[:,:,2]>=128)
+                expected_closed={'back':230,'palm':49,'thumb':47}
+                self.assertEqual(np.count_nonzero(apertures),expected_closed[side])
+                continuation[apertures]=1
+                recovered=shared & (mounted[:,:,2]>=128)
+                self.assertFalse(np.any(recovered & (continuation==0)))
+                unchanged=shared & ~recovered
+                np.testing.assert_array_equal(original[:,:,3][~apertures],plate[:,:,3][~apertures])
+                self.assertTrue(np.all(plate[:,:,3][apertures]==255))
+                np.testing.assert_array_equal(original[unchanged],plate[unchanged])
+                np.testing.assert_array_equal(owners[unchanged],mounted[unchanged])
+
+    def test_no_inherited_lace_ids_inside_the_mounted_web(self):
+        for side in MOUNTS:
+            with self.subTest(side=side):
+                fitted='first-base-fit-'+side
+                mounted=read(fitted,'-id.png')
+                cord=read(fitted,'-cord.webp')[:,:,1]
+                dyed_lace=(mounted[:,:,2]>=128)&(mounted[:,:,0]==3)
+                self.assertFalse(np.any(dyed_lace & (cord<128)))
 
     def test_every_liftable_lace_has_a_lit_substrate(self):
         for side in MOUNTS:

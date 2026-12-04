@@ -181,6 +181,78 @@ def contours(view, ids, active):
     return shapes
 
 
+
+# Inner runs of the ZPro cuff and binding in the original 900×1000 cameras.
+# The alternative web goes underneath these photographed attachment loops.
+ZPRO_ATTACHMENTS = {
+    'back': (
+        "452,138 447,165 434,194 427,222 412,250 402,278 393,308 390,338 "
+        "387,373 382,406 391,443 411,475 443,504 478,526 511,545 549,562 "
+        "586,575 622,577 662,567 696,552 725,527 751,499 772,465 785,431 "
+        "795,395 804,362 808,328 807,302",
+        27,
+    ),
+    'palm': (
+        "74,313 102,297 133,267 166,239 204,208 241,178 278,158 316,143 349,140 "
+        "359,169 376,205 390,245 412,283 432,319 453,351 453,384 420,416 388,447 "
+        "354,476 314,511 280,518 254,480 229,445 207,409 179,372 145,339 106,321",
+        21,
+    ),
+    'thumb': (
+        "408,301 398,330 394,361 391,392 407,433 441,456 469,477 508,489 "
+        "551,499 596,508 638,519 677,528 712,542 746,553 771,552 789,524 "
+        "801,490 811,454 819,418 821,380 814,350",
+        24,
+    ),
+}
+THUMB_WELT = "817,320 848,342 864,410 841,484 806,550 770,584 755,579 768,552 779,518 790,485 801,449 810,412 817,374"
+THUMB_CROWN_TIE = "520,306 531,280 549,260 567,252 576,264 569,282 555,303 546,312"
+CLOSED_EDGE = {
+    'back': (
+        "392,406 421,424 457,452 501,480 550,503 591,511 626,516 654,510 "
+        "679,501 700,504 716,515 733,523 741,530 729,545 702,555 674,562 "
+        "638,566 596,567 551,558 514,545 475,529 439,505 409,477 396,453",
+        "640,188 665,195 694,218 696,239 675,241 650,225 637,208",
+        "405,386 439,404 460,427 450,437 425,430 405,418",
+    ),
+    'thumb': (
+        "544,281 566,273 592,281 619,289 643,287 667,291 695,298 "
+        "719,307 730,319 710,329 678,321 643,314 609,303 572,295 551,294",
+        "614,489 643,496 673,503 700,510 725,518 757,526 775,520 "
+        "768,538 753,541 725,533 699,526 672,518 642,510 613,505",
+        "726,342 749,342 755,369 731,369",
+        "756,484 777,484 777,517 756,517",
+    ),
+}
+CLOSED_APERTURES = {
+    'back': ((575,143),(710,230)),
+    'palm': ((115,340),(438,360)),
+    'thumb': ((654,302),),
+}
+
+
+def close_donor_apertures(alpha,side):
+    core=alpha>=128
+    holes=ndi.binary_fill_holes(core)&~core
+    labels=ndi.label(holes)[0]
+    traced={labels[y,x] for x,y in CLOSED_APERTURES.get(side,())}-{0}
+    return np.isin(labels,list(traced))
+
+
+
+def attachment_windows(shape,side):
+    path,width=ZPRO_ATTACHMENTS[side]
+    points=np.int32([pair.split(',') for pair in path.split()])
+    ribbon=np.zeros(shape,np.uint8)
+    cv.polylines(ribbon,[points],False,1,width)
+    welt=np.zeros(shape,np.uint8)
+    if side=='thumb':
+        points=np.int32([pair.split(',') for pair in THUMB_WELT.split()])
+        cv.fillPoly(welt,[points],1)
+        points=np.int32([pair.split(',') for pair in THUMB_CROWN_TIE.split()])
+        cv.fillPoly(ribbon,[points],1)
+    return ribbon>0,welt>0
+
 def build(side):
     view='first-base-standard-'+side
     fitted='first-base-fit-'+side
@@ -190,9 +262,39 @@ def build(side):
     base=read('first-base-'+side,'-id.png')
     old=target[:,:,0].copy()
     footprint=target[:,:,2]>=128
+    cross=read('first-base-'+side,'-cross-fields.png')
     if side in ('back','palm'):
-        cross=read('first-base-'+side,'-cross-fields.png')
         footprint &= ~((base[:,:,0]==2)&~np.isin(cross[:,:,0],[2,20])&(cross[:,:,1]==0))
+    shell=read('first-base-'+side,'.webp')
+    attachments,outer_welt=attachment_windows(old.shape,side)
+    photographic_shell=(shell[:,:,3]>0)
+    recovered=np.zeros(old.shape,np.uint8)
+    if side in CLOSED_EDGE:
+        for guide in CLOSED_EDGE[side]:
+            points=np.int32([pair.split(',') for pair in guide.split()])
+            cv.fillPoly(recovered,[points],1)
+        # Continue the closed panel over exposed ties and deep recesses
+        # of the original cross-web within the photographed shell.
+        candidate=np.isin(cross[:,:,0],[1,2,3,20])&(recovered>0)&photographic_shell&(plate[:,:,3]>0)
+        new_surface=candidate & ~footprint
+        footprint |= candidate
+        plate[new_surface,:3]=shell[new_surface,:3]
+        target[:,:,2][new_surface]=255
+    photographed=(cross[:,:,0]==3)&(base[:,:,0]==3)&attachments
+    if side=='back':
+        yy,xx=np.ogrid[:old.shape[0],:old.shape[1]]
+        # The hanging cross-web ties are removed from the insert side of
+        # the joint. Their sewn-in outer turns stay on the original cuff.
+        photographed &= ~((recovered>0)&(((xx>=405)&(yy<450))|((xx<714)&(yy<533))))
+    apertures=close_donor_apertures(plate[:,:,3],side)&~(photographed|outer_welt)
+    footprint |= apertures
+    recovered[apertures]=1
+    target[:,:,2][apertures]=255
+    plate[:,:,3][apertures]=255
+    keep=footprint & (photographed|outer_welt)
+    footprint &= ~keep
+    target[:,:,2][keep]=0
+    plate[keep,:3]=shell[keep,:3]
     src=np.float32(SOURCES[side])*(1 if side=='thumb' else 700/475)+24
     dst=np.float32(MOUNTS[side])*old.shape[1]/540
     xy,depth=registration(old.shape,src,dst)
@@ -314,14 +416,18 @@ def build(side):
     distance, boundary=ndi.distance_transform_edt(~on_grid,return_indices=True)
     boundary=tuple(boundary)
     fringe=footprint & ~active & (plate[:,:,3]>0)
-    sourced=fringe & (distance<70)
+    sourced=fringe & ((distance<70)|(recovered>0))
     if side=='palm':
         # The lower return curves into the existing ZPro palm. Extending a
         # rail onto this shell would make a square notch in the pocket.
-        sourced &= (old!=1)&(distance<6)
+        sourced &= apertures | ((old!=1)&(distance<6))
     continuation=under[boundary]
-    target[sourced,0]=continuation[sourced]
-    target[sourced,2]=255
+    # The unregistered lip belongs to the nearest leather panel. The old
+    # plate's lace IDs here include tails from the original crossed web.
+    # Only cords transferred from the donor or on the host rim remain visible.
+    stray=fringe & (old==3)
+    target[sourced|stray,0]=continuation[sourced|stray]
+    target[sourced|stray,2]=255
     for role in (1,2,9):
         valid_panel=active & (under==role)
         band=fringe & (target[:,:,0]==role)
@@ -334,6 +440,13 @@ def build(side):
         encoded=np.clip(160+(target[:,:,1].astype(float)-128)*.42,1,255)
         packed[:,:,0][band]=np.rint((1-amount[band])*aligned[:,:,0][band]+amount[band]*encoded[band])
         packed[:,:,1][band]=np.rint(128+(aligned[:,:,1][band].astype(float)-128)*(1-amount[band]))
+    # A thin contact shadow seats the skin under the native wraps. It follows
+    # the photographed attachment row and fades into the donor's own leather.
+    join=attachments&((cross[:,:,0]==3)|outer_welt)
+    contact=ndi.distance_transform_edt(~join)
+    contact_gain=(1-contact/13).clip(0,1)**1.5
+    skin=(packed[:,:,0]>0)&(cord_alpha<.65)
+    packed[:,:,0][skin]=np.rint(packed[:,:,0][skin]-15*contact_gain[skin]).clip(1,255)
     # Present the registered geometry itself in the tracer. Raw donor pixels
     # would show ties from its outer rim even after fitting the ZPro shell.
     # Match the legend's panel colours so the selectable outline corresponds

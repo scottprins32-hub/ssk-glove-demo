@@ -96,13 +96,14 @@ const isCatcherProductPhoto=()=>isCatcherBack()||isCatcher3300Palm();
 const catcherProductAsset=id=>/^catcher-(3300-(back|palm)|3350-back)$/.test(id);
 let catcherBackPhoto=catcherBackPhotos[0];
 let sourceMode=null;
+let renderedMount=null;
 let pickLayer=null;
 let thumbPhotoSelected=query.get('thumb-photo')==='1';
 const hasThumbChoice=()=>model==='catcher'&&projects.catcher.web==='ii'&&side==='thumb';
 const isThumbPhoto=()=>thumbPhotoSelected&&hasThumbChoice();
 const webSourcePhoto=()=>model==='catcher'&&projects.catcher.web==='ii'&&side!=='pinky'&&!isThumbPhoto()&&!isCatcherProductPhoto()
   ? 'catcher-ii-reference-'+(side==='palm'?'palm':'oblique') :
-  model==='first-base'&&projects[model].web==='fit'&&side!=='pinky'?'peof535-standard-'+side:null;
+  model==='first-base'&&projects[model].web!=='cross'&&side!=='pinky'?'peof535-standard-'+side:null;
 let model='catcher', side='palm', part='web', projects={}, ticket=0;
 try {
   const saved=JSON.parse(localStorage.getItem(ACCESS));
@@ -139,6 +140,15 @@ function nativeView(){
   if(isCatcher3300Palm())return 'catcher-3300-palm';
   return (model==='peof535'?model+'-'+projects[model].web:model)+'-'+side;
 }
+function traceHref(mount){
+  const sharedPanel=model==='catcher'&&Object.hasOwn(catcherPanels,part);
+  const sharedPalm=model==='catcher'&&side==='palm'&&part==='body';
+  const sharedBinding=model==='catcher'&&part==='binding';
+  const firstBasePanel=model==='first-base'&&zproBackFields.includes(part);
+  const traceBody=sourceMode==='base'||(!sourceMode&&(sharedPanel||sharedPalm||sharedBinding||firstBasePanel));
+  const tracePart=!sourceMode&&(isCatcherProductPhoto()||firstBasePanel||sharedBinding)?part:null;
+  return 'tracer.html?view='+((traceBody?null:mount)||nativeView())+(tracePart?'&part='+tracePart:'');
+}
 function previews(){
   const snapshot=new URLSearchParams(location.search);
   const title=model==='catcher'?'Catcher 044 SBN':$('model').selectedOptions[0].textContent;
@@ -167,19 +177,14 @@ function previews(){
     model==='peof535'?viewLabel+' · '+webLabel+' · rechtshandige werper':
     isAlternate && side==='pinky'?viewLabel+' · '+webLabel+' ligt achter de handschoen':
     viewLabel+' · '+webLabel+(isAlternate?' · fotomontage':'');
-  const sharedPanel=model==='catcher'&&Object.hasOwn(catcherPanels,part);
-  const sharedPalm=model==='catcher'&&side==='palm'&&part==='body';
-  const sharedBinding=model==='catcher'&&part==='binding';
-  const firstBasePanel=model==='first-base'&&zproBackFields.includes(part);
-  const traceBody=sourceMode==='base'||(!sourceMode&&(sharedPanel||sharedPalm||sharedBinding||firstBasePanel));
   const sharedLaces=model==='catcher'&&isAlternate&&side!=='pinky'&&part==='laces'&&!sourceMode&&!isThumbPhoto();
   $('palmTrace').hidden=!(sharedLaces||(model==='catcher'&&side==='palm'&&isAlternate&&part==='stitching'&&!sourceMode));
   $('palmTrace').href='tracer.html?view='+nativeView();
   $('palmTrace').textContent=sharedLaces?'Veters van de mitt bewerken ↗':'Palmnaden bewerken ↗';
   $('trace').textContent=sharedLaces?'Webveters bewerken ↗':'Open tracer ↗';
-  const tracedPart=!sourceMode&&(isCatcherProductPhoto()||firstBasePanel||sharedBinding)?part:null;
-  $('trace').href='tracer.html?view='+((traceBody?null:mountedWeb())||nativeView())+
-    (tracedPart?'&part='+tracedPart:'');
+  const requested=mountedWeb();
+  const displayed=renderedMount?.requested===requested?renderedMount.actual:requested;
+  $('trace').href=traceHref(displayed);
   $('webSource').hidden=!isAlternate;
   $('webSource').href=isThumbPhoto()?catcherThumbPhotoURL:model==='catcher'?
     'https://item.rakuten.co.jp/bbtown/pekmy044-9047-l/':'https://www.fujispo.com/view/item/000000026125';
@@ -346,7 +351,9 @@ function applyTrace(id,defaults,edited,map,w,h,{
     const defaultsInView=group(original,cat);
     const old3350=id==='catcher-3350-back'&&after.find(shape=>shape.legacyCatcher3350)?.legacyCatcher3350;
     const catcher3350History=old3350?catcher3350TraceHistory(cat,old3350):null;
-    let before=catcher3350History?originalContours(catcher3350History):defaultsInView;
+    const firstMittHistory=after.some(shape=>shape.legacyFirstMittMount===cat)?firstMittMountHistory(id,cat):null;
+    const history=catcher3350History||firstMittHistory;
+    let before=history?originalContours(history):defaultsInView;
     if(bindingHistory){
       before=originalContours(bindingHistory);
       if(bindingBaseline===23)before=before.concat(defaultsInView);
@@ -621,7 +628,7 @@ function joinSample(pixel,offset,width){
 
 const productPhotos=new Map();
 async function render(){
-  const id=nativeView(), mounted=sourceMode?null:mountedWeb(), revision=++ticket;
+  const id=nativeView(), requestedMount=sourceMode?null:mountedWeb(), revision=++ticket;
   const project=projects[model];
   if(previewMode){
     pickLayer=null;
@@ -629,14 +636,22 @@ async function render(){
   }
   const fields=modelRoles(model);
   const chosen=fields.map(key=>colours[project.colours[key]??(key==='cross_post'?project.colours.web:project.colours.body)][1]);
-  $('loading').hidden=viewCache.has(mounted||id);
+  $('loading').hidden=viewCache.has(requestedMount||id);
   try{
     let snapshot;
     try{snapshot=JSON.parse(localStorage.getItem(TRACE));}catch{}
+    const [source,defaults]=await Promise.all([view(id),defaultTrace]);
+    let saved;
+    try{saved=mittShapesFromSave(snapshot,defaults.shapes);}catch{}
+    const mounted=preferredFirstMittMount(requestedMount,saved,defaults.shapes);
     const fitted=Boolean(mounted?.startsWith('first-base-fit-'));
-    const [source,plate,defaults]=await Promise.all([view(id),view(mounted||id),defaultTrace]);
+    const plate=mounted?await view(mounted):source;
     let {pixels,mapping}=plate;
     if(revision!==ticket)return;
+    if(!sourceMode){
+      renderedMount={requested:requestedMount,actual:mounted};
+      $('trace').href=traceHref(mounted);
+    }
     const w=pixels.width,h=pixels.height;
     canvas.width=w;canvas.height=h;
     if(sourceMode){
@@ -650,8 +665,6 @@ async function render(){
       }else draw.putImageData(pixels,0,0);
       $('loading').hidden=true;return;
     }
-    let saved;
-    try{saved=mittShapesFromSave(snapshot,defaults.shapes);}catch{}
     // An individually modified old trace still uses its own original geometry
     // and material map. Untouched groups upgrade to the photographed pieces.
     const legacy=source.zproCords&&saved?.some(s=>s.view===id&&s.legacyZProCord);
