@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>SSK · Mitts ontwerpen</title>
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="mitt.css">
+</head>
+<body>
+  <header><img src="../ssk-logo.svg" alt="SSK Europe"><span>Mitt-atelier</span><a href="../web-studies.html">Webstudies</a></header>
+  <main>
+    <section class="canvas-card" aria-label="Handschoenvoorbeeld">
+      <div id="stage"><canvas id="mitt" role="img"></canvas><p id="loading" role="status">Voorbeeld laden…</p></div>
+      <div class="stage-actions">
+        <nav aria-label="Aanzicht"><button type="button" data-side="back">Achterkant</button><button type="button" data-side="palm">Palm</button><button type="button" data-side="thumb" hidden>Duimzijde</button><button type="button" data-side="pinky" hidden>Pinkzijde</button></nav>
+        <a id="trace" href="tracer.html" target="_blank" rel="noopener">Open tracer ↗</a>
+      </div>
+      <p class="hint" id="summary" aria-live="polite"></p>
+    </section>
+    <aside>
+      <h1>Ontwerp je mitt</h1>
+      <label for="model">Model</label>
+      <select id="model"><option value="catcher">Catcher 044</option><option value="first-base">Eerste honk</option></select>
+      <label for="web">Webreferentie</label><div class="web-options"><select id="web"></select><img id="webReference" width="72" height="68" alt=""></div>
+      <div class="picker">
+        <label for="part">Kleur per onderdeel</label><select id="part"></select>
+        <div id="palette" aria-label="Beschikbare previewkleuren"></div>
+        <p id="selection" class="hint"></p>
+      </div>
+      <details>
+        <summary>SSK-catalogus</summary>
+        <a id="catalogueLink" href="" target="_blank" rel="noopener"><img id="catalogue" alt="SSK-catalogus met onderdeelindeling"></a>
+      </details>
+      <p class="hint">Lokale ontwerpproef. Kleuren en contourwijzigingen worden op dit apparaat bewaard.</p>
+    </aside>
+  </main>
+  <script type="module" src="mitt.js"></script>
+</body>
+</html>

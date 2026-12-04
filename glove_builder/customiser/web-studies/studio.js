@@ -9,7 +9,7 @@ const nativeViews = {back:'Back',palm:'Palm',thumb:'Thumb',pinky:'Pinky'};
 const angles = {...nativeViews,inside:'Inner three-quarter',heel:'Heel'};
 const palette = {'20':['Cardinal','#a31e31'],'10':['White','#f2f0ea'],'70':['Navy','#2a304a'],'90':['Black','#303132']};
 const official = {'h-web':'H_Web.jpg','spiral-i':'Spiral_I_Web.png','standard-i':'Standard_I_Web.jpg',smk:'SMK_Web.jpg',smlee:'SMLEE_Web.jpg','modified-trapeze':'Modified_Trapeze_Web.jpg','em-rocket':'Em_Rocket_Web.jpg','closed-diamond-net':'Closed_Diamond_Net_Web.jpg',trapeze:'Trapeze_Web.jpg'};
-const asset = name => 'web-studies/'+name+'?r=builder-04';
+const asset = name => 'web-studies/'+name+'?r=catalogue-05';
 const start = new URLSearchParams(location.search);
 let web = Object.hasOwn(webs,start.get('web'))?start.get('web'):'basket';
 let angle = start.get('view')==='oblique'?'inside':Object.hasOwn(angles,start.get('view'))?start.get('view'):'thumb';
