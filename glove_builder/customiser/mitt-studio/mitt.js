@@ -132,7 +132,7 @@ function view(id,legacyCords=false){
   const laceSeat=nativeCatcher?decode('assets/'+id+'-lace-seat.png'):null;
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
   const fitted=/^first-base-fit-(back|palm|thumb)$/.test(id);
-  const thread=(fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
+  const thread=(fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
   const registeredCord=fitted?decode('assets/'+id+'-cord.webp'):null;
   const cordShadow=fitted&&!id.endsWith('-palm')?decode('assets/'+id+'-cord-shadow.webp'):null;
   const stitchPieces=id==='peof535-cross-thumb'?decode('assets/'+id+'-stitch-pieces.png'):null;

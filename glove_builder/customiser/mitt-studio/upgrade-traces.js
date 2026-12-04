@@ -172,13 +172,23 @@ function previousFittedWebShapes(snapshot,defaults){
   return shapes.concat(defaults.filter(s=>s.view.startsWith('first-base-fit-')&&!existing.has(s.view)));
 }
 
-function mittShapesFromSave(snapshot,defaults){
+function replaceMistakenLace(shapes,defaults,former,prefix){
+  const found=shapes.find(s=>s.view===former.view&&s.cat===former.cat&&s.name===former.name);
+  if(!found||found.hidden||JSON.stringify(found.pts)!==JSON.stringify(former.pts))return shapes;
+  const rows=defaults.filter(s=>s.view===former.view&&s.cat==='stitching'&&s.name.startsWith(prefix));
+  return shapes.filter(s=>s!==found).concat(rows);
+}
+
+function previousCrossWebShapes(snapshot,defaults){
   const shapes=previousFittedWebShapes(snapshot,defaults);
   if(!shapes||snapshot.mittVersion>=19)return shapes;
   const refitted=refitFirstMittGroups(shapes,defaults,originalCrossCrownGroups);
-  const former=originalCrossPalmThread;
-  const misplaced=refitted.find(s=>s.view===former.view&&s.cat===former.cat&&s.name===former.name);
-  if(!misplaced||misplaced.hidden||JSON.stringify(misplaced.pts)!==JSON.stringify(former.pts))return refitted;
-  const rows=defaults.filter(s=>s.view===former.view&&s.cat==='stitching'&&s.name.startsWith('Web 2 · Stiksel '));
-  return refitted.filter(s=>s!==misplaced).concat(rows);
+  return replaceMistakenLace(refitted,defaults,originalCrossPalmThread,'Web 2 · Stiksel ');
+}
+
+function mittShapesFromSave(snapshot,defaults){
+  const shapes=previousCrossWebShapes(snapshot,defaults);
+  if(!shapes||snapshot.mittVersion>=20)return shapes;
+  const refitted=refitFirstMittGroups(shapes,defaults,previousDorsalCrossOutline);
+  return replaceMistakenLace(refitted,defaults,originalCornerLace,'Web 1 · hoeksteek ');
 }

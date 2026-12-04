@@ -2,6 +2,7 @@
 
 import cv2 as cv
 import numpy as np
+from peof535_crossback_web import dorsal_thread, refit_web
 
 POCKET_POINTS = [
     (422, 152),
@@ -328,7 +329,11 @@ def refit(side, rgb, alpha, owners, tones):
     if side == "back":
         dorsal_wrist(rgb, owners, xx, yy)
         corrected=np.pad(owners,24)
-        dorsal_web_crown(np.pad(rgb,((24,24),(24,24),(0,0))),np.pad(alpha,24),corrected)
+        photograph=np.pad(rgb,((24,24),(24,24),(0,0)))
+        matte=np.pad(alpha,24)
+        face=refit_web(photograph,matte,corrected)
+        dorsal_web_crown(photograph,matte,corrected)
+        recovered=dorsal_thread(photograph,matte,corrected,face)[24:-24,24:-24]
         owners[:]=corrected[24:-24,24:-24]
     else:
 

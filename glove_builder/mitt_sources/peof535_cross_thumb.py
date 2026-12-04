@@ -2,6 +2,7 @@
 
 import cv2 as cv
 import numpy as np
+from peof535_crossback_web import false_crown_lace
 from peof535_cross_thumb_rim import binding_mask
 from peof535_pinky import curve, fill
 from peof535_web_finish import guide_mask
@@ -230,6 +231,8 @@ def refit(photo, alpha, ids, tone):
     # Contact at the outside frame continues onto the red shell. Protect the
     # photographed fastening there while refitting the neighbouring hide.
     cords |= (ids == 3) & ~region
+    clasp_stitches=false_crown_lace(photo,alpha,cords,crown)&(owners==2)&region
+    cords &= ~clasp_stitches
     thread = np.zeros((*shape, 3), np.uint8)
     supported = np.zeros(shape, bool)
     coverage = np.zeros(shape, np.float32)
@@ -261,6 +264,9 @@ def refit(photo, alpha, ids, tone):
         keep = candidates & (local > 0.035)
         supported |= keep
         coverage[keep] = local[keep]
+    supported |= clasp_stitches
+    coverage[clasp_stitches] = np.maximum(coverage[clasp_stitches],
+                                         np.clip((warmth[clasp_stitches]-9)/82,.13,.91))
     # Sample actual diffuse leather. The small areas of recessed black palm
     # share the exposure of the neighbouring black hide, including on white dye.
     clean = region & ~cords & ~supported & (alpha > 230)
@@ -270,7 +276,9 @@ def refit(photo, alpha, ids, tone):
     }
     mids[1] = max(mids[2], mids[10])
     binding = binding_mask(rgb, cords) & region
-    sample_lace = cords & ~binding & region & (alpha > 230)
+    # Keep the original photographic exposure for the actual laces when a
+    # small, dark seam fragment changes ownership. It must not lift every tie.
+    sample_lace = (cords | clasp_stitches) & ~binding & region & (alpha > 230)
     mids[3] = max(20, float(np.median(lum[sample_lace])))
     ids[region] = owners[region]
     for role in (1, 2, 9, 10):
@@ -298,4 +306,4 @@ def refit(photo, alpha, ids, tone):
         128 * ((lum + 18) / (np.maximum(exposure + 85, 75))) ** 0.4, 88, 164
     )
     tone[core_thread] = np.rint(thread_light[core_thread])
-    return thread
+    return thread,clasp_stitches

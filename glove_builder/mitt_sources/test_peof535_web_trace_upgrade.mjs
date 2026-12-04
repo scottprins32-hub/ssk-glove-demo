@@ -19,3 +19,16 @@ test('the original false lace becomes photographed thread only for an unmodified
   assert.deepEqual(newer({mittVersion:18,shapes:[]}),[]);
   assert.deepEqual(newer({mittVersion:19,shapes:[former]}),[former]);
 });
+
+test('thumb corner recovery replaces only the original false lace and respects an authored contour',()=>{
+  const former=structuredClone(runInContext('originalCornerLace',env));
+  const real=defaults.find(s=>s.view===former.view&&s.name==='Veters 1');
+  const moved=structuredClone(former);
+  moved.pts[0][0]+=3;
+  const topology={mittVersion:19,shapes:[real,former]};
+  const added=defaults.filter(s=>s.view===former.view&&s.name.startsWith('Web 1 · hoeksteek '));
+  assert.equal(added.length,3);
+  assert.deepEqual(newer(topology),[real,...added]);
+  assert.deepEqual(newer({mittVersion:19,shapes:[real,moved]}),[real,moved]);
+  assert.deepEqual(newer({mittVersion:19,shapes:[real]}),[real]);
+});

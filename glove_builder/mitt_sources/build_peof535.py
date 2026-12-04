@@ -190,7 +190,7 @@ def build(kind,side,file):
             Image.fromarray(padded).save(S/'assets'/(id+'-thread.png'),optimize=True)
     if kind=='cross' and side=='thumb':
         web_finish.recover_cross_pocket(rgb,a,ids,tone)
-        thread=peof535_cross_thumb.refit(rgb,a,ids,tone)
+        thread,recovered_corner=peof535_cross_thumb.refit(rgb,a,ids,tone)
         padded=np.pad(thread,((PAD,PAD),(PAD,PAD),(0,0)))
         Image.fromarray(padded).save(S/'assets'/(id+'-thread.png'),optimize=True)
     lace_pieces=loop_pieces=None
@@ -226,13 +226,13 @@ def build(kind,side,file):
     add('opening','Opening',ndi.binary_fill_holes(mask)&~mask,12,.55)
     for i,(cat,name,_) in enumerate(ROLES,1):
         if i==7:continue
-        if kind=='cross' and side=='palm' and cat=='stitching':
+        if kind=='cross' and side in ('back','palm') and cat=='stitching':
             recovered=np.pad(blend[:,:,2]>0,PAD)
             add(cat,name,(material[:,:,0]==i)&~recovered,3,.65)
             add(cat,'Web 2 · Stiksel',recovered,2,.55)
             continue
         if kind=='cross' and side=='thumb' and cat=='stitching':
-            rows,pieces=peof535_cross_stitches.trace_thread(thread,PAD)
+            rows,pieces=peof535_cross_stitches.trace_corner(thread,recovered_corner,PAD)
             shapes.extend({'view':id,**row} for row in rows)
             padded_pieces=np.pad(pieces,((PAD,PAD),(PAD,PAD),(0,0)))
             Image.fromarray(padded_pieces).save(S/'assets'/(id+'-stitch-pieces.png'),optimize=True)

@@ -101,3 +101,17 @@ class CrossThumbTest(unittest.TestCase):
             self.assertTrue(((self.thread[:, :, 2] < 160) & mask).any())
             self.assertTrue((self.thread[:, :, 2][mask] > 0).all())
         self.assertLess(max(np.ptp(s["pts"], axis=0).max() for s in rows), 16)
+
+
+    def test_corner_thread_reuses_no_original_dash_ids(self):
+        region=self.dashes[177:191,478:492]
+        assigned=self.thread[177:191,478:492,0]==2
+        self.assertEqual(int(self.material[184,486,0]),6)
+        self.assertEqual(int(self.thread[184,486,0]),2)
+        self.assertGreater(int(self.thread[184,486,2]),120)
+        self.assertGreater(int(self.dashes[184,486]),500)
+        rows=json.loads((STUDIO/"traces.json").read_text())["shapes"]
+        corner={r["dash"] for r in rows if r["view"]==VIEW and
+                r["name"].startswith("Web 1 · hoeksteek ")}
+        self.assertEqual(len(corner),3)
+        self.assertTrue(corner.issubset(set(region[assigned].ravel())))

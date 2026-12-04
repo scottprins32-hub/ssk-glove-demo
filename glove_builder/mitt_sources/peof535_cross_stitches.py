@@ -127,3 +127,22 @@ def trace_thread(thread, pad):
     packed[:, :, 0] = all_pieces & 255
     packed[:, :, 1] = all_pieces >> 8
     return shapes, packed
+
+
+def trace_corner(thread,recovered,pad):
+    # The recovered corner touches an existing dash. Its own IDs preserve
+    # every pre-existing stitch and any saved move or deletion of that stitch.
+    former=thread.copy()
+    former[recovered]=0
+    shapes,packed=trace_thread(former,pad)
+    corner,extra=trace_thread(np.where(recovered[:,:,None],thread,0),pad)
+    base=len(shapes)
+    for row in corner:
+        row["name"]=f'Web 1 · hoeksteek {row["dash"]}'
+        row["dash"]+=base
+    labels=extra[:,:,0].astype(np.uint16)+256*extra[:,:,1].astype(np.uint16)
+    added=labels>0
+    labels[added]+=base
+    packed[added,0]=labels[added]&255
+    packed[added,1]=labels[added]>>8
+    return shapes+corner,packed
