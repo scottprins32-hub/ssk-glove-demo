@@ -211,8 +211,8 @@ def trace_palm(rgb):
     palm_fibre=grey & (g>36)
     cord=clean_lace_support(palm_fibre & (perimeter|toe_wraps|web_joins) & ~pink,2.1)
     crown_tips=mask(shape,"134,110 180,100 237,90 277,80 322,71 376,60 426,59 478,57",31)
-    folded_cord=(r-g<39)&(r>=g-6)&(g-b>-12)&(g>30)
-    cord |= crown_tips & folded_cord & (ndi.distance_transform_edt(~cord)<8*SCALE)
+    folded_cord=(r-g<48)&(r>=g-6)&(g-b>-17)&(g>21)
+    cord |= crown_tips & folded_cord & (ndi.distance_transform_edt(~cord)<16*SCALE)
     # Each of these slots exposes a single continuous folded strap. The cut
     # edge takes on some pink bounce in the original, so a global grey
     # threshold drops valid material here. Keep the connected face.
@@ -267,7 +267,7 @@ def trace_palm(rgb):
         seeded=np.flatnonzero(upper<shape[0])
         edge=np.interp(np.arange(shape[1]),seeded,upper[seeded])
         y=np.arange(shape[0])[:,None]
-        web_lip=(y>=edge[None,:]-9*SCALE)&(y<=edge[None,:]+.6*SCALE)
+        web_lip=(y>=edge[None,:]-16*SCALE)&(y<=edge[None,:]+.6*SCALE)
         x=np.arange(shape[1])[None,:]
         measured_span=(x>=seeded[0]-2*SCALE)&(x<=seeded[-1]+2*SCALE)
         owner[measured_span & web_lip & ~pink & np.isin(owner,[23,24])]=2
