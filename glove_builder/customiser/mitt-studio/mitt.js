@@ -554,6 +554,22 @@ async function render(){
       if(!leatherPaletteByDye.has(dye))leatherPaletteByDye.set(dye,leatherPalette(targets[id]));
       return [id,leatherPaletteByDye.get(dye)];
     })):null;
+    const catcherMatte=model==='catcher'&&leatherTones
+      ?Object.fromEntries(Object.keys(leatherTones).map(role=>[role,paleDyeWeight(targets[role])]))
+      :null;
+    function shadeConfiguredLeather(role, light, offset){
+      const palette=leatherTones[role];
+      const matte=catcherMatte?.[role];
+      if(!matte)return shadeLeather(palette,light,offset);
+      // The reference is dark hide. Its bright reflected edges turn metallic
+      // when carried at full strength onto pale dye. Keep the broad pocket
+      // shadows and recessed grain stronger than the reflected highlights.
+      const diffuse=light[offset]-160,detail=light[offset+1]-128;
+      const diffuseGain=1-matte*(diffuse<0?.29:.56);
+      const detailGain=1-matte*(detail<0?.27:.62);
+      return shadeLeatherLevels(palette,Math.round(160+diffuse*diffuseGain),
+        128+detail*detailGain,light[offset+2]);
+    }
     const tones=Object.fromEntries(Object.entries(targets).map(([role,base])=>[role,
       Array.from({length:256},(_,tone)=>{
         const light=tone/128;
@@ -648,7 +664,7 @@ async function render(){
       if(insert&&plate.registeredCord?.[i]){
         const face=plate.registeredCord,under=face[i],opacity=edits?.uncovered?.[j]?0:face[i+1]/255;
         if(label===under||label===materialIds.laces){
-          const hide=shadeLeather(leatherTones[under],plate.leatherLight,i);
+          const hide=shadeConfiguredLeather(under,plate.leatherLight,i);
           const cord=tones[materialIds.laces][face[i+2]];
           for(let c=0;c<3;c++)output.data[i+c]=hide[c]+(cord[c]-hide[c])*opacity;
           output.data[i+3]=a;
@@ -713,7 +729,7 @@ async function render(){
             under=under===materialIds.welting?materialIds.binding:materialIds.body;
           let base=under===7||under===21?Array(3).fill(seat[i+2]):tones[under]?.[seat[i+2]];
           const photo=lifted?native.uncoveredLeather:native.leatherLight;
-          if(leatherTones[under]&&photo[i])base=shadeLeather(leatherTones[under],photo,i);
+          if(leatherTones[under]&&photo[i])base=shadeConfiguredLeather(under,photo,i);
           const restore=lifted===1&&native.stack?.[i+2];
           if(restore&&restore<255&&base){
             let face=native.catalogue[i];
@@ -721,7 +737,7 @@ async function render(){
             const lum=.27*r+.55*g+.18*b;
             const sourceTone=mids?Math.round(128*lum/(mids[native.mapping.data[i]]||75)):native.mapping.data[i+1];
             const tone=Math.max(10,Math.min(255,sourceTone+native.catalogue[i+1]-128));
-            const skin=leatherTones[face]&&native.leatherLight[i]?shadeLeather(leatherTones[face],native.leatherLight,i):tones[face]?.[tone];
+            const skin=leatherTones[face]&&native.leatherLight[i]?shadeConfiguredLeather(face,native.leatherLight,i):tones[face]?.[tone];
             if(skin)base=skin.map((v,k)=>v+(base[k]-v)*restore/255);
           }
           const cord=tones[materialIds.laces][lifted===2?native.stack[i+1]:added||layer[i+1]||128];
@@ -771,13 +787,13 @@ async function render(){
       if(coverage&&label===sourceRole&&!edits?.erasedThread?.[j]){
         const skin=leatherTones?.[threads[i]];
         const lighting=insert?plate.leatherLight:native.leatherLight;
-        const underlying=skin&&lighting?.[i]?shadeLeather(skin,lighting,i):tones[threads[i]][threads[i+1]];
+        const underlying=skin&&lighting?.[i]?shadeConfiguredLeather(threads[i],lighting,i):tones[threads[i]][threads[i+1]];
         const hide=paleWeb?shadePaleWeb(underlying,threads[i],i,paleWeb,webMix,leatherTones):underlying;
         const fibre=tones[materialIds.stitching][sourceRole===materialIds.stitching?tone:128];
         for(let c=0;c<3;c++)output.data[i+c]=hide[c]+(fibre[c]-hide[c])*coverage/255;
       }else if(row&&palm.present[row]&&!palm.erased?.[j]&&native.palmSeams[i+2]&&
                (label===materialIds.body||label===materialIds.web)){
-        const hide=leatherTones[label]&&native.leatherLight[i]?shadeLeather(leatherTones[label],native.leatherLight,i):tones[label][tone];
+        const hide=leatherTones[label]&&native.leatherLight[i]?shadeConfiguredLeather(label,native.leatherLight,i):tones[label][tone];
         const fibre=tones[materialIds.stitching][Math.round(128+(tone-128)*.42)];
         const opacity=native.palmSeams[i+2]/255;
         for(let c=0;c<3;c++)output.data[i+c]=hide[c]+(fibre[c]-hide[c])*opacity;
@@ -793,7 +809,7 @@ async function render(){
         const light=insert?plate.leatherLight:liftedZproLace?native.zproCords.seatLight:native.leatherLight;
         const surfaceLight=!crossEdit&&!edits?.uncovered?.[j]&&!edits?.revealed?.[j]
           &&leatherTones?.[label]&&light?.[i];
-        let rgb=surfaceLight?shadeLeather(leatherTones[label],light,i):tones[label][tone];
+        let rgb=surfaceLight?shadeConfiguredLeather(label,light,i):tones[label][tone];
         if(paleWeb&&surfaceLight)rgb=shadePaleWeb(rgb,label,i,paleWeb,webMix,leatherTones);
         const pocketPiece=native.pocketSeat?.[i];
         const liftedPocket=pocketPiece&&label===materialIds.body&&(pocketPiece<128||edits?.removedPieces.has(pocketPiece-128));
