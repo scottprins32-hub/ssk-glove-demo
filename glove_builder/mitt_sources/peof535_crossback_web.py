@@ -106,5 +106,11 @@ def dorsal_thread(photo,alpha,owner,face):
     r,g,b=photo.astype(np.float32).transpose(2,0,1)
     gold=(g-b>=7)&(g>=.32*r)&(r>39)
     recovered=(run>0)&face&isolated&apart&gold&(alpha>180)
+    # The short lower row turns away from the previous guide. Include the
+    # already classified part of each dash so its whole face can be lifted.
+    y,x=np.indices(owner.shape)
+    end_run=(x>=502)&(x<=522)&(np.abs(y-(176+.72*(x-504)))<=2.1)
+    short=end_run&face&((owner==6)|(isolated&apart))&gold&(alpha>180)
+    recovered|=short
     owner[recovered]=6
-    return recovered
+    return recovered,short

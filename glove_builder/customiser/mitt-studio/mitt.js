@@ -135,7 +135,7 @@ function view(id,legacyCords=false){
   const thread=(fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
   const registeredCord=fitted?decode('assets/'+id+'-cord.webp'):null;
   const cordShadow=fitted&&!id.endsWith('-palm')?decode('assets/'+id+'-cord-shadow.webp'):null;
-  const stitchPieces=id==='peof535-cross-thumb'?decode('assets/'+id+'-stitch-pieces.png'):null;
+  const stitchPieces=/^peof535-cross-(back|thumb)$/.test(id)?decode('assets/'+id+'-stitch-pieces.png'):null;
   const zproPinky=id==='first-base-pinky'&&!legacyCords;
   const pinkyRibbons=/^peof535-(standard|cross)-pinky$/.test(id)||zproPinky;
   const ribbonFormat=zproPinky?'.webp':'.png';
@@ -557,6 +557,11 @@ async function render(){
     const catcherMatte=model==='catcher'&&leatherTones
       ?Object.fromEntries(Object.keys(leatherTones).map(role=>[role,paleDyeWeight(targets[role])]))
       :null;
+    // The pinky camera sees the strongest reflected light along the backs
+    // of the fingers. Keep the ridge, but compress its dark-to-light jump.
+    const matteStrength=side==='pinky'
+      ?{shadow:.49,highlight:.66,crease:.38,grain:.71}
+      :{shadow:.29,highlight:.56,crease:.27,grain:.62};
     function shadeConfiguredLeather(role, light, offset){
       const palette=leatherTones[role];
       const matte=catcherMatte?.[role];
@@ -565,8 +570,8 @@ async function render(){
       // when carried at full strength onto pale dye. Keep the broad pocket
       // shadows and recessed grain stronger than the reflected highlights.
       const diffuse=light[offset]-160,detail=light[offset+1]-128;
-      const diffuseGain=1-matte*(diffuse<0?.29:.56);
-      const detailGain=1-matte*(detail<0?.27:.62);
+      const diffuseGain=1-matte*(diffuse<0?matteStrength.shadow:matteStrength.highlight);
+      const detailGain=1-matte*(detail<0?matteStrength.crease:matteStrength.grain);
       return shadeLeatherLevels(palette,Math.round(160+diffuse*diffuseGain),
         128+detail*detailGain,light[offset+2]);
     }

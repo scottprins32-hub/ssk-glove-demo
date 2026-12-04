@@ -325,7 +325,7 @@ def refit(side, rgb, alpha, owners, tones):
     # Express all guides in the same coordinates as the tracer and its exports.
     yy, xx = np.indices(owners.shape) + 24
     original = owners.copy()
-    recovered=None
+    short=None
     if side == "back":
         dorsal_wrist(rgb, owners, xx, yy)
         corrected=np.pad(owners,24)
@@ -333,7 +333,8 @@ def refit(side, rgb, alpha, owners, tones):
         matte=np.pad(alpha,24)
         face=refit_web(photograph,matte,corrected)
         dorsal_web_crown(photograph,matte,corrected)
-        recovered=dorsal_thread(photograph,matte,corrected,face)[24:-24,24:-24]
+        recovered,short=dorsal_thread(photograph,matte,corrected,face)
+        recovered,short=recovered[24:-24,24:-24],short[24:-24,24:-24]
         owners[:]=corrected[24:-24,24:-24]
     else:
 
@@ -359,8 +360,7 @@ def refit(side, rgb, alpha, owners, tones):
         tones[changed & (owners == role)] = np.clip(response, 20, 244)[
             changed & (owners == role)
         ]
-    if recovered is not None:
-        return crossbar_layer(recovered,rgb,owners,tones)
+    return crossbar_layer(recovered,rgb,owners,tones),short
 
 
 def pocket_components(owner):

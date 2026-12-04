@@ -186,9 +186,20 @@ function previousCrossWebShapes(snapshot,defaults){
   return replaceMistakenLace(refitted,defaults,originalCrossPalmThread,'Web 2 · Stiksel ');
 }
 
-function mittShapesFromSave(snapshot,defaults){
+function previousCrossOutlineShapes(snapshot,defaults){
   const shapes=previousCrossWebShapes(snapshot,defaults);
   if(!shapes||snapshot.mittVersion>=20)return shapes;
   const refitted=refitFirstMittGroups(shapes,defaults,previousDorsalCrossOutline);
   return replaceMistakenLace(refitted,defaults,originalCornerLace,'Web 1 · hoeksteek ');
+}
+
+function mittShapesFromSave(snapshot,defaults){
+  const shapes=previousCrossOutlineShapes(snapshot,defaults);
+  if(!shapes||snapshot.mittVersion>=21)return shapes;
+  const isStitch=shape=>shape.view==='peof535-cross-back'&&shape.cat==='stitching';
+  const saved=shapes.filter(isStitch);
+  if(!saved.some(shape=>!shape.hidden))return shapes;
+  const ids=new Set(saved.map(shape=>shape.dash));
+  return shapes.concat(defaults.filter(shape=>isStitch(shape)&&
+    shape.name.startsWith('Web 2 · korte steek ')&&!ids.has(shape.dash)));
 }

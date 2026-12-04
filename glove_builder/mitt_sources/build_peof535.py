@@ -184,10 +184,9 @@ def build(kind,side,file):
             response = 128+np.clip((l-mid)*.95,-100,20)+refine.recover_pocket_light(l,ids,donor[3],donor[2])
         tone[mask]=np.clip(response,20,244)[mask]
     if kind=='cross' and side in ('back','palm'):
-        blend=peof535_cross_palm_back.refit(side,rgb,a,ids,tone)
-        if blend is not None:
-            padded=np.pad(blend,((PAD,PAD),(PAD,PAD),(0,0)))
-            Image.fromarray(padded).save(S/'assets'/(id+'-thread.png'),optimize=True)
+        blend,short_thread=peof535_cross_palm_back.refit(side,rgb,a,ids,tone)
+        padded=np.pad(blend,((PAD,PAD),(PAD,PAD),(0,0)))
+        Image.fromarray(padded).save(S/'assets'/(id+'-thread.png'),optimize=True)
     if kind=='cross' and side=='thumb':
         web_finish.recover_cross_pocket(rgb,a,ids,tone)
         thread,recovered_corner=peof535_cross_thumb.refit(rgb,a,ids,tone)
@@ -229,7 +228,18 @@ def build(kind,side,file):
         if kind=='cross' and side in ('back','palm') and cat=='stitching':
             recovered=np.pad(blend[:,:,2]>0,PAD)
             add(cat,name,(material[:,:,0]==i)&~recovered,3,.65)
-            add(cat,'Web 2 · Stiksel',recovered,2,.55)
+            if side=='back':
+                short=np.pad(short_thread,PAD)
+                add(cat,'Web 2 · Stiksel',recovered&~short,2,.55)
+                rows,pieces=peof535_cross_stitches.trace_thread(
+                    np.where(short_thread[:,:,None],blend,0),PAD,min_area=1)
+                for row in rows:
+                    row['name']=f'Web 2 · korte steek {row["dash"]}'
+                    shapes.append({'view':id,**row})
+                padded_pieces=np.pad(pieces,((PAD,PAD),(PAD,PAD),(0,0)))
+                Image.fromarray(padded_pieces).save(S/'assets'/(id+'-stitch-pieces.png'),optimize=True)
+            else:
+                add(cat,'Web 2 · Stiksel',recovered,2,.55)
             continue
         if kind=='cross' and side=='thumb' and cat=='stitching':
             rows,pieces=peof535_cross_stitches.trace_corner(thread,recovered_corner,PAD)

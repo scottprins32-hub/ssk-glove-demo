@@ -75,7 +75,7 @@ def divide(patch, seeds):
     return owners
 
 
-def trace_thread(thread, pad):
+def trace_thread(thread, pad, min_area=2):
     alpha = thread[:, :, 2]
     all_pieces = np.zeros(alpha.shape, np.uint16)
     shapes = []
@@ -89,7 +89,7 @@ def trace_thread(thread, pad):
             x, y, w, h, area = stats[label]
             local = segments[y : y + h, x : x + w] == label
             patch = np.where(local, alpha[y : y + h, x : x + w], 0)
-            if area < 2 or patch.max() < 48:
+            if area < min_area or patch.max() < 48:
                 continue
             pieces = divide(patch, peaks(patch))
             for piece in range(1, pieces.max() + 1):

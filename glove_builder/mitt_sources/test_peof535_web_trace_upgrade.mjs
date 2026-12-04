@@ -32,3 +32,16 @@ test('thumb corner recovery replaces only the original false lace and respects a
   assert.deepEqual(newer({mittVersion:19,shapes:[real,moved]}),[real,moved]);
   assert.deepEqual(newer({mittVersion:19,shapes:[real]}),[real]);
 });
+
+test('the dorsal stitch upgrade appends new dashes without changing authored contours',()=>{
+  const back='peof535-cross-back';
+  const added=defaults.filter(s=>s.view===back&&s.name.startsWith('Web 2 · korte steek '));
+  assert.equal(added.length,4);
+  const authored=structuredClone(defaults.find(s=>s.view===back&&s.name==='Stiksel 1'));
+  authored.pts[0][0]+=3;
+  const lace=defaults.find(s=>s.view===back&&s.name==='Veters 1');
+  const snapshot={mittVersion:20,shapes:[authored,lace]};
+  assert.deepEqual(newer(snapshot),[authored,lace,...added]);
+  assert.deepEqual(newer({mittVersion:20,shapes:[lace]}),[lace]);
+  assert.deepEqual(newer({mittVersion:21,shapes:[authored,lace]}),snapshot.shapes);
+});
