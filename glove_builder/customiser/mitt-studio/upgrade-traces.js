@@ -121,8 +121,14 @@ function previousCatcherLaces(snapshot,defaults){
   return refitFirstMittGroups(shapes,defaults,originalCatcherLaces);
 }
 
-function mittShapesFromSave(snapshot,defaults){
+function previousPinkyShapes(snapshot,defaults){
   const shapes=previousCatcherLaces(snapshot,defaults);
   if(!shapes||snapshot.mittVersion>=14)return shapes;
   return refitFirstMittGroups(shapes,defaults,previousPinkyGroups);
+}
+
+function mittShapesFromSave(snapshot,defaults){
+  const shapes=previousPinkyShapes(snapshot,defaults);
+  if(!shapes||snapshot.mittVersion>=15)return shapes;
+  return refitFirstMittGroups(shapes,defaults,previousCrossThumbGroups);
 }

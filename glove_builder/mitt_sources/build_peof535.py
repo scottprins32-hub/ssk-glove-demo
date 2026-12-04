@@ -7,6 +7,8 @@ from scipy import ndimage as ndi
 import json,re
 import peof535_guides as refine
 import peof535_pinky
+import peof535_cross_thumb
+import peof535_cross_stitches
 import peof535_sides
 import peof535_thumb_laces
 import peof535_web_finish as web_finish
@@ -181,6 +183,9 @@ def build(kind,side,file):
         tone[mask]=np.clip(response,20,244)[mask]
     if kind=='cross' and side=='thumb':
         web_finish.recover_cross_pocket(rgb,a,ids,tone)
+        thread=peof535_cross_thumb.refit(rgb,a,ids,tone)
+        padded=np.pad(thread,((PAD,PAD),(PAD,PAD),(0,0)))
+        Image.fromarray(padded).save(S/'assets'/(id+'-thread.png'),optimize=True)
     lace_pieces=loop_pieces=None
     if kind=='standard' and side in web_finish.BORDERS:
         thread=web_finish.thread_layer(side,rgb,a,ids,tone)
@@ -214,6 +219,14 @@ def build(kind,side,file):
     add('opening','Opening',ndi.binary_fill_holes(mask)&~mask,12,.55)
     for i,(cat,name,_) in enumerate(ROLES,1):
         if i==7:continue
+        if kind=='cross' and side=='thumb' and cat=='stitching':
+            rows,pieces=peof535_cross_stitches.trace_thread(thread,PAD)
+            shapes.extend({'view':id,**row} for row in rows)
+            padded_pieces=np.pad(pieces,((PAD,PAD),(PAD,PAD),(0,0)))
+            Image.fromarray(padded_pieces).save(S/'assets'/(id+'-stitch-pieces.png'),optimize=True)
+            # Other shell seams keep their existing material contours.
+            add(cat,name,(material[:,:,0]==i)&(padded[:,:,2]==0),3,.65)
+            continue
         if side=='pinky' and cat in ('laces','pinky_loop'):
             shapes.extend({'view':id,**row} for row in pinky_rows if row['cat']==cat)
             remainder=(material[:,:,0]==i)&(np.pad(pinky_pieces,((PAD,PAD),(PAD,PAD)))==0)
@@ -232,7 +245,7 @@ def build(kind,side,file):
     labels=[dict(id=k,field=k,label=n,hex=c) for k,n,c in ROLES]
     title=('F-Cross' if kind=='cross' else 'First Mitt Web')+' · '+{'back':'rug','palm':'palm','thumb':'duimzijde','pinky':'pinkzijde'}[side]
     desc=dict(label='PEOF535 · '+title,w=raw.shape[1],h=raw.shape[0],legend=labels,render=f'assets/{id}.webp',idmap=f'assets/{id}-id.png',source='SSK PEOF535 · Fujispo · '+('PE2512X209047C023210' if kind=='cross' else 'PEOF535 First Mitt Web'))
-    if side=='pinky':desc['photo']=desc['render']
+    if side=='pinky' or (kind=='cross' and side=='thumb'):desc['photo']=desc['render']
     print(id,len(shapes),[(int(i),int((ids==i).sum())) for i in np.unique(ids)])
     return id,desc,shapes
 j=json.loads((S/'traces.json').read_text());replaced={f'peof535-{kind}-{side}' for kind,side in SOURCES};j['shapes']=[s for s in j['shapes'] if s['view'] not in replaced]

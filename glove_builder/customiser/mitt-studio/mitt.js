@@ -122,7 +122,8 @@ function view(id){
   const laceFields=nativeCatcher?decode('assets/'+id+'-lace-fields.png'):null;
   const laceSeat=nativeCatcher?decode('assets/'+id+'-lace-seat.png'):null;
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
-  const thread=/^peof535-standard-(back|palm|thumb)$/.test(id)?decode('assets/'+id+'-thread.png'):null;
+  const thread=(/^peof535-standard-(back|palm|thumb)$/.test(id)||id==='peof535-cross-thumb')?decode('assets/'+id+'-thread.png'):null;
+  const stitchPieces=id==='peof535-cross-thumb'?decode('assets/'+id+'-stitch-pieces.png'):null;
   const pinkyRibbons=/^peof535-(standard|cross)-pinky$/.test(id);
   const ribbonEdge=pinkyRibbons?decode('assets/'+id+'-ribbon-edge.png'):null;
   const backing=(id==='peof535-standard-thumb'||pinkyRibbons)?decode('assets/'+id+'-lace-base.png'):null;
@@ -132,7 +133,7 @@ function view(id){
   const cross=zpro?decode('assets/'+id+'-cross-fields.png'):null;
   const crossBacking=zpro?decode('assets/'+id+'-cross-backing.png'):null;
   const railBacking=zpro?decode('assets/'+id+'-rail-backing.png'):null;
-  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage])=>{
+  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -146,7 +147,7 @@ function view(id){
       ctx.drawImage(image,0,0);
       return ctx.getImageData(0,0,temp.width,temp.height).data;
     }
-    return {pixels,mapping,catalogue:readLayer(extra),threads:readLayer(threadImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
+    return {pixels,mapping,catalogue:readLayer(extra),threads:readLayer(threadImage),stitchPieces:readLayer(stitchPieceImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage),cross:readLayer(crossImage),crossBacking:readLayer(crossBackingImage),railBacking:readLayer(railBackingImage),laceFields:readLayer(laceFieldImage),laceSeat:readLayer(laceSeatImage),ribbonEdge:readLayer(ribbonEdgeImage)};
   }).catch(error=>{viewCache.delete(id);throw error});
   viewCache.set(id,pending);
   return pending;
@@ -214,7 +215,7 @@ function movedLaceTones(before,added,map,backing,w,h,paint,pinkyRibbons,depth){
   return tone;
 }
 
-function applyTrace(id,defaults,map,w,h,legacy=map,threads=null,backing=null,stack=null,crossLayers=null,replaceNativeWeb=false,laceFinish=false){
+function applyTrace(id,defaults,map,w,h,legacy=map,threads=null,backing=null,stack=null,crossLayers=null,replaceNativeWeb=false,laceFinish=false,stitchPieces=null){
   let edited;
   try {edited=mittShapesFromSave(JSON.parse(localStorage.getItem(TRACE)),defaults.shapes);} catch {}
   if(!Array.isArray(edited))return null;
@@ -287,15 +288,24 @@ function applyTrace(id,defaults,map,w,h,legacy=map,threads=null,backing=null,sta
         }
         continue;
       }
+      let newThreadFace=null;
       if(threads&&cat==='stitching'){
         // Remove the soft edge as well as the centre of a moved or deleted stitch.
         const retained=new Set(after.map(shape=>JSON.stringify(shape.pts)));
         const removed=before.filter(shape=>!retained.has(JSON.stringify(shape.pts)));
         const edge=after.length?tracePaths(removed,w,h,2):null;
+        const removedDashes=new Set(removed.map(shape=>shape.dash).filter(Boolean));
+        if(stitchPieces){
+          const originalPaths=new Set(before.map(shape=>JSON.stringify(shape.pts)));
+          const added=after.filter(shape=>!originalPaths.has(JSON.stringify(shape.pts)));
+          if(added.length)newThreadFace=tracePaths(added,w,h);
+        }
         erasedThread=new Uint8Array(w*h);
         for(let j=0;j<owner.length;j++){
           const i=j*4;
-          if(!threads[i+2] || (edge && (edge[i+3]<32 || mask[i+3]>=128)))continue;
+          if(!threads[i+2])continue;
+          const dash=stitchPieces&&(stitchPieces[i]+256*stitchPieces[i+1]);
+          if(dash?after.length&&!removedDashes.has(dash):edge&&(edge[i+3]<32||mask[i+3]>=128))continue;
           erasedThread[j]=1;
           if(owner[j]===role)owner[j]=threads[i];
         }
@@ -303,6 +313,11 @@ function applyTrace(id,defaults,map,w,h,legacy=map,threads=null,backing=null,sta
       for(let j=0;j<owner.length;j++){
         const mapped=map?.[j*4];
         if(mapped===7 || (mapped===3 && cat!=='laces'))continue;
+        if(stitchPieces&&cat==='stitching'&&threads[j*4+2]){
+          // Only a new or moved face can paint over another photographed fibre.
+          if(newThreadFace?.[j*4+3]>=128)owner[j]=role;
+          continue;
+        }
         const wasInside=previous[j*4+3]>=128, isInside=mask[j*4+3]>=128;
         if(wasInside===isInside)continue;
         if(isInside)owner[j]=role;
@@ -393,7 +408,7 @@ async function render(){
       $('loading').hidden=true;return;
     }
     const nativeMaterials=native.laceFields||(!mounted&&native.cross)||native.catalogue||native.mapping.data;
-    const corrected=applyTrace(id,defaults,nativeMaterials,w,h,native.mapping.data,native.threads,native.laceSeat??native.backing,native.stack,native.cross&&!mounted?native:null,Boolean(mounted&&native.cross),Boolean(native.laceSeat));
+    const corrected=applyTrace(id,defaults,nativeMaterials,w,h,native.mapping.data,native.threads,native.laceSeat??native.backing,native.stack,native.cross&&!mounted?native:null,Boolean(mounted&&native.cross),Boolean(native.laceSeat),native.stitchPieces);
     const webEdits=mounted?applyTrace(mounted,defaults,mapping.data,w,h):null;
     const output=draw.createImageData(w,h);
     const targets=Object.fromEntries(fields.map((role,i)=>[materialIds[role],[1,3,5].map(k=>parseInt(chosen[i].slice(k,k+2),16))]));
