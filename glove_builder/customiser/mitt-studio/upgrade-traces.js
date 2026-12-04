@@ -17,10 +17,30 @@ function refitUntouchedSeams(shapes, defaults) {
   return result;
 }
 
+function refitFirstMittGroups(shapes, defaults) {
+  const key=shape=>shape.view+'|'+shape.cat;
+  const replacements=new Map();
+  for(const [id,original] of Object.entries(originalFirstMittGroups)){
+    const saved=shapes.filter(shape=>key(shape)===id);
+    if(saved.length!==original.length || saved.some(shape=>shape.hidden))continue;
+    if(JSON.stringify(saved.map(shape=>[shape.name,shape.pts]))===JSON.stringify(original))
+      replacements.set(id,defaults.filter(shape=>key(shape)===id));
+  }
+  if(!replacements.size)return shapes;
+  return shapes.flatMap(shape=>{
+    const id=key(shape),group=replacements.get(id);
+    if(!group)return [shape];
+    replacements.set(id,[]);
+    return group;
+  });
+}
+
 function mittShapesFromSave(snapshot,defaults) {
   if (!Array.isArray(snapshot?.shapes)) return null;
-  if (snapshot.mittVersion >= 8) return snapshot.shapes;
-  const shapes=refitUntouchedSeams(snapshot.shapes,defaults);
+  if (snapshot.mittVersion >= 9) return snapshot.shapes;
+  const firstMitt=refitFirstMittGroups(snapshot.shapes,defaults);
+  if (snapshot.mittVersion >= 8) return firstMitt;
+  const shapes=refitUntouchedSeams(firstMitt,defaults);
   if (snapshot.mittVersion >= 7) return shapes;
   const edited = new Set(shapes.map(s=>s.view+'|'+s.cat));
   const introduced = defaults.filter(shape=>{

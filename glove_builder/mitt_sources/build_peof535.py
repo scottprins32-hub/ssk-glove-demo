@@ -7,6 +7,7 @@ from scipy import ndimage as ndi
 import json,re
 import peof535_guides as refine
 import peof535_sides
+import peof535_web_finish as web_finish
 import argparse
 
 # Two different photographed PEOF535s for right-handed throwers:
@@ -176,6 +177,12 @@ def build(kind,side,file):
             donor=material_map('cross','palm',SOURCES['cross','palm'])
             response = 128+np.clip((l-mid)*.95,-100,20)+refine.recover_pocket_light(l,ids,donor[3],donor[2])
         tone[mask]=np.clip(response,20,244)[mask]
+    if kind=='cross' and side=='thumb':
+        web_finish.recover_cross_pocket(rgb,a,ids,tone)
+    if kind=='standard' and side in web_finish.BORDERS:
+        thread=web_finish.thread_layer(side,rgb,a,ids,tone)
+        padded=np.pad(thread,((PAD,PAD),(PAD,PAD),(0,0)))
+        Image.fromarray(padded).save(S/'assets'/(id+'-thread.png'),optimize=True)
     raw=np.pad(np.dstack((rgb,a)),((PAD,PAD),(PAD,PAD),(0,0)))
     raw[raw[:,:,3]==0]=0
     inside_holes=ndi.binary_fill_holes(a>=128)&(a<8)

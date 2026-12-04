@@ -108,7 +108,8 @@ function view(id){
   if(viewCache.has(id))return viewCache.get(id);
   const nativeCatcher=/^catcher-(back|palm|thumb|pinky)$/.test(id);
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
-  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels]).then(([source,map,extra])=>{
+  const thread=/^peof535-standard-(back|palm|thumb)$/.test(id)?decode('assets/'+id+'-thread.png'):null;
+  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels,thread]).then(([source,map,extra,threadImage])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -122,24 +123,30 @@ function view(id){
       ctx.drawImage(extra,0,0);
       catalogue=ctx.getImageData(0,0,temp.width,temp.height).data;
     }
-    return {pixels,mapping,catalogue};
+    let threads=null;
+    if(threadImage){
+      ctx.drawImage(threadImage,0,0);
+      threads=ctx.getImageData(0,0,temp.width,temp.height).data;
+    }
+    return {pixels,mapping,catalogue,threads};
   }).catch(error=>{viewCache.delete(id);throw error});
   viewCache.set(id,pending);
   return pending;
 }
 const defaultTrace=fetch('traces.json').then(response=>response.json());
 
-function tracePaths(shapes,w,h){
+function tracePaths(shapes,w,h,margin=0){
   const mask=document.createElement('canvas');mask.width=w;mask.height=h;
   const g=mask.getContext('2d',{willReadFrequently:true});
   for(const shape of shapes){
     if(!Array.isArray(shape.pts)||shape.pts.length<3)continue;
     g.beginPath();shape.pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();
+    if(margin){g.lineJoin='round';g.lineWidth=margin*2;g.stroke();}
   }
   return g.getImageData(0,0,w,h).data;
 }
 
-function applyTrace(id,defaults,map,w,h,legacy=map){
+function applyTrace(id,defaults,map,w,h,legacy=map,threads=null){
   let edited;
   try {edited=mittShapesFromSave(JSON.parse(localStorage.getItem(TRACE)),defaults.shapes);} catch {}
   if(!Array.isArray(edited))return null;
@@ -148,7 +155,7 @@ function applyTrace(id,defaults,map,w,h,legacy=map){
   const group=(shapes,cat)=>shapes.filter(shape=>shape.cat===cat);
   const equals=(a,b)=>a.length===b.length&&a.every((shape,i)=>JSON.stringify(shape.pts)===JSON.stringify(b[i].pts));
   const owner=Uint8Array.from({length:w*h},(_,i)=>map?.[i*4]??1);
-  let cut=null, revealed=null;
+  let cut=null, revealed=null, erasedThread=null;
   for(const cat of [...modelRoles(model),'opening','remove','outline']){
     const before=group(original,cat),after=group(current,cat);
     if(equals(before,after))continue;
@@ -165,6 +172,19 @@ function applyTrace(id,defaults,map,w,h,legacy=map){
       }
     }else{
       const previous=tracePaths(before,w,h), role=materialIds[cat];
+      if(threads&&cat==='stitching'){
+        // Remove the soft edge as well as the centre of a moved or deleted stitch.
+        const retained=new Set(after.map(shape=>JSON.stringify(shape.pts)));
+        const removed=before.filter(shape=>!retained.has(JSON.stringify(shape.pts)));
+        const edge=after.length?tracePaths(removed,w,h,2):null;
+        erasedThread=new Uint8Array(w*h);
+        for(let j=0;j<owner.length;j++){
+          const i=j*4;
+          if(!threads[i+2] || (edge && (edge[i+3]<32 || mask[i+3]>=128)))continue;
+          erasedThread[j]=1;
+          if(owner[j]===role)owner[j]=threads[i];
+        }
+      }
       for(let j=0;j<owner.length;j++){
         const mapped=map?.[j*4];
         if(mapped===7 || (mapped===3 && cat!=='laces'))continue;
@@ -177,7 +197,7 @@ function applyTrace(id,defaults,map,w,h,legacy=map){
     }
   }
   const stitches=current.filter(shape=>shape.cat==='stitch_path'&&Array.isArray(shape.pts)&&shape.pts.length>=2);
-  return {owner,cut,revealed,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
+  return {owner,cut,revealed,erasedThread,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
 }
 
 function drawStitches(stitches,colour,layer=draw){
@@ -224,7 +244,7 @@ async function render(){
       $('loading').hidden=true;return;
     }
     const nativeMaterials=native.catalogue??native.mapping.data;
-    const corrected=applyTrace(id,defaults,nativeMaterials,w,h,native.mapping.data);
+    const corrected=applyTrace(id,defaults,nativeMaterials,w,h,native.mapping.data,native.threads);
     const webEdits=mounted?applyTrace(mounted,defaults,mapping.data,w,h):null;
     const output=draw.createImageData(w,h);
     const targets=Object.fromEntries(fields.map((role,i)=>[materialIds[role],[1,3,5].map(k=>parseInt(chosen[i].slice(k,k+2),16))]));
@@ -278,8 +298,17 @@ async function render(){
         tone=Math.max(0,Math.min(255,tone+native.catalogue[i+1]-128));
       }
       if(edits?.revealed?.[j])tone=113;
-      const rgb=tones[label][tone];
-      output.data[i]=rgb[0];output.data[i+1]=rgb[1];output.data[i+2]=rgb[2];
+      const threads=native.threads;
+      const coverage=threads?.[i+2];
+      if(coverage&&edits?.erasedThread?.[j]&&label===threads[i])tone=threads[i+1];
+      if(coverage&&label===sourceRole&&!edits?.erasedThread?.[j]){
+        const hide=tones[threads[i]][threads[i+1]];
+        const fibre=tones[materialIds.stitching][sourceRole===materialIds.stitching?tone:128];
+        for(let c=0;c<3;c++)output.data[i+c]=hide[c]+(fibre[c]-hide[c])*coverage/255;
+      }else{
+        const rgb=tones[label][tone];
+        output.data[i]=rgb[0];output.data[i+1]=rgb[1];output.data[i+2]=rgb[2];
+      }
       output.data[i+3]=a;
       if(seamMask&&insert&&[materialIds.body,materialIds.web,materialIds.web2].includes(label))seamMask.data[i+3]=a;
     }
