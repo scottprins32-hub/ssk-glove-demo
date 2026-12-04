@@ -205,20 +205,29 @@ def regions(rgb):
     return owner,alpha,panel
 
 
-def register_laces(data,assets,rgb,owner,alpha,panel):
+FREE_ENDS = (
+    ("Web · lange veter met knoop", "744,472 777,477 816,488 820,528 789,527 760,517 744,508"),
+    ("Webvoet · lange veter met knoop", "695,585 718,600 742,618 763,635 751,659 731,653 707,633 689,609"),
+)
+
+LACE_SEATS = (
+    ("Webvoet · lange veter met knoop", "401,409 426,406 444,425 448,461 441,494 424,501 406,488 395,452"),
+    ("Web · lange veter met knoop", "731,435 758,440 768,455 759,474 739,481 729,465"),
+)
+
+
+def register_laces(data,assets,rgb,owner,alpha,panel,*,view=VIEW,cords=(*CORDS,*SIDE_TIES),
+                   free_ends,opening_guides=WEB_OPENINGS,web_edge=WEB_EDGE,collar=COLLAR,
+                   seats,crossings=LACE_CROSSINGS):
     laces = owner==LACE
-    named,rows = partition_cords(laces,[(name,area(laces.shape,outline)) for name,outline in (*CORDS,*SIDE_TIES)])
-    register_cord_contours(data,VIEW,np.pad(named,PAD),rows)
+    named,rows = partition_cords(laces,[(name,area(laces.shape,outline)) for name,outline in cords])
+    register_cord_contours(data,view,np.pad(named,PAD),rows)
     pieces = {name:piece for piece,name in rows}
     distance,indices = ndi.distance_transform_edt(named==0,return_indices=True)
     fibre = (alpha>0)&(alpha<254)&(distance<=2)
     named[fibre] = named[tuple(indices)][fibre]
     # Keep the optical edge attached to each loose end, including the pale
     # antialias pixels that lie just outside its colour-based contour.
-    free_ends = (
-        ("Web · lange veter met knoop", "744,472 777,477 816,488 820,528 789,527 760,517 744,508"),
-        ("Webvoet · lange veter met knoop", "695,585 718,600 742,618 763,635 751,659 731,653 707,633 689,609"),
-    )
     silhouette = ndi.distance_transform_edt(alpha>=128)
     for title,outline in free_ends:
         fringe = area(owner.shape,outline)&(alpha>0)&(distance<=4.2)&(silhouette<=4.2)
@@ -228,14 +237,10 @@ def register_laces(data,assets,rgb,owner,alpha,panel):
     skin = (~laces)&(alpha>=180)&np.isin(owner,[*HIDE,BINDING,LINING])
     hull = cv.morphologyEx(skin.astype(np.uint8),cv.MORPH_CLOSE,
                            cv.getStructuringElement(cv.MORPH_ELLIPSE,(29,29)))>0
-    hull |= area(owner.shape,WEB_EDGE)&area(owner.shape,COLLAR)
-    lower_knot = pieces["Webvoet · lange veter met knoop"]
-    under_left = "401,409 426,406 444,425 448,461 441,494 424,501 406,488 395,452"
-    hull |= (named==lower_knot) & area(owner.shape,under_left)
-    upper_knot = pieces["Web · lange veter met knoop"]
-    upper_rim = "731,435 758,440 768,455 759,474 739,481 729,465"
-    hull |= (named==upper_knot) & area(owner.shape,upper_rim)
-    for outline in WEB_OPENINGS:
+    hull |= area(owner.shape,web_edge)&area(owner.shape,collar)
+    for title,outline in seats:
+        hull |= (named==pieces[title]) & area(owner.shape,outline)
+    for outline in opening_guides:
         hull &= ~area(owner.shape,outline)
     for title,outline in free_ends:
         hull[(named==pieces[title]) & area(owner.shape,outline)] = False
@@ -263,28 +268,29 @@ def register_laces(data,assets,rgb,owner,alpha,panel):
     edge[~laces,1] = 0
     seat = np.dstack((named,seat_role,seat_tone))
     stack = np.zeros_like(seat)
-    for front,rear,outline in LACE_CROSSINGS:
+    for front,rear,outline in crossings:
         above = (named==pieces[front]) & area(owner.shape,outline) & (alpha>0)
         visible = (named==pieces[rear]).astype(np.float32)
         tone = local_average(visible,face_light.astype(np.float32),12)
         stack[above,0] = pieces[rear]
         stack[above,1] = np.rint(tone[above]).clip(55,227)
     for suffix,array in (("lace-edge",edge),("lace-seat",seat),("lace-stack",stack)):
-        Image.fromarray(np.pad(array,((PAD,PAD),(PAD,PAD),(0,0)))).save(assets/(VIEW+"-"+suffix+".png"),optimize=True)
+        Image.fromarray(np.pad(array,((PAD,PAD),(PAD,PAD),(0,0)))).save(assets/(view+"-"+suffix+".png"),optimize=True)
     packed = np.pad(backing_light,((PAD,PAD),(PAD,PAD),(0,0)))
-    Image.fromarray(packed).save(assets/(VIEW+"-seat-light.webp"),lossless=True,method=6)
+    Image.fromarray(packed).save(assets/(view+"-seat-light.webp"),lossless=True,method=6)
 
 
-def build(photo_dir):
+def build(photo_dir,*,view=VIEW,photo=PHOTO,trace_regions=regions,lace_options=None):
     assets = STUDIO/"assets"
-    original = ImageOps.exif_transpose(Image.open(photo_dir/PHOTO)).convert("RGB")
+    original = ImageOps.exif_transpose(Image.open(photo_dir/photo)).convert("RGB")
     height = round(WIDTH*original.height/original.width)
     rgb = np.asarray(original.resize((WIDTH,height),Image.Resampling.LANCZOS))
-    owner,alpha,ground = regions(rgb)
+    owner,alpha,ground = trace_regions(rgb)
     trace = STUDIO/"traces.json"
     data = json.loads(trace.read_text())
-    save_view(data,assets,VIEW,"SE-FB-1250 · achterkant",PHOTO,rgb,owner,alpha,PARTS,HIDE,ground)
-    register_laces(data,assets,rgb,owner,alpha,ground)
+    save_view(data,assets,view,f"SE-FB-{view.split('-')[2]} · achterkant",photo,rgb,owner,alpha,PARTS,HIDE,ground)
+    register_laces(data,assets,rgb,owner,alpha,ground,view=view,
+                   **(lace_options if lace_options is not None else dict(free_ends=FREE_ENDS,seats=LACE_SEATS)))
     payload = json.dumps(data,separators=(",",":"))
     trace.write_text(payload+"\n")
     tracer = STUDIO/"tracer.html"

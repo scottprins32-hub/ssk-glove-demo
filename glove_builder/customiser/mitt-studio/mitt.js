@@ -91,14 +91,16 @@ const canvas = $('mitt'), draw = canvas.getContext('2d');
 const viewCache = new Map();
 const leatherPaletteByDye = new Map();
 const catcherBackPhotos=['3300','3350'];
-const firstBaseBackPhotos=['zpro','1250'];
-const firstBaseProductView='first-base-1250-back';
+const firstBaseBackPhotos=['zpro','1250','1300'];
+const isFirstBasePhotoView=id=>/^first-base-(1250|1300)-back$/.test(id);
+const firstBaseProductView=()=>`first-base-${firstBaseBackPhoto}-back`;
+const firstBaseProductName=()=>`SE-FB-${firstBaseBackPhoto}`;
 let firstBaseBackPhoto='zpro';
 const isCatcherBack=()=>model==='catcher'&&side==='back';
 const isCatcher3300Palm=()=>model==='catcher'&&side==='palm'&&catcherBackPhoto==='3300';
 const isCatcherProductPhoto=()=>isCatcherBack()||isCatcher3300Palm();
 const isFirstBaseBack=()=>model==='first-base'&&side==='back';
-const isFirstBaseProductPhoto=()=>isFirstBaseBack()&&firstBaseBackPhoto==='1250';
+const isFirstBaseProductPhoto=()=>isFirstBaseBack()&&firstBaseBackPhoto!=='zpro';
 const isProductPhoto=()=>isCatcherProductPhoto()||isFirstBaseProductPhoto();
 const catcherProductAsset=id=>/^catcher-(3300-(back|palm)|3350-back)$/.test(id);
 const catcherBackCords=id=>/^catcher-(3300|3350)-back$/.test(id);
@@ -146,7 +148,7 @@ function mountedWeb(){
 }
 
 function nativeView(){
-  if(isFirstBaseProductPhoto())return firstBaseProductView;
+  if(isFirstBaseProductPhoto())return firstBaseProductView();
   if(isThumbPhoto())return 'catcher-ii-thumb-photo';
   if(isCatcherBack())return 'catcher-'+catcherBackPhoto+'-back';
   if(isCatcher3300Palm())return 'catcher-3300-palm';
@@ -168,10 +170,10 @@ function previews(){
   const viewLabel=title+' · '+sideNames[side];
   const reference=$('webReference');
   const referenceModel=model==='catcher'?'catcher':'first-base';
-  reference.src=isFirstBaseProductPhoto()?'assets/'+firstBaseProductView+'.webp':model==='first-base'&&!isAlternate?'assets/zpro-cross-reference.webp':'assets/'+referenceModel+'-'+(projects[model].web==='fit'?'standard':projects[model].web)+'-reference.webp';
-  reference.alt=isFirstBaseProductPhoto()?'SE-FB-1250':$('web').selectedOptions[0].textContent;
+  reference.src=isFirstBaseProductPhoto()?'assets/'+firstBaseProductView()+'.webp':model==='first-base'&&!isAlternate?'assets/zpro-cross-reference.webp':'assets/'+referenceModel+'-'+(projects[model].web==='fit'?'standard':projects[model].web)+'-reference.webp';
+  reference.alt=isFirstBaseProductPhoto()?firstBaseProductName():$('web').selectedOptions[0].textContent;
   const webLabel=$('web').selectedOptions[0].textContent;
-  $('summary').textContent=isFirstBaseProductPhoto()?'SE-FB-1250'+
+  $('summary').textContent=isFirstBaseProductPhoto()?firstBaseProductName()+
     (sourceMode==='base'?localText(' · originele rugfoto',' · original back photo'):
       localText(' · inkleurbare rugfoto',' · recolourable back photo')):
     isCatcherBack()?'SE-CM-'+catcherBackPhoto+
@@ -226,7 +228,7 @@ function view(id,legacyCords=false){
   const laceSeat=nativeCatcher?decode('assets/'+id+'-lace-seat.png'):null;
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
   const fitted=/^first-base-fit-(back|palm|thumb)$/.test(id);
-  const firstBaseProduct=id===firstBaseProductView;
+  const firstBaseProduct=isFirstBasePhotoView(id);
   const thread=(firstBaseProduct||registeredCatcherCords(id)||fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
   const registeredCord=fitted?decode('assets/'+id+'-cord.webp'):null;
   const laceJoins=/^catcher-ii-(back|thumb)$/.test(id)?decode('assets/'+id+'-lace-joins.webp'):null;
@@ -360,7 +362,7 @@ function applyTrace(id,defaults,edited,map,w,h,{
   const equals=(a,b)=>a.length===b.length&&a.every((shape,i)=>JSON.stringify(shape.pts)===JSON.stringify(b[i].pts));
   const owner=Uint8Array.from({length:w*h},(_,i)=>map?.[i*4]??1);
   const layeredLaces=Boolean(backing)&&(/^peof535-(cross|standard)-pinky$/.test(id)||
-    id==='first-base-pinky'||id===firstBaseProductView||registeredCatcherCords(id)||zproCrossView(id));
+    id==='first-base-pinky'||isFirstBasePhotoView(id)||registeredCatcherCords(id)||zproCrossView(id));
   const loopRole=layeredLaces?materialIds.pinky_loop:materialIds.thumb_loop;
   const removedPieces=new Set();
   let isStationary=null;
@@ -1182,12 +1184,12 @@ function fieldLabel(key,photoModel,splitWeb){
 function controls(){
   $('model').value=model;
   $('model').querySelector('[value="first-base"]').textContent=isFirstBaseProductPhoto()?
-    localText('Eerste honk · SE-FB-1250','First base · SE-FB-1250'):
+    localText('Eerste honk · ','First base · ')+firstBaseProductName():
     localText('Eerste honk · ZPro','First base · ZPro');
   $('backChoice').hidden=!(isCatcherBack()||isFirstBaseBack());
   $('webChoice').hidden=isProductPhoto();
   $('backPlate').replaceChildren(...(model==='catcher'?catcherBackPhotos.map(key=>new Option('SE-CM-'+key,key)):
-    [new Option('ZPro','zpro'),new Option('SE-FB-1250','1250')]));
+    firstBaseBackPhotos.map(key=>new Option(key==='zpro'?'ZPro':'SE-FB-'+key,key))));
   $('backPlate').value=model==='catcher'?catcherBackPhoto:firstBaseBackPhoto;
   document.querySelector('.picker').hidden=Boolean(sourceMode);
   $('thumbPhotoStudy').hidden=!hasThumbChoice();

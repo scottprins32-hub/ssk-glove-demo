@@ -6,7 +6,7 @@ import {createContext, runInContext} from 'node:vm';
 const read = name => readFileSync(new URL('../customiser/mitt-studio/' + name, import.meta.url), 'utf8');
 const env = createContext({atob});
 for (const name of ['first-mitt-traces-v8.js', 'upgrade-traces.js']) runInContext(read(name),env);
-const defaults = JSON.parse(read('traces.json')).shapes;
+const defaults = JSON.parse(read('traces.json')).shapes.filter(s=>s.view!=='first-base-1300-back');
 const photo = shape => shape.view==='first-base-1250-back';
 const upgrade = (shapes,mittVersion) =>
   structuredClone(env.mittShapesFromSave({shapes,mittVersion},defaults));
