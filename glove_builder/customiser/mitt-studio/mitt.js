@@ -386,7 +386,8 @@ function applyTrace(id,defaults,edited,map,w,h,{
         const moved=added.filter(s=>s.piece&&removed.has(s.piece));
         if(moved.length){
           const paint=tracePaths(moved,w,h);
-          addedLace=movedLaceTones(before,moved,map,pocketSeat,w,h,paint,true,null);
+          addedLace=movedLaceTones(before,moved,w,h,paint,true,null,(k,original)=>
+            pocketSeat[k]===original.piece?map[k+1]:0);
         }
       }
     }
