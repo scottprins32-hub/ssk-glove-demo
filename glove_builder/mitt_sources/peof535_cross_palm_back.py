@@ -289,7 +289,7 @@ def crossbar_thread(rgb,alpha,owners):
     return thread
 
 
-def crossbar_layer(mask,rgb,owners,tones):
+def crossbar_layer(mask,rgb,owners,tones,soft=None):
     """The actual sewn row keeps both its opacity and the web below it."""
     layer=np.zeros((*owners.shape,3),np.uint8)
     ys,xs=np.where(mask)
@@ -300,6 +300,10 @@ def crossbar_layer(mask,rgb,owners,tones):
     lookup[near[is_web]]=tones[is_web]
     r,g,b=rgb.astype(np.float32).transpose(2,0,1)
     amount=np.clip((g-b-3)*255/23,112,250)
+    if soft is not None:
+        # Gold sewn over red web raises the green channel above the leather.
+        # Keep the quieter pixels at the fringe partly transparent.
+        amount[soft]=np.clip(4.5*(g[soft]-135),45,250)
     layer[ys,xs,0]=9
     layer[ys,xs,1]=lookup[near[ys,xs]]
     layer[ys,xs,2]=np.rint(amount[ys,xs])
@@ -360,7 +364,7 @@ def refit(side, rgb, alpha, owners, tones):
         tones[changed & (owners == role)] = np.clip(response, 20, 244)[
             changed & (owners == role)
         ]
-    return crossbar_layer(recovered,rgb,owners,tones),short
+    return crossbar_layer(recovered,rgb,owners,tones,short),short
 
 
 def pocket_components(owner):

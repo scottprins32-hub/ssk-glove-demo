@@ -256,12 +256,13 @@ function applyTrace(id,defaults,edited,map,w,h,{
   const loopRole=pinkyRibbons?materialIds.pinky_loop:materialIds.thumb_loop;
   const removedPieces=new Set();
   let isStationary=null;
-  let cut=null, revealed=null, erasedThread=null, uncovered=null, addedLace=null, ribbonPaint=null, mountedPaint=null;
+  let cut=null, revealed=null, erasedThread=null, placedStitches=null;
+  let uncovered=null, addedLace=null, ribbonPaint=null, mountedPaint=null;
   for(const cat of [...modelRoles(model),...(laceFinish?['cut_edge']:[]),'opening','remove','outline']){
     if((replaceNativeWeb||crossLayers)&&(cat==='web'||cat==='cross_post'))continue;
     const before=group(original,cat),after=group(current,cat);
     if(equals(before,after)||cat==='cross_post')continue;
-    const mask=tracePaths(after,w,h);
+    let mask=tracePaths(after,w,h);
     if(cat==='opening'||cat==='remove'||cat==='outline'){
       cut??=new Uint8Array(w*h);
       const oldOpening=cat==='opening'&&original.length?tracePaths(before,w,h):null;
@@ -350,7 +351,15 @@ function applyTrace(id,defaults,edited,map,w,h,{
         if(stitchPieces){
           const originalPaths=new Set(before.map(shape=>JSON.stringify(shape.pts)));
           const added=after.filter(shape=>!originalPaths.has(JSON.stringify(shape.pts)));
-          if(added.length)newThreadFace=tracePaths(added,w,h);
+          const moved=new Set(added.filter(shape=>shape.dash));
+          if(moved.size){
+            // A tiny translated dash can land across several pixels without
+            // covering half of any one. Keep the rasterized fibre coverage.
+            placedStitches=tracePaths([...moved],w,h);
+            mask=tracePaths(after.filter(shape=>!moved.has(shape)),w,h);
+          }
+          const other=added.filter(shape=>!moved.has(shape));
+          if(other.length)newThreadFace=tracePaths(other,w,h);
         }
         erasedThread=new Uint8Array(w*h);
         for(let j=0;j<owner.length;j++){
@@ -414,7 +423,7 @@ function applyTrace(id,defaults,edited,map,w,h,{
     }
   }
   const stitches=current.filter(shape=>shape.cat==='stitch_path'&&Array.isArray(shape.pts)&&shape.pts.length>=2);
-  return {owner,cut,revealed,erasedThread,uncovered,addedLace,ribbonPaint,mountedPaint,removedPieces,crossEdit,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
+  return {owner,cut,revealed,erasedThread,placedStitches,uncovered,addedLace,ribbonPaint,mountedPaint,removedPieces,crossEdit,stitches,stitchChanged:!equals(group(original,'stitch_path'),stitches)};
 }
 
 function applyMountedCordFinish(output,w,h,footprint,shadow,edits,tones){
@@ -848,6 +857,15 @@ async function render(){
           for(let c=0;c<3;c++)output.data[i+c]+=(colour[c]-output.data[i+c])*ratio;
         }
         output.data[i+3]=alpha;
+      }
+    }
+    if(corrected?.placedStitches){
+      const thread=tones[materialIds.stitching][128];
+      for(let j=0,i=0;j<w*h;j++,i+=4){
+        const opacity=corrected.placedStitches[i+3]/255;
+        const role=corrected.owner[j];
+        if(!opacity||!output.data[i+3]||role===materialIds.laces||role===7)continue;
+        for(let c=0;c<3;c++)output.data[i+c]+=(thread[c]-output.data[i+c])*opacity;
       }
     }
     if(plate.cordShadow||webEdits?.mountedPaint){
