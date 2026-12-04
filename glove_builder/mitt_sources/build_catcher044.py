@@ -5,6 +5,7 @@ import numpy as np
 from PIL import Image
 import re,json
 from catcher_lighting import photo_light
+from catcher_palm_seams import restore_materials
 
 S=Path(__file__).resolve().parents[1]/'customiser/mitt-studio'
 A=S/'assets'
@@ -95,7 +96,7 @@ def build():
         key='catcher-'+side
         im=np.array(Image.open(A/(key+'.webp')).convert('RGBA'));orig=np.array(Image.open(A/(key+'-id.png')).convert('RGB'))
         ids=orig[:,:,0]
-        field=draw_fields(side,ids)
+        field=restore_materials(ids) if side=='palm' else draw_fields(side,ids)
         correction=np.full(ids.shape,128,'uint8')
         if side in ('back','palm'):
             source=Image.open(A/f'{key}-product.jpg').convert('RGB')

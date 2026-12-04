@@ -1,3 +1,5 @@
+import {palmPaths} from './catcher-palm-paths.js';
+
 const $ = id => document.getElementById(id);
 const ACCESS = 'ssk-mitt-studio-v1';
 const TRACE = 'ssk-mitt-tracer-v1';
@@ -89,7 +91,9 @@ function previews(){
     isAlternate && side==='pinky'?viewLabel+' · '+webLabel+' ligt achter de handschoen':
     viewLabel+' · '+webLabel+(isAlternate?' · fotomontage':'');
   const sharedPanel=model==='catcher'&&Object.hasOwn(catcherPanels,part);
-  const traceBody=sourceMode==='base'||(!sourceMode&&sharedPanel);
+  const sharedPalm=model==='catcher'&&side==='palm'&&part==='body';
+  const traceBody=sourceMode==='base'||(!sourceMode&&(sharedPanel||sharedPalm));
+  $('palmTrace').hidden=!(model==='catcher'&&side==='palm'&&isAlternate&&part==='stitching'&&!sourceMode);
   $('trace').href='tracer.html?view='+((traceBody?null:mountedWeb())||nativeView());
   $('webSource').hidden=!isAlternate;
   $('webSource').href=model==='catcher'?'https://item.rakuten.co.jp/bbtown/pekmy044-9047-l/':'https://www.fujispo.com/view/item/000000026125';
@@ -111,7 +115,8 @@ function view(id){
   const thread=/^peof535-standard-(back|palm|thumb)$/.test(id)?decode('assets/'+id+'-thread.png'):null;
   const backing=id==='peof535-standard-thumb'?decode('assets/'+id+'-lace-base.png'):null;
   const stack=backing?decode('assets/'+id+'-lace-stack.png'):null;
-  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels,thread,backing,stack]).then(([source,map,extra,threadImage,laceBase,laceStack])=>{
+  const seams=id==='catcher-palm'?decode('assets/catcher-palm-seams.png'):null;
+  const pending=Promise.all([decode('assets/'+id+'.webp'),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -125,7 +130,7 @@ function view(id){
       ctx.drawImage(image,0,0);
       return ctx.getImageData(0,0,temp.width,temp.height).data;
     }
-    return {pixels,mapping,catalogue:readLayer(extra),threads:readLayer(threadImage),backing:readLayer(laceBase),stack:readLayer(laceStack)};
+    return {pixels,mapping,catalogue:readLayer(extra),threads:readLayer(threadImage),backing:readLayer(laceBase),stack:readLayer(laceStack),palmSeams:readLayer(seamImage)};
   }).catch(error=>{viewCache.delete(id);throw error});
   viewCache.set(id,pending);
   return pending;
@@ -252,6 +257,28 @@ function drawStitches(stitches,colour,layer=draw){
   layer.restore();
 }
 
+function drawClippedSeams(paths, colour, mask, w, h){
+  if(!mask)return;
+  const layer=document.createElement('canvas');
+  layer.width=w;layer.height=h;
+  const ctx=layer.getContext('2d');
+  ctx.putImageData(mask,0,0);
+  const thread=document.createElement('canvas');
+  thread.width=w;thread.height=h;
+  drawStitches(paths,colour,thread.getContext('2d'));
+  ctx.globalCompositeOperation='source-in';ctx.drawImage(thread,0,0);
+  draw.drawImage(layer,0,0);
+}
+
+// Pale palm leather needs room above its diffuse colour for photographed
+// highlights. Match the shadow and highlight slopes at the exposure midpoint.
+function paleLeatherTone(channel, light){
+  const diffuse=channel*.91;
+  if(light<=1)return diffuse*(.14+.86*Math.sqrt(light));
+  const headroom=255-diffuse;
+  return diffuse+headroom*(1-Math.exp(-.43*diffuse*(light-1)/headroom));
+}
+
 const productPhotos=new Map();
 async function render(){
   const id=nativeView(), mounted=sourceMode?null:mountedWeb(), revision=++ticket;
@@ -286,19 +313,22 @@ async function render(){
         const light=tone/128;
         const peak=(.3+.58*Math.max(...base)/255);
         const highlight=model==='peof535'?Math.min(.92,Math.max(0,light-1)*peak):1-Math.exp(-.4*Math.max(0,light-1));
-        return base.map(channel=>light<1?channel*(.08+.92*light):channel+(255-channel)*highlight);
+        const palmLeather=model==='catcher'&&side==='palm'&&
+          (+role===materialIds.body||+role===materialIds.web);
+        const pale=palmLeather?Math.max(0,Math.min(1,(Math.min(...base)-140)/75)):0;
+        return base.map(channel=>{
+          const dye=light<1?channel*(.08+.92*light):channel+(255-channel)*highlight;
+          return pale?dye+(paleLeatherTone(channel,light)-dye)*pale:dye;
+        });
       })
     ]));
     const photographedWebII=model==='catcher'&&Boolean(mounted);
     const seamPaths=photographedWebII
       ? webEdits?.stitches??defaults.shapes.filter(shape=>shape.view===mounted&&shape.cat==='stitch_path')
       : webEdits?.stitchChanged?webEdits.stitches:[];
-    const seamLayer=seamPaths.length?document.createElement('canvas'):null;
-    let seamContext,seamMask;
-    if(seamLayer){
-      seamLayer.width=w;seamLayer.height=h;
-      seamContext=seamLayer.getContext('2d');seamMask=seamContext.createImageData(w,h);
-    }
+    const seamMask=seamPaths.length?draw.createImageData(w,h):null;
+    const palm=native.palmSeams?palmPaths(defaults.shapes,corrected?.stitches,native.palmSeams,w,h):null;
+    const palmMask=palm?.drawn.length?draw.createImageData(w,h):null;
     for(let i=0, j=0;i<output.data.length;i+=4,j++){
       const surface=mapping.data[i+2];
       const insert=mounted && surface>=128;
@@ -321,9 +351,11 @@ async function render(){
         continue;
       }
       const l=.27*r+.55*g+.18*b;
-      const sourceRole=mapping.data[i];
+      const palmPixel=palm&&!insert;
+      const sourceRole=palmPixel&&mapping.data[i]===materialIds.stitching?nativeMaterials[i]:mapping.data[i];
+      const row=palmPixel?native.palmSeams[i]:0;
       let tone=mapping.data[i+1];
-      if(mids&&!insert)tone=Math.max(10,Math.min(255,Math.round(128*l/(mids[sourceRole]||75))));
+      if(mids&&!insert)tone=Math.max(10,Math.min(255,Math.round(128*(row?native.palmSeams[i+1]:l)/(mids[sourceRole]||75))));
       if(!insert&&native.catalogue){
         if(mids&&label===materialIds.lining&&sourceRole===materialIds.web)
           tone=Math.round(128*l/mids[materialIds.lining]);
@@ -339,24 +371,30 @@ async function render(){
         const hide=tones[threads[i]][threads[i+1]];
         const fibre=tones[materialIds.stitching][sourceRole===materialIds.stitching?tone:128];
         for(let c=0;c<3;c++)output.data[i+c]=hide[c]+(fibre[c]-hide[c])*coverage/255;
+      }else if(row&&palm.present[row]&&!palm.erased?.[j]&&native.palmSeams[i+2]&&
+               (label===materialIds.body||label===materialIds.web)){
+        const hide=tones[label][tone];
+        const fibre=tones[materialIds.stitching][Math.round(128+(tone-128)*.42)];
+        const opacity=native.palmSeams[i+2]/255;
+        for(let c=0;c<3;c++)output.data[i+c]=hide[c]+(fibre[c]-hide[c])*opacity;
       }else{
         const rgb=tones[label][tone];
         output.data[i]=rgb[0];output.data[i+1]=rgb[1];output.data[i+2]=rgb[2];
       }
       output.data[i+3]=a;
+      if(palmMask&&!insert&&(label===materialIds.body||label===materialIds.web))palmMask.data[i+3]=a;
       if(seamMask&&insert&&[materialIds.body,materialIds.web,materialIds.web2].includes(label))seamMask.data[i+3]=a;
     }
     draw.putImageData(output,0,0);
-    if(corrected?.stitches.length)drawStitches(corrected.stitches,colours[project.colours.stitching][1]);
-    if(seamLayer){
-      seamContext.putImageData(seamMask,0,0);
-      // Source-in clips the replacement thread to exposed leather.
-      const lineLayer=document.createElement('canvas');lineLayer.width=w;lineLayer.height=h;
-      const lines=lineLayer.getContext('2d');
-      drawStitches(seamPaths,colours[project.colours.stitching][1],lines);
-      seamContext.globalCompositeOperation='source-in';seamContext.drawImage(lineLayer,0,0);
-      draw.drawImage(seamLayer,0,0);
+    const colour=colours[project.colours.stitching][1];
+    if(!palm&&corrected?.stitches.length)drawStitches(corrected.stitches,colour);
+    if(palmMask){
+      draw.save();
+      draw.globalCompositeOperation='source-atop';
+      drawClippedSeams(palm.drawn,colour,palmMask,w,h);
+      draw.restore();
     }
+    if(seamMask)drawClippedSeams(seamPaths,colour,seamMask,w,h);
     $('loading').hidden=true;
   }catch{
     if(revision===ticket){$('loading').textContent='Voorbeeld kon niet laden. Herlaad om opnieuw te proberen.';$('loading').hidden=false;}

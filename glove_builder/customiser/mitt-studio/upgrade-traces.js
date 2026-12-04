@@ -68,7 +68,7 @@ function refitFirstMittGroups(shapes, defaults, history) {
   return updated;
 }
 
-function mittShapesFromSave(snapshot,defaults) {
+function previousMittShapes(snapshot,defaults) {
   if (!Array.isArray(snapshot?.shapes)) return null;
   if (snapshot.mittVersion >= 10) return snapshot.shapes;
   const history=snapshot.mittVersion>=9?originalThumbLaceGroups:{...originalThumbLaceGroups,...originalFirstMittGroups};
@@ -93,4 +93,18 @@ function mittShapesFromSave(snapshot,defaults) {
       shape.cat!=='outline' && shape.cat!=='opening';
   });
   return shapes.concat(introduced);
+}
+
+const formerPalmGlints = [{"name":"Stiksel 1","pts":[[734,736],[725,745],[721,747],[708,758],[700,770],[701,771],[699,781],[700,774],[705,763],[730,741]]},{"name":"Stiksel 2","pts":[[528,833],[547,837],[555,840],[563,845],[560,842],[556,841],[552,838],[533,833]]}];
+
+function mittShapesFromSave(snapshot,defaults){
+  const shapes=previousMittShapes(snapshot,defaults);
+  if(!shapes||snapshot.mittVersion>=11)return shapes;
+  if(!shapes.some(shape=>shape.view==='catcher-palm'))return shapes;
+  const originals=new Map(formerPalmGlints.map(shape=>[shape.name,JSON.stringify(shape.pts)]));
+  const kept=shapes.filter(shape=>!(shape.view==='catcher-palm'&&shape.cat==='stitching'&&!shape.hidden&&
+    originals.get(shape.name)===JSON.stringify(shape.pts)));
+  // A pre-existing hand-traced seam layout is authoritative for this palm.
+  if(kept.some(shape=>shape.view==='catcher-palm'&&shape.cat==='stitch_path'))return kept;
+  return kept.concat(defaults.filter(shape=>shape.view==='catcher-palm'&&shape.palmRow));
 }
