@@ -9,6 +9,8 @@ import numpy as np
 from PIL import Image
 
 from catcher_ii_thumb_photo import contours
+from build_pim_catcher_back import add_first_base_parts
+from zpro_wrist_strap import register_belt
 
 STUDIO = Path(__file__).resolve().parents[1] / "customiser" / "mitt-studio"
 GALLERY = "https://sskbaseballshop.com/gloves/ssk-limited-edition-andrew-vaughn-zpro-13-baseball-first-base-mitt-zpvaughn-1300cmlblk/"
@@ -47,6 +49,7 @@ def build():
     assets=STUDIO/"assets"
     path=STUDIO/"traces.json"
     data=json.loads(path.read_text())
+    add_first_base_parts(data,assets)
     for side in ("thumb","pinky"):
         view=f"first-base-{side}"
         old=np.array(Image.open(assets/(view+"-id.png")).convert("RGB"))
@@ -81,6 +84,7 @@ def build():
             info["legend"].append(dict(id=name,field=name,index=role,label=label,hex=colour))
             for n,vertices in enumerate(contours(zones==role,8,.55),1):
                 data["shapes"].append(dict(view=view,cat=name,name=f"{label} · {n}",pts=vertices))
+        register_belt(assets,data,side)
     serialized=json.dumps(data,separators=(",",":"))
     path.write_text(serialized+"\n")
     tracer=STUDIO/"tracer.html"

@@ -48,8 +48,9 @@ const catcherPanels={back1:'Rug 1 · buitenschaal',back2:'Rug 2 · duimplaat',ba
 const catcherRoles=originalRoles.concat(Object.keys(catcherPanels));
 zoneNames.cross_post='Web 2 · middenband';
 const zproBackFields=['back1','back2','back3'];
-const zproFieldsByView={back:zproBackFields,thumb:['back1','back2'],pinky:['back3'],palm:[]};
-const zproRoles=originalRoles.concat('cross_post',zproBackFields);
+const zproPanelFields=[...zproBackFields,'belt'];
+const zproFieldsByView={back:zproPanelFields,thumb:['back1','back2','belt'],pinky:['back3','belt'],palm:[]};
+const zproRoles=originalRoles.concat('cross_post',zproPanelFields);
 const modelRoles=id=>id==='peof535'?photoRoles:id==='catcher'?catcherRoles:zproRoles;
 const panelViews={back:['back1','back2','back3','back4','back5','welting','thumb_loop','pinky_loop','adjuster','uloop'],thumb:['back2','thumb_loop'],pinky:['back1','back3','back4','back5','welting','pinky_loop','adjuster','uloop'],palm:[]};
 const materialIds={body:1,web:2,laces:3,binding:4,lining:5,stitching:6,side_panel:8,web2:9,back1:10,back2:11,back3:12,back4:13,thumb_loop:14,pinky_loop:15,welting:16,back5:17,adjuster:18,uloop:19,cross_post:20,cut_edge:21,belt:22,toe:23,palm:24,web_recess:25};
@@ -68,7 +69,7 @@ const englishCatcherPanels={
 const leatherFields={
   catcher:['body','web','side_panel','back1','back2','back3','back4','back5','thumb_loop','pinky_loop','adjuster','uloop','belt','toe','palm'],
   peof535:['body','web','web2','back1','back2','back3','back4'],
-  'first-base':['body','side_panel',...zproBackFields]
+  'first-base':['body','side_panel',...zproPanelFields]
 };
 const catcherPanelId=Object.fromEntries(Object.keys(catcherPanels).map(key=>[materialIds[key],key]));
 const sideNames = {back:localText('achterkant','back'),palm:'palm',thumb:localText('duimzijde','thumb'),pinky:localText('pinkzijde','pinky')};
@@ -119,7 +120,7 @@ for(const id of selectableModels) {
   projects[id]={web:webs.some(([key])=>key===project.web)?project.web:webs[0][0],colours:{}};
   for(const key of modelRoles(id)) {
     const saved=project.colours?.[key]??(key==='web2'?project.colours?.web:undefined);
-    const inherits=key==='cross_post'||(id==='catcher'?Object.hasOwn(catcherPanels,key):zproBackFields.includes(key));
+    const inherits=key==='cross_post'||(id==='catcher'?Object.hasOwn(catcherPanels,key):zproPanelFields.includes(key));
     projects[id].colours[key]=Object.hasOwn(colours,saved)?saved:inherits?null:initial[key];
   }
 }
@@ -145,7 +146,7 @@ function traceHref(mount){
   const sharedPanel=model==='catcher'&&Object.hasOwn(catcherPanels,part);
   const sharedPalm=model==='catcher'&&side==='palm'&&part==='body';
   const sharedBinding=model==='catcher'&&part==='binding';
-  const firstBasePanel=model==='first-base'&&zproBackFields.includes(part);
+  const firstBasePanel=model==='first-base'&&zproPanelFields.includes(part);
   const traceBody=sourceMode==='base'||(!sourceMode&&(sharedPanel||sharedPalm||sharedBinding||firstBasePanel));
   const tracePart=!sourceMode&&(isCatcherProductPhoto()||firstBasePanel||sharedBinding)?part:null;
   return 'tracer.html?view='+((traceBody?null:mount)||nativeView())+(tracePart?'&part='+tracePart:'');
@@ -328,7 +329,7 @@ function movedLaceTones(before,added,w,h,paint,softEdge,depth,sampleTone){
 
 function applyTrace(id,defaults,edited,map,w,h,{
   legacy=map,threads,backing,stack,crossLayers,replaceNativeWeb,laceFinish,
-  stitchPieces,deep,pocketSeat,mountCord,sidePanelBase
+  stitchPieces,deep,pocketSeat,mountCord,sidePanelBase,sidePanels
 }={}){
   if(!Array.isArray(edited))return null;
   const original=defaults.shapes.filter(shape=>shape.view===id);
@@ -355,8 +356,10 @@ function applyTrace(id,defaults,edited,map,w,h,{
     const catcher3350History=old3350?catcher3350TraceHistory(cat,old3350):null;
     const old3300=id==='catcher-3300-back'&&after.find(shape=>shape.legacyCatcher3300)?.legacyCatcher3300;
     const catcher3300History=old3300?catcher3300TraceHistory(cat,old3300):null;
+    const oldZpro=after.find(shape=>shape.legacyZproBeltPanel)?.legacyZproBeltPanel;
+    const zproBeltHistory=oldZpro?zproBeltPanelHistory(id,cat,oldZpro):null;
     const firstMittHistory=after.some(shape=>shape.legacyFirstMittMount===cat)?firstMittMountHistory(id,cat):null;
-    const history=catcher3300History||catcher3350History||firstMittHistory;
+    const history=zproBeltHistory||catcher3300History||catcher3350History||firstMittHistory;
     let before=history?originalContours(history):defaultsInView;
     if(bindingHistory){
       before=originalContours(bindingHistory);
@@ -398,7 +401,7 @@ function applyTrace(id,defaults,edited,map,w,h,{
         continue;
       }
       const previous=tracePaths(before,w,h), role=materialIds[cat];
-      const sidePanel=sidePanelBase&&before.length&&zproBackFields.includes(cat);
+      const sidePanel=sidePanelBase&&before.length&&zproPanelFields.includes(cat);
       // The photo map includes edge pixels outside the simplified outline.
       const currentPanelPaths=sidePanel&&after.length?new Set(after.map(s=>JSON.stringify(s.pts))):null;
       const panelEdge=currentPanelPaths?tracePaths(before.filter(s=>!currentPanelPaths.has(JSON.stringify(s.pts))),w,h,2):null;
@@ -492,8 +495,9 @@ function applyTrace(id,defaults,edited,map,w,h,{
         }
         const wasInside=previous[j*4+3]>=128, isInside=mask[j*4+3]>=128;
         if(sidePanel&&sidePanelBase[j*4]!==materialIds.body&&sidePanelBase[j*4]!==materialIds.side_panel)continue;
+        if(sidePanel&&cat!=='belt'&&owner[j]===materialIds.belt)continue;
         if(sidePanel&&owner[j]===role&&!isInside&&(!after.length||panelEdge[j*4+3]>=128)){
-          owner[j]=sidePanelBase[j*4];
+          owner[j]=cat==='belt'&&sidePanels?.[j*4]===materialIds.belt?sidePanels[j*4+1]:sidePanelBase[j*4];
           continue;
         }
         if(wasInside===isInside)continue;
@@ -679,7 +683,8 @@ async function render(){
     const nativeMaterials=native.firstBasePanels?baseMaterials.slice():baseMaterials;
     if(native.firstBasePanels)for(let i=0;i<nativeMaterials.length;i+=4){
       const zone=native.firstBasePanels[i];
-      if(zone>=materialIds.back1&&zone<=materialIds.back3&&(baseMaterials[i]===materialIds.body||baseMaterials[i]===materialIds.side_panel))
+      if((zone===materialIds.belt||zone===7||zone>=materialIds.back1&&zone<=materialIds.back3)&&
+        (baseMaterials[i]===materialIds.body||baseMaterials[i]===materialIds.side_panel))
         nativeMaterials[i]=zone;
     }
     const corrected=applyTrace(id,traceDefaults,saved,nativeMaterials,w,h,{
@@ -687,7 +692,7 @@ async function render(){
       stack:native.stack, crossLayers:native.cross&&!mounted?native:null,
       replaceNativeWeb:Boolean(mounted&&native.cross), laceFinish:Boolean(native.laceSeat),
       stitchPieces:native.stitchPieces, deep:native.zproCords?.deep, pocketSeat:native.pocketSeat,
-      sidePanelBase:native.firstBasePanels?baseMaterials:null
+      sidePanelBase:native.firstBasePanels?baseMaterials:null,sidePanels:native.firstBasePanels
     });
     // The soft edge of a lace blends with the backing beneath it. Use the
     // edited footprint at changed contours and the photo map everywhere else.
@@ -717,7 +722,8 @@ async function render(){
     })):null;
     const firstMittFinish=model==='peof535'&&project.web==='standard';
     const paleFinishRoles=model==='catcher'||firstMittFinish?Object.keys(leatherTones??{}):
-      native.webJoins?[materialIds.body,materialIds.back1,materialIds.back3]:[];
+      native.webJoins?[materialIds.body,materialIds.back1,materialIds.back3]:
+      model==='first-base'?[materialIds.belt]:[];
     const leatherMatte=Object.fromEntries(paleFinishRoles.map(role=>[role,paleDyeWeight(targets[role])]));
     // The pinky camera sees the strongest reflected light along the backs
     // of the fingers. Keep the ridge, but compress its dark-to-light jump.
@@ -733,7 +739,10 @@ async function render(){
       :{shadow:.29,highlight:.56,crease:.27,grain:.62};
     function shadeConfiguredLeather(role, light, offset){
       const palette=leatherTones[role];
-      const matte=leatherMatte[role];
+      // The ZPro strap photo has a strong highlight even in dark leather.
+      // A portion of that reflection persists independently of the dye.
+      const zproBelt=model==='first-base'&&role===materialIds.belt;
+      const matte=zproBelt?Math.max(.38,leatherMatte[role]||0):leatherMatte[role];
       if(!matte)return shadeLeather(palette,light,offset);
       // The reference is dark hide. Its bright reflected edges turn metallic
       // when carried at full strength onto pale dye. Keep the broad pocket
@@ -831,8 +840,12 @@ async function render(){
       if(insert && label===materialIds.stitching && webEdits?.stitchChanged && surface<255)label=surface-128;
       if(!label||edits?.cut?.[j]||(insert&&!native.cross&&corrected?.cut?.[j]))continue;
       const pickRole=label;
-      if(native.firstBasePanels&&zproBackFields.includes(materialFields[label])&&!project.colours[materialFields[label]])
-        label=baseMaterials[i]||materialIds.body;
+      if(native.firstBasePanels&&zproPanelFields.includes(materialFields[label])&&!project.colours[materialFields[label]]){
+        const panel=native.firstBasePanels[i];
+        const previous=panel===materialIds.belt?native.firstBasePanels[i+1]:panel;
+        label=label===materialIds.belt&&zproBackFields.includes(materialFields[previous])&&project.colours[materialFields[previous]]
+          ?previous:baseMaterials[i]||materialIds.body;
+      }
       if(model==='catcher'&&catcherPanelId[label]&&!project.colours[catcherPanelId[label]]){
         let previous=native.mapping.data[i];
         if(native.laceFields&&native.catalogue[i]!==native.laceFields[i]&&(previous===3||previous===7))
@@ -980,7 +993,18 @@ async function render(){
         continue;
       }
       if(!mapping||label===7){
-        output.data[i]=r;output.data[i+1]=g;output.data[i+2]=b;output.data[i+3]=a;
+        if(label===7&&native.firstBasePanels?.[i+1]===7){
+          // The photographed badge has a black backing. Remove the navy
+          // cast baked into the old builder plate and retain the metal.
+          const light=.27*r+.55*g+.18*b;
+          const amount=Math.max(0,Math.min(1,(b-r-10)/14))*Math.max(0,Math.min(1,(115-light)/30));
+          output.data[i]=r+(light-r)*amount;
+          output.data[i+1]=g+(light-g)*amount;
+          output.data[i+2]=b+(light-b)*amount;
+        }else{
+          output.data[i]=r;output.data[i+1]=g;output.data[i+2]=b;
+        }
+        output.data[i+3]=a;
         continue;
       }
       const l=.27*r+.55*g+.18*b;
@@ -1107,6 +1131,7 @@ async function render(){
 }
 function fieldLabel(key,photoModel,splitWeb){
   if(model==='first-base'&&zproBackFields.includes(key))return localText(zoneNames[key],englishFields[key]);
+  if(model==='first-base'&&key==='belt')return localText('Belt · polsband',englishFields[key]);
   if(isCatcherBack()&&(key==='back1'||key==='back2'))return key==='back1'?'Back 1':'Back 2';
   if(key==='web'&&model==='first-base'&&!splitWeb)return localText('Web 1 · dwarsstroken','Web 1 · crossbars');
   if(key==='web'&&splitWeb)return localText('Web 1 · bovenstrook','Web 1 · top strip');
@@ -1136,7 +1161,7 @@ function controls(){
   const photoModel=model==='peof535';
   const splitWeb=photoModel||model==='first-base'&&projects[model].web!=='cross'&&side!=='pinky';
   const visibleRoles=modelRoles(model).filter(key=>{
-    if(model==='first-base'&&zproBackFields.includes(key))return zproFieldsByView[side].includes(key);
+    if(model==='first-base'&&zproPanelFields.includes(key))return zproFieldsByView[side].includes(key);
     if(isCatcherBack())return ['web','laces','binding','lining','stitching','back1','back2','welting','belt'].includes(key);
     if(isCatcher3300Palm())return ['palm','web','toe','binding','laces','stitching'].includes(key);
     if(isThumbPhoto())return ['body','web','laces','binding','lining','stitching','back1','back2','back3','thumb_loop'].includes(key);
@@ -1171,7 +1196,7 @@ function controls(){
 function swatches(){
   const current=projects[model].colours[part];
   for(const button of $('palette').children)button.setAttribute('aria-pressed',String(button.dataset.colour===current));
-  const inheritable=part==='cross_post'||(model==='catcher'?Object.hasOwn(catcherPanels,part):zproBackFields.includes(part));
+  const inheritable=part==='cross_post'||(model==='catcher'?Object.hasOwn(catcherPanels,part):zproPanelFields.includes(part));
   const follows=part==='cross_post'?localText('volgt de kleur van web 1','matches Web 1'):
     localText('volgt de bestaande leerkleur','matches the existing leather');
   $('inheritColour').textContent=part==='cross_post'?localText('Volg de kleur van web 1','Match Web 1'):

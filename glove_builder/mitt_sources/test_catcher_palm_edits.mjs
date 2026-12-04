@@ -132,7 +132,8 @@ test('the owner-supplied backs and ZPro panels seed older saves without replacin
   assert.deepEqual(upgraded.filter(shape=>shape.view==='catcher-back'),[sourceEdit]);
   assert.deepEqual(upgraded.filter(shape=>shape.view==='first-base-back'&&shape.cat==='back1'),[zproEdit]);
   assert(upgraded.some(shape=>shape.view==='first-base-back'&&shape.cat==='back3'));
-  assert.deepEqual(upgrade([sourceEdit,zproEdit],27),[sourceEdit,zproEdit]);
+  const strap=defaults.filter(shape=>shape.view===zproEdit.view&&['belt','badge'].includes(shape.cat));
+  assert.deepEqual(upgrade([sourceEdit,zproEdit],27),[sourceEdit,zproEdit,...strap]);
 });
 
 test('the 3300 palm trace is added to v27 saves without rewriting the existing plates',()=>{
@@ -176,7 +177,8 @@ test('the 3300 back refit only replaces stock contours and retains authored v32 
   assert.deepEqual(updated.filter(is('web_recess')),defaults.filter(is('web_recess')));
   assert.deepEqual(updated.filter(is('back1')),back.map(shape=>({...shape,legacyCatcher3300:32})));
   assert.deepEqual(updated.filter(is('laces')),[lace]);
-  assert.deepEqual(updated.filter(shape=>shape.view!==view),[other]);
+  const strap=defaults.filter(shape=>shape.view===other.view&&['belt','badge'].includes(shape.cat));
+  assert.deepEqual(updated.filter(shape=>shape.view!==view),[other,...strap]);
   assert(!updated.some(is('stitching')));
   const withoutRecess=updated.filter(shape=>!is('web_recess')(shape));
   assert.deepEqual(upgrade(withoutRecess,33),withoutRecess);
@@ -201,7 +203,7 @@ test('the 3300 back refit only replaces stock contours and retains authored v32 
   formerLaces[0].pts[0][0]+=3;
   assert.deepEqual(upgrade(formerLaces,33).filter(is('laces')),
     formerLaces.map(shape=>({...shape,legacyCatcher3300:33})));
-  assert.deepEqual(upgrade([other],33),[other]);
+  assert.deepEqual(upgrade([other],33),[other,...strap]);
   const kept=registered.slice(1);
   assert.deepEqual(upgrade(kept,34),kept);
 });
@@ -224,5 +226,30 @@ test('adding side leather preserves older authored ZPro laces and panel traces',
     assert(defaults.some(filter));
     assert.deepEqual(result.filter(filter),defaults.filter(filter));
   }
-  assert.deepEqual(upgrade([lace,panel],29),[lace,panel]);
+  const strap=defaults.filter(shape=>
+    [lace.view,panel.view].includes(shape.view)&&['belt','badge'].includes(shape.cat));
+  assert.deepEqual(upgrade([lace,panel],29),[lace,panel,...strap]);
+});
+
+test('the ZPro strap adds its own contours and preserves both generations of authored panel points',()=>{
+  const read=file=>readFileSync(new URL('../customiser/mitt-studio/'+file,import.meta.url),'utf8');
+  const defaults=JSON.parse(read('traces.json')).shapes;
+  const env=createContext({atob});
+  for(const file of ['first-mitt-traces-v8.js','upgrade-traces.js'])runInContext(read(file),env);
+  const upgrade=(shapes,mittVersion)=>structuredClone(env.mittShapesFromSave({shapes,mittVersion},defaults));
+  const view='first-base-thumb',cat='back2';
+  const isPanel=shape=>shape.view===view&&shape.cat===cat;
+  const isStrap=shape=>shape.view===view&&['belt','badge'].includes(shape.cat);
+  for(const generation of [29,34]){
+    const old=structuredClone(runInContext(
+      'originalContours(zproBeltPanelHistory("first-base-thumb","back2",'+generation+'))',env
+    )).map(shape=>({...shape,view,cat}));
+    const fresh=upgrade(old,generation);
+    assert.deepEqual(fresh.filter(isPanel),defaults.filter(isPanel));
+    assert.deepEqual(fresh.filter(isStrap),defaults.filter(isStrap));
+    old[0].pts[0][0]+=3;
+    const edited=upgrade(old,generation);
+    assert.deepEqual(edited.filter(isPanel),old.map(shape=>({...shape,legacyZproBeltPanel:generation})));
+    assert.deepEqual(upgrade(edited.filter(isPanel),35),edited.filter(isPanel));
+  }
 });

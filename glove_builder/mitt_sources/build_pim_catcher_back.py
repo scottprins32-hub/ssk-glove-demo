@@ -14,6 +14,7 @@ from catcher_ii_thumb_photo import contours
 from catcher_3300_cords import lower_contact, refine_lower_mount, register_cords as register_3300_cords
 from catcher_3350_cords import register_cords
 from zpro_leather_light import lightness, local_average
+from zpro_wrist_strap import register_belt
 
 STUDIO = Path(__file__).resolve().parents[1] / "customiser" / "mitt-studio"
 WIDTH = 1200
@@ -415,6 +416,7 @@ def add_first_base_parts(data, assets):
         metadata["legend"].append(dict(id=name,field=name,label=title,hex=colour,index=role))
         for n,vertices in enumerate(contours(overlay==role,8,.55),1):
             data["shapes"].append(dict(view=view,cat=name,name=f"{title} · {n}",pts=vertices))
+    register_belt(assets,data,"back")
 
 
 def save_view(data,assets,view,title,filename,rgb,ids,alpha,parts,leather,stitch_base=None):
