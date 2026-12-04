@@ -71,7 +71,9 @@ const leatherFields={
 const catcherPanelId=Object.fromEntries(Object.keys(catcherPanels).map(key=>[materialIds[key],key]));
 const sideNames = {back:localText('achterkant','back'),palm:'palm',thumb:localText('duimzijde','thumb'),pinky:localText('pinkzijde','pinky')};
 const sidePhoto = side => side==='thumb'||side==='pinky';
-const available = (model,side) => Object.hasOwn(models,model)&&Object.hasOwn(sideNames,side);
+const selectableModels=['catcher','first-base'];
+const available = (model,side) => selectableModels.includes(model)&&Object.hasOwn(sideNames,side);
+const restoredModel = model => model==='peof535'?'first-base':selectableModels.includes(model)?model:null;
 // Reference exposure measured on the intact leather in each source plate.
 const exposures = {
   'catcher-back':[0,78,82,217,88,44,171],
@@ -80,7 +82,6 @@ const exposures = {
   'first-base-palm':[0,60,67,221,108,58,171]
 };
 const initial = {web2:'20',side_panel:'70',body:'70',web:'20',laces:'12',binding:'51',lining:'90',stitching:'12'};
-const photoInitial={body:'90',web:'90',web2:'20',laces:'12',binding:'12',lining:'90',stitching:'12',back1:'90',back2:'20',back3:'90',back4:'20',thumb_loop:'90',pinky_loop:'90',welting:'12'};
 const photoURLs={cross:'https://www.fujispo.com/view/item/000000033574',standard:'https://www.fujispo.com/view/item/000000026125'};
 const catcherThumbPhotoURL='https://www.kyujisensei-shopping.com/shopdetail/000000002660/';
 const canvas = $('mitt'), draw = canvas.getContext('2d');
@@ -97,16 +98,17 @@ const webSourcePhoto=()=>model==='catcher'&&projects.catcher.web==='ii'&&side!==
 let model='catcher', side='palm', part='web', projects={}, ticket=0;
 try {
   const saved=JSON.parse(localStorage.getItem(ACCESS));
-  if(Object.hasOwn(models,saved?.model))model=saved.model;
+  model=restoredModel(saved?.model)??model;
   if(available(model,saved?.side))side=saved.side;
   if(saved?.projects&&typeof saved.projects==='object')projects=saved.projects;
 } catch {}
-for(const [id,webs] of Object.entries(models)) {
+for(const id of selectableModels) {
+  const webs=models[id];
   const project=projects[id]||{};
   projects[id]={web:webs.some(([key])=>key===project.web)?project.web:webs[0][0],colours:{}};
   for(const key of modelRoles(id)) {
     const saved=project.colours?.[key]??(key==='web2'?project.colours?.web:undefined);
-    projects[id].colours[key]=Object.hasOwn(colours,saved)?saved:(key==='cross_post'||id==='catcher'&&Object.hasOwn(catcherPanels,key))?null:(id==='peof535'?photoInitial:initial)[key];
+    projects[id].colours[key]=Object.hasOwn(colours,saved)?saved:(key==='cross_post'||id==='catcher'&&Object.hasOwn(catcherPanels,key))?null:initial[key];
   }
 }
 
@@ -1115,7 +1117,8 @@ if(previewMode)canvas.addEventListener('click',event=>{
 });
 for(const button of document.querySelectorAll('[data-side]'))button.onclick=()=>{side=button.dataset.side;update();};
 window.addEventListener('storage',e=>{if(e.key===TRACE)render();});
-if(Object.hasOwn(models,query.get('model')))model=query.get('model');
+const requestedModel=query.get('model');
+model=restoredModel(requestedModel)??model;
 if(available(model,query.get('view')))side=query.get('view');
-if(models[model].some(([key])=>key===query.get('web')))projects[model].web=query.get('web');
+if(requestedModel!=='peof535'&&models[model].some(([key])=>key===query.get('web')))projects[model].web=query.get('web');
 update();

@@ -894,7 +894,7 @@ function renderStart(b) {
     const mitts = el('div', 'cards starter-cards mitt-preview-cards');
     for (const [model, title, photo] of [
       ['catcher', 'Catcher 044 SBN', 'catcher-back.webp'],
-      ['peof535', S.lang === 'nl' ? 'Eerste honk PEOF535' : 'First base PEOF535', 'peof535-standard-back.webp']
+      ['first-base', S.lang === 'nl' ? 'Eerste honk · ZPro' : 'First base ZPro', 'first-base-back.webp']
     ]) {
       const card = el('a', 'card');
       card.href = mittReviewURL(model);
