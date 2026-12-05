@@ -25,6 +25,7 @@ ENTRY_FILES = ('index.html', 'app.js', 'glove-engine.js', 'glove-catalog.js', 'r
                'commerce-client.js','commerce-ui.js','commerce-display.js','commerce-summary.js','commerce.css',
                'order.html','order.js','production.html','production.js','merchant.html','merchant.js','merchant-auth.bundle.js','factory.html','factory.js','ssk-account.html','ssk-account.js',
                'gallery.html', 'gallery.js', 'gallery.css', 'gallery-store.js',
+               'ssk-loading.css', 'ssk-loading.js', '404.html',
                'performance.html', 'performance.js')
 # Badge thumbnails are picked from the registered options in dependencies().
 FOLDERS = ('ds', 'assets/ui', 'assets/form', 'assets/ref', 'assets/flags', 'assets/starters')
@@ -54,6 +55,32 @@ def stage_hosted_artwork(source):
         text = path.read_text()
         for local, remote in replacements.items(): text = text.replace(json.dumps(local), json.dumps(remote))
         path.write_text(text)
+
+# This host answers every unknown address with index.html and status 200, at
+# whatever depth was asked for, where none of the page's relative files resolve.
+# GitHub Pages and Vercel serve 404.html themselves; here the page has to notice
+# and go there. The package is always served from the root of its host. The
+# benchmark pages are left alone: performance-cold.html writes this document
+# under its own name, and performance.html runs it as an about:srcdoc frame.
+# /404.html is never sent to itself, so a package without that file cannot loop.
+UNKNOWN_ROUTE_GUARD = ("<script>if(/^https?:$/.test(location.protocol)"
+                       "&&!/^\\/(index(\\.html)?|performance-cold\\.html|404\\.html)?$/.test(location.pathname))"
+                       "location.replace('/404.html');</script>")
+
+def guard_unknown_routes(source):
+    path = source / 'index.html'
+    html = path.read_text()
+    marker = '<meta charset="utf-8">'
+    if marker not in html:
+        raise ValueError('index.html has no charset marker for the unknown-route guard')
+    if not (source / '404.html').is_file():
+        raise FileNotFoundError('404.html')
+    if UNKNOWN_ROUTE_GUARD not in html:
+        path.write_text(html.replace(marker, marker + '\n' + UNKNOWN_ROUTE_GUARD, 1))
+
+def stage_base44(source):
+    stage_hosted_artwork(source)
+    guard_unknown_routes(source)
 
 MAX_ARCHIVE_BYTES = 50_000_000
 MAX_EXTRACTED_BYTES = 50_000_000
@@ -196,7 +223,7 @@ document.write('<!doctype html>'+doc.documentElement.outerHTML);"""
 
 
 def build():
-    runpy.run_path(str(ROOT / 'scripts/build-pages.py'))['build'](stage_assets=stage_hosted_artwork)
+    runpy.run_path(str(ROOT / 'scripts/build-pages.py'))['build'](stage_assets=stage_base44)
     result = package()
     print(f"Base44 package ready: {result['fileCount']} files, "
           f"{result['bytes']:,} bytes; archive {result['archiveBytes']:,} bytes.")

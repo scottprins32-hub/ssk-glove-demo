@@ -14,6 +14,7 @@ import { WEB_REFERENCES, WITHDRAWN_WEBS, HANDS, SIZES, POSITIONS, PADS, WEBS, EM
          OFFSTAGE, STARTERS, COLOUR_ORDER, NATIVE_WEB, PALETTE_OF,
          UNCONFIRMED_BULLETS, T } from './glove-catalog.js';
 import { addDesign } from './gallery-store.js';
+import { busyRegion } from './ssk-loading.js';
 import { initStage } from './stage-interact.js'; import { chosenColour, markPicked, linkedFields, cleanPicked, whiteBlank } from './picked.js';
 
 /* SSK Europe's prices, confirmed by Pim 2026-08-29: the Pro glove is
@@ -217,6 +218,11 @@ const el = (tag, cls, html) => {
   return e;
 };
 const t = k => T[S.lang][k] || k;
+/* The busy line and label on the part of the page that is being worked out
+   (ssk-loading.js). Only ever around real work: a side or an option that is
+   arriving, pictures being drawn, an order being saved. */
+const busyLabel = () => S.lang === 'nl' ? 'Bijwerken' : 'Updating';
+const busyOn = host => busyRegion(host, busyLabel);
 const tsub = (k, sub) => (T[S.lang][k] || T.en[k] || {})[sub] || '';
 let interact = null;        // stage-interact, once the glove is up
 
@@ -1118,6 +1124,8 @@ function liveThumbs(field, items, box, jobFor) {
     }
   });
   if (!todo.length) return;
+  // Busy until the last card is drawn, or this field has been replaced.
+  const cardsDone = busyOn(field).begin();
   const tmp = document.createElement('canvas');
   tmp.width = DATA.w; tmp.height = DATA.h;
   const tc = tmp.getContext('2d');
@@ -1145,7 +1153,7 @@ function liveThumbs(field, items, box, jobFor) {
   // the cards fill in one after another and nothing blocks.
   const step = async () => {
     const job = todo.shift();
-    if (!job || !field.isConnected || key !== thumbKey) return;
+    if (!job || !field.isConnected || key !== thumbKey) { cardsDone(); return; }
     const [it, card, setUp] = job;
     setUp(previewR);
     try {
@@ -1156,10 +1164,10 @@ function liveThumbs(field, items, box, jobFor) {
           S.lang === 'nl' ? 'Voorbeeld niet geladen. Kies deze optie om opnieuw te proberen.'
             : 'Preview unavailable. Choose this option to retry.'));
         requestAnimationFrame(step);
-      }
+      } else cardsDone();
       return;
     }
-    if (!field.isConnected || key !== thumbKey) return;
+    if (!field.isConnected || key !== thumbKey) { cardsDone(); return; }
     card.querySelector('.preview-error')?.remove();
     previewR.setMaterials(layerMaterials(previewR.DATA,LAYER_TO_FIELD));
     previewR.draw(tc, layerState(previewR.DATA, LAYER_TO_FIELD), S.bullet, null, hasFlag(), isLefty());
@@ -1636,10 +1644,10 @@ function reviewStrip() {
   };
   if (reviewStrip.cache?.key === key) { show(reviewStrip.cache.previews); return wrap; }
   const job = stripJob = { key };
-  captureOrderViews().then(previews => {
+  busyOn(strip).during(captureOrderViews().then(previews => {
     if (stripJob !== job || !strip.isConnected) return;
     reviewStrip.cache = { key, previews }; show(previews);
-  }).catch(() => { for (const fig of Object.values(figs)) fig.firstChild.textContent = '—'; });
+  }).catch(() => { for (const fig of Object.values(figs)) fig.firstChild.textContent = '—'; }));
   return wrap;
 }
 function renderReview(b) {
@@ -1652,7 +1660,8 @@ function renderReview(b) {
   const commerceHost=document.createElement('div');b.appendChild(commerceHost);
   import('./commerce-ui.js').then(({mountCommerce})=>{
     if(commerceHost.isConnected)mountCommerce(commerceHost,{lang:S.lang,complete:!open.length,
-      getDesign:()=>structuredClone(S),capture:captureOrderViews,onParked:parkedGlove});
+      getDesign:()=>structuredClone(S),capture:captureOrderViews,onParked:parkedGlove,
+      onBusy:on=>busyOn(commerceHost.querySelector('.commerce-panel')||commerceHost).set(on)});
     reportPerformance();
   }).catch(()=>{commerceHost.textContent=S.lang==='nl'?'Bestelfunctie kon niet worden geladen. Probeer opnieuw.':'Ordering could not load. Please try again.';});
   b.appendChild(el('p', 'note', t('checkoutDetails')));
@@ -2056,6 +2065,7 @@ async function turnClip(ev) {
   const b = ev.currentTarget, was = b.textContent, mime = clipMime();
   if (!mime || b.disabled) return;
   b.disabled = true; b.textContent = t('clipBusy');
+  const clipDone = busyOn(b.closest('.sheet-acts')).begin();   // until the recording is made
   try {
     if (flushText()) paint();
     if (!await readyForExport()) throw new Error('not ready');
@@ -2100,6 +2110,7 @@ async function turnClip(ev) {
     const t0 = performance.now();
     await new Promise(r => { const step = () => { const ms = performance.now() - t0; paintAt(Math.min(ms, total)); if (ms < total + 120) requestAnimationFrame(step); else r(); }; requestAnimationFrame(step); });
     rec.stop(); await done;
+    clipDone();
     const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
     const file = new File(chunks, `SSK-${plate}.${ext}`, { type: mime.split(';')[0] });
     let shared = false;
@@ -2110,6 +2121,7 @@ async function turnClip(ev) {
     if (!shared) { const u = URL.createObjectURL(file); const a = el('a'); a.href = u; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
     b.textContent = t('clipDone');
   } catch (e) { b.textContent = t('clipFailed'); }
+  clipDone();
   setTimeout(() => { b.textContent = was; b.disabled = false; }, 1800);
 }
 $('#turnclip').onclick = turnClip;
@@ -2160,10 +2172,15 @@ async function openSheet() {
   for (const e of document.querySelectorAll('body > header, body > nav, body > main, body > footer')) e.inert = true;
   $('#sheetx').focus();
   const opened = openSheet.n = (openSheet.n || 0) + 1;
-  const card = await cardImage();
-  if (openSheet.n !== opened || $('#scrim').hidden) return;
-  $('#shot').src = card.toDataURL('image/png');
-  $('#shot').alt = [t('sendTitle'), code()].join(' ');
+  // The card is four full-size draws on the page's own thread: the busy line
+  // goes up before they start, or it could not be drawn until they are over.
+  const cardDone = await busyOn(document.querySelector('.sheet')).beginBlocking();
+  try {
+    const card = await cardImage();
+    if (openSheet.n !== opened || $('#scrim').hidden) return;
+    $('#shot').src = card.toDataURL('image/png');
+    $('#shot').alt = [t('sendTitle'), code()].join(' ');
+  } finally { cardDone(); }
 }
 function closeSheet() {
   $('#scrim').hidden = true;
@@ -2220,6 +2237,7 @@ async function paintCompare() {
   const key = [S.view, JSON.stringify(kept.state), S.lang].join('|');
   if (key === ghostKey) return;
   ghostKey = key;
+  const ghostDone = busyOn(ghost).begin();
   try {
     ghostRenderer ||= new GloveRenderer({ ...R.views.back, views: R.views });
     const art = (FLAGS.find(f => f.id === kept.state.flag) || {}).art || null;
@@ -2229,6 +2247,7 @@ async function paintCompare() {
     $('#ghostimg').src = p.available ? p.dataUrl : '';
     $('#ghostimg').alt = p.available ? t('kept') : (p.notes || []).join(' ');
   } catch { if (ghostKey === key) $('#ghostimg').removeAttribute('src'); }
+  finally { ghostDone(); }
 }
 $('#ghostimg').onclick = restoreKept;
 function paintCompareControls() {
@@ -2346,20 +2365,28 @@ $('#download').onclick = () => {
   const a = el('a'); a.href = url; a.download = 'SSK-glove-design.txt';
   a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-async function downloadImage() {
+async function downloadImage(ev) {
   if (flushText()) paint();
-  if (!await readyForExport()) return;
-  const blob = await cardBlob();
-  const url = URL.createObjectURL(blob);
-  const a = el('a'); a.href = url; a.download = `SSK-${code()}.png`;
-  a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Busy where the button is: the sheet's row of buttons or the foot of the
+  // summary. Up before the card's four full-size draws start (see openSheet).
+  const cardDone = await busyOn(ev.currentTarget.closest('.sheet-acts, .sum-foot')).beginBlocking();
+  try {
+    if (!await readyForExport()) return;
+    const blob = await cardBlob();
+    const url = URL.createObjectURL(blob);
+    const a = el('a'); a.href = url; a.download = `SSK-${code()}.png`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } finally { cardDone(); }
 }
 $('#sheetimg').onclick = downloadImage;
 $('#sumimg').onclick = downloadImage;
 $('#webshare').onclick = async ev => {
   const b = ev.currentTarget;
   try {
-    const file = new File([await cardBlob()], `SSK-${code()}.png`, { type: 'image/png' });
+    const cardDone = await busyOn(b.closest('.sheet-acts')).beginBlocking();
+    let blob;
+    try { blob = await cardBlob(); } finally { cardDone(); }
+    const file = new File([blob], `SSK-${code()}.png`, { type: 'image/png' });
     await navigator.share({ files: [file], title: t('sendTitle'), text: `${t('reference')}: ${code()}\n${shareLink()}` });
   } catch (e) { if (e?.name !== 'AbortError') copyToClipboard({ currentTarget: b }, shareLink()); }
 };
@@ -2730,6 +2757,26 @@ document.addEventListener('keydown', ev => {
 // A short tick on a phone when a part or a colour is chosen. Nothing on desktops.
 const tick = () => { try { navigator.vibrate?.(8); } catch {} };
 
+/* ----------------------------------------------------------- loading states */
+/* The loading screen (index.html) lifts when the first frame of the visitor's
+   own design, or the reason there is none, is on the page. After that the
+   stage's busy line follows the canvas's own aria-busy, which draw() keeps
+   true exactly while a side or a chosen option is still arriving. */
+const stageBusy = busyOn($('#stage'));
+if (window.__sskBoot) window.__sskBoot.waiting = false;   // from here the stage's busy line is this file's
+let appStarted = false, appFailed = false;
+function stageState() {
+  const loading = $('#glove').getAttribute('aria-busy') === 'true';
+  // Before the first frame the loading screen says it; the stage only takes
+  // over if that screen gave up waiting while the glove is still arriving.
+  const bootLifted = !$('#ssk-boot') || $('#ssk-boot').classList.contains('done');
+  stageBusy.set(!appFailed && (appStarted ? loading : bootLifted));
+  if (appFailed || (appStarted && !loading)) window.__sskBoot?.lift();
+}
+new MutationObserver(stageState).observe($('#glove'), { attributes: true, attributeFilter: ['aria-busy'] });
+document.addEventListener('ssk-boot-lift', stageState);
+stageState();   // the loading screen may already have given up before this module arrived
+
 let starterFlagsReady = false;
 const savedDraft = load();
 const requestedInitialView = decodeState(location.hash.slice(1))?.view
@@ -2875,6 +2922,7 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
     if(image) { nativeFrames.select(defaultVisual);nativeFrames.put(nativeFrameKey('back'),image); }
   }
   draw(); paint();
+  appStarted = true; stageState();
   setTimeout(coachMarks, 1600);
   // The pick map costs ten draws; take it in idle time so the first hover
   // over the glove does not pay for it.
@@ -2923,4 +2971,5 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
   $('#steptitle').textContent = t('loadError');
   $('#steplead').textContent = t('loadRetry');
   $('#next').disabled = true;
+  appFailed = true; stageState();   // the message above must not sit behind the loading screen
 });
