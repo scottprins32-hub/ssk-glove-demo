@@ -119,6 +119,33 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(versions['assets/glove-data.json'],hashlib.sha256(metadata.read_bytes()).hexdigest()[:16])
         self.assertNotIn(row['url'],versions)
 
+    def test_unknown_addresses_go_to_the_404_page_on_this_host_only(self):
+        import re
+        (self.source/'index.html').write_text('<html><head><meta charset="utf-8"><title>x</title></head><body></body></html>')
+        before=(self.source/'404.html').read_bytes()
+        build.guard_unknown_routes(self.source)
+        build.guard_unknown_routes(self.source)
+        html=(self.source/'index.html').read_text()
+        self.assertEqual(html.count(build.UNKNOWN_ROUTE_GUARD),1)
+        self.assertLess(html.index('<meta charset="utf-8">'),html.index(build.UNKNOWN_ROUTE_GUARD))
+        self.assertLess(html.index(build.UNKNOWN_ROUTE_GUARD),html.index('<title>'))
+        self.assertEqual((self.source/'404.html').read_bytes(),before)
+        allowed=re.compile(re.search(r'!/(.+?)/\.test\(location\.pathname\)',build.UNKNOWN_ROUTE_GUARD)[1].replace('\\/','/'))
+        for path in ['/','/index.html','/index','/performance-cold.html','/404.html']:
+            self.assertTrue(allowed.search(path),path)
+        for path in ['/nope','/nope/','/a/b/index.html','/gallery','/index.htmlx','/x/404.html']:
+            self.assertFalse(allowed.search(path),path)
+        self.assertIn("location.replace('/404.html')",build.UNKNOWN_ROUTE_GUARD)
+        self.assertIn('404.html',build.ENTRY_FILES)
+        self.package()
+        self.assertTrue((self.output/'404.html').is_file())
+        self.assertIn(build.UNKNOWN_ROUTE_GUARD,(self.output/'index.html').read_text())
+
+    def test_unknown_route_guard_needs_its_404_page(self):
+        (self.source/'index.html').write_text('<html><head><meta charset="utf-8"></head></html>')
+        (self.source/'404.html').unlink()
+        with self.assertRaises(FileNotFoundError):build.guard_unknown_routes(self.source)
+
     def test_changed_hosted_source_is_rejected_before_rewriting(self):
         registry=self.root/'hosted.json';registry.write_text(json.dumps([{'path':'assets/layer.webp','sha256':'0'*64,'url':build.ARTWORK_PREFIX+'verified.webp'}]))
         original=(self.source/'assets/glove-data.json').read_bytes()

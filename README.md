@@ -114,6 +114,34 @@ their own photographs. Step 4 is the colour step: pick a part on the glove or
 from the chip list, then a colour; the picked zone lifts slightly so you can
 see what you are about to change.
 
+### Loading states and the 404 page
+
+One look, shared with the other SSK configurators and the SSK website;
+`ssk-loading.css` maps it onto this app's design tokens.
+
+- **Loading screen** — in `index.html` itself, so it is there at the first
+  paint: the official logo file untouched, a 2 px line, "Laden". `app.js` lifts
+  it when the visitor's glove is drawn or when it has to say the glove could
+  not be loaded. It also lifts when the app's scripts do not arrive (with the
+  same message) and after 12 seconds whatever happens; without JavaScript it
+  is not shown at all.
+- **Busy line** — `ssk-loading.js`. A 2 px red line on the top edge of the part
+  being worked out and "Bijwerken" in its corner, only for real work: it comes
+  up when the work has lasted 250 ms and then stays at least 350 ms. Work that
+  holds the page's own thread for seconds (drawing the card) shows it first,
+  because nothing can be drawn while that runs. Nothing is ever delayed to
+  show it. Wired: a side or option still arriving (stage), option cards being
+  drawn, the four sides on the review step, saving for the basket, the card
+  for the send sheet, downloads and sharing, the turn clip, the kept version
+  in compare.
+- **404** — `404.html`. GitHub Pages and Vercel serve it for an unknown
+  address by themselves. Base44 answers every unknown address with
+  `index.html`, so `scripts/build-base44.py` adds one line to that package's
+  `index.html` that sends an unknown path to `/404.html`.
+
+`node --test scripts/test_loading_states.mjs` covers the timing rules, the
+fallbacks, the 404 page and that the logo is the official file.
+
 ## How the render works
 
 Each zone is exported as a luminance-normalised greyscale "tint base" plus
