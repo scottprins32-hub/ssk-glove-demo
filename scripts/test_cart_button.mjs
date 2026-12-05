@@ -7,7 +7,7 @@ import {COLOUR_ORDER} from '../glove_builder/customiser/glove-catalog.js';
 import {quoteDesign} from '../glove_builder/customiser/commerce-pricing.js';
 const source=(await readFile(new URL('../glove_builder/customiser/commerce-ui.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'').replace('export function mountCommerce','function mountCommerce');
 function boot({complete=true,storage=true,checkoutFailure=false,captureChange=false}={}) {
- const nodes=[],calls=[],redirects=[],keys=new Map();let cart=[],seq=0;
+ const nodes=[],calls=[],redirects=[],keys=new Map(),busy=[];let cart=[],seq=0;
  const design={hand:'RHT',size:'11.75"',webType:'H-Web',pad:'None',bullet:7,colors:Object.fromEntries(COLOUR_ORDER.map(f=>[f,'10'])),materials:{},name:'Private buyer',phone:'123456789'};
  function node(tag){const el={tag,children:[],dataset:{},disabled:false,hidden:false,checked:false,append(...items){this.children.push(...items);},appendChild(item){this.children.push(item);},replaceChildren(...items){this.children=items;},setAttribute(){},focus(){this.focused=true;}};nodes.push(el);return el;}
  const host=node('div');const context={console,validateDesign,safeCheckoutUrl,quoteDesign,MAX_ORDER_ITEMS:6,TEST_MODE:false,
@@ -16,8 +16,8 @@ function boot({complete=true,storage=true,checkoutFailure=false,captureChange=fa
  checkoutStorageAvailable:()=>storage,saveCheckoutKey:(id,key)=>keys.set(id,key),getCheckoutKey:id=>keys.get(id),errorMessage:e=>e.code,
  api:async(action,input)=>{calls.push({action,input});if(action==='create')return {id:'draft_'+(++seq),viewToken:'view-'+seq,checkoutToken:'own-'+seq,reference:'SSK4-QA'};if(checkoutFailure){checkoutFailure=false;throw {code:'shop_unavailable'};}return {url:'https://sskeurope.ccvshop.nl/website/index.php?Show=WebShopBasket&OrderId=qa'};}};
  vm.runInNewContext(source+';globalThis.mount=mountCommerce;',context);
- context.mount(host,{lang:'nl',complete,capture:async()=>{if(captureChange)design.colors.back2='20';return [];},getDesign:()=>structuredClone(design)});
- return {nodes,calls,redirects,design,button:nodes.find(e=>e.dataset.orderSave),check:nodes.find(e=>e.tag==='input'),get cart(){return cart;}};
+ context.mount(host,{lang:'nl',complete,capture:async()=>{if(captureChange)design.colors.back2='20';return [];},getDesign:()=>structuredClone(design),onBusy:on=>busy.push(on)});
+ return {nodes,calls,redirects,design,busy,button:nodes.find(e=>e.dataset.orderSave),check:nodes.find(e=>e.tag==='input'),get cart(){return cart;}};
 }
 
 test('basket requires complete design and explicit review, not buyer contact',async()=>{
@@ -26,6 +26,13 @@ test('basket requires complete design and explicit review, not buyer contact',as
  const created=h.calls.find(c=>c.action==='create');assert.equal(created.input.design.name,undefined);assert.equal(created.input.design.phone,undefined);
  assert.equal(h.calls.find(c=>c.action==='checkout').input.destination,'basket');assert.match(h.redirects[0],/Show=WebShopBasket/);
  const incomplete=boot({complete:false});incomplete.check.checked=true;await incomplete.button.onclick();assert.equal(incomplete.calls.length,0);
+});
+
+test('the page hears when saving starts and ends, also when it fails; a refused click reports nothing',async()=>{
+ const h=boot();await h.button.onclick();assert.deepEqual(h.busy,[]);
+ h.check.checked=true;await h.button.onclick();assert.deepEqual(h.busy,[true,false]);
+ const failing=boot({checkoutFailure:true});failing.check.checked=true;await failing.button.onclick();assert.deepEqual(failing.busy,[true,false]);
+ const blocked=boot({storage:false});blocked.check.checked=true;await blocked.button.onclick();assert.deepEqual(blocked.busy,[true,false]);
 });
 
 test('double click creates one snapshot and one CCV basket request',async()=>{
