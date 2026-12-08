@@ -1,7 +1,7 @@
-"""The study webs on the thumb and palm side: leather that matches the glove, cut to the glove.
+"""The study webs on the thumb side, the palm and the back: leather that matches the glove, cut to the glove.
 
 Codex fitted the photographed SMS and Sasaki webs, and the generated Basket
-web, to the thumb side and the palm. Two things in those layers did not sit
+web, to the thumb side, the palm and the back. Two things in those layers did not sit
 right (a third on the palm: the photographs' broad glare, see RELIEF):
 
 - The web's leather kept the photograph's speckle, most of all in recessed
@@ -16,7 +16,7 @@ right (a third on the palm: the photographs' broad glare, see RELIEF):
 Reads Codex's layers as committed (SOURCE), so running it again gives the
 same result.
 
-    python3 scripts/refine_study_webs.py [--check] [--view thumb|palm] [web...]
+    python3 scripts/refine_study_webs.py [--check] [--view thumb|palm|back] [web...]
 """
 import argparse, io, json, subprocess, sys
 from pathlib import Path
@@ -28,10 +28,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import derive_thumb_web_estimates as estimates
 
 ROOT = Path(__file__).resolve().parents[1]; APP = ROOT / 'glove_builder/customiser'; STUDIES = APP / 'web-studies'
-SPECKLE = (3.56, 6.73)        # how speckled leather is, in tone levels: below the first it is smooth, above the second it is a speckled field (set on the SMS web)
+# How speckled leather is, in tone levels: below the first it is smooth, above the second it is a
+# speckled field. Set per side on the SMS web (its 35th and 80th percentile), because each side's
+# photograph was scaled differently; the palm has no speckle and takes the thumb's scale.
+SPECKLE = {'thumb': (3.56, 6.73), 'palm': (3.56, 6.73), 'back': (5.22, 9.28)}
 WEBS = ['sms', 'sasaki-1', 'sasaki-2', 'basket']       # the study webs
-VIEWS = ['thumb', 'palm']     # the sides they are refined on
-TRACE = {'thumb': 'nativeHContour', 'palm': 'nativePalmTrace'}
+VIEWS = ['thumb', 'palm', 'back']     # the sides they are refined on
+TRACE = {'thumb': 'nativeHContour', 'palm': 'nativePalmTrace', 'back': 'nativeBackTrace'}
+CUT = {'thumb', 'palm'}       # the sides on which a fitted web is cut to the glove
+DATA = {'back': 'glove'}      # the back's data file is glove-data.json
 RELIEF, RELIEF_WIDTH = {'palm': .45}, 9      # how much of the photograph's broad light a side keeps, and how wide "broad" is (pixels)
 GENERATED = {'basket'}        # drawn, not photographed: one picture without separate light and trim layers
 CLOUDS, CLOUD_BAND = {'basket': .5}, (10, 32)     # how far a web's soft clouds are eased, and between which widths (pixels) a cloud lies
@@ -59,7 +64,7 @@ def grain_field(shape, box, height):
 def refine(slug, view, check):
     insert = committed(f'{slug}-{view}-insert.webp')
     box = json.loads((STUDIES / 'placement.json').read_text())[view]
-    thumb = estimates.load(view)          # this side's data (named for the first side this was written for)
+    thumb = estimates.load(DATA.get(view, view))          # this side's data (named for the first side this was written for)
     alpha = insert[:, :, 3] > 0
     if slug in GENERATED:
         # one picture, no separate light: the page reads the leather's light off its red (tintLeather)
@@ -88,7 +93,7 @@ def refine(slug, view, check):
     around = calm.copy()
     for _ in range(EVEN_PASSES): around = cv2.bilateralFilter(around, 0, EVEN_STEP, EVEN_REACH)
     speckle = cv2.GaussianBlur(np.abs(filled - calm), (0, 0), 4)
-    lo, hi = SPECKLE
+    lo, hi = SPECKLE[view]
     rough = np.clip((speckle - lo) / max(1e-3, hi - lo), 0, 1)
     keep = PANEL_DETAIL + (RECESS_DETAIL - PANEL_DETAIL) * rough * rough * (3 - 2 * rough)
     calm = around + keep * (calm - around)
@@ -127,7 +132,8 @@ def refine(slug, view, check):
     outline = np.zeros_like(full); cv2.drawContours(outline, contours, -1, 1, -1)
     keep = cv2.GaussianBlur(((place > 0) | (outline > 0)).astype(np.float32), (0, 0), .7)
     keep = keep[box[1]:box[1] + insert.shape[0], box[0]:box[0] + insert.shape[1]]
-    out_insert[:, :, 3] = np.clip(insert[:, :, 3] * keep + .5, 0, 255).astype(np.uint8)
+    # (not on the back: there the web's outer edge is the glove's outline, and stays as fitted)
+    if view in CUT: out_insert[:, :, 3] = np.clip(insert[:, :, 3] * keep + .5, 0, 255).astype(np.uint8)
     out_insert[out_insert[:, :, 3] == 0] = 0
 
     stale = []

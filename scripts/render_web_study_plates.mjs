@@ -1,17 +1,17 @@
-// The first picture of each study web on the thumb and palm side, drawn by the page itself.
+// The first picture of each study web on the thumb side, the palm and the back, drawn by the page itself.
 //
 // web-studies shows a stored picture until a colour is chosen, and draws the
 // glove live after that. The stored picture has to be what the live drawing
 // gives for the default colours, or the glove jumps on the first colour
 // change. This asks the page for exactly that drawing and stores it.
 //
-//   NODE_PATH=<dir holding playwright> node scripts/render_web_study_plates.mjs [thumb|palm] [web...]
+//   NODE_PATH=<dir holding playwright> node scripts/render_web_study_plates.mjs [thumb|palm|back] [web...]
 // Writes <web>-<side>.png beside the stored .webp pictures; convert those to lossless WebP to replace them.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../glove_builder/customiser');
-const SIDES = ['thumb', 'palm'];
+const SIDES = ['thumb', 'palm', 'back'];
 const named = process.argv.slice(2);
 const sides = named.filter(a => SIDES.includes(a)).length ? named.filter(a => SIDES.includes(a)) : SIDES;
 const webs = named.filter(a => !SIDES.includes(a)).length ? named.filter(a => !SIDES.includes(a)) : ['basket', 'sms', 'sasaki-1', 'sasaki-2'];
