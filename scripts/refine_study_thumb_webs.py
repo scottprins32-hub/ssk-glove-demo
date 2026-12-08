@@ -1,21 +1,21 @@
-"""The SMS web on the thumb side: leather that matches the glove, cut to the glove.
+"""The photographed study webs on the thumb side: leather that matches the glove, cut to the glove.
 
-Codex fitted the photographed SMS web to the thumb side. Two things in those
-layers did not sit right:
+Codex fitted the photographed SMS and Sasaki webs to the thumb side. Two
+things in those layers did not sit right:
 
-- The web's leather kept the photograph's speckle, most of all in the
-  recessed fields, while the glove beside it is smooth leather with a fine
-  grain. Here the speckle is taken out of the leather's light (folds, the
-  recess and the stitch grooves stay), and the glove's own grain is laid in,
-  from the same texture at the same place and strength the engine uses for
-  the traced panels. The photographed picture takes the same change.
-- A corner of the fitted web reached past the glove's outline. It is cut to
+- The web's leather kept the photograph's speckle, most of all in recessed
+  fields, while the glove beside it is smooth leather with a fine grain. Here
+  the speckle is taken out of the leather's light (folds, recesses and stitch
+  grooves stay), and the glove's own grain is laid in, from the same texture
+  at the same place and strength the engine uses for the traced panels. The
+  photographed picture takes the same change.
+- A corner of a fitted web can reach past the glove's outline. It is cut to
   the place a web has on this side.
 
 Reads Codex's layers as committed (SOURCE), so running it again gives the
 same result.
 
-    python3 scripts/refine_sms_thumb_web.py [--check]
+    python3 scripts/refine_study_thumb_webs.py [--check] [web...]
 """
 import argparse, io, json, subprocess, sys
 from pathlib import Path
@@ -27,6 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import derive_thumb_web_estimates as estimates
 
 ROOT = Path(__file__).resolve().parents[1]; APP = ROOT / 'glove_builder/customiser'; STUDIES = APP / 'web-studies'
+SPECKLE = (3.56, 6.73)        # how speckled leather is, in tone levels: below the first it is smooth, above the second it is a speckled field (set on the SMS web)
+WEBS = ['sms', 'sasaki-1', 'sasaki-2']       # the photographed study webs
 SOURCE = '3f01a5d3'           # Codex's commit the fitted layers are read from
 GRAIN, GRAIN_SCALE, MIDTONE = 12, .30, 248      # the engine's traced-leather grain (glove-engine.js)
 EVEN_PASSES, EVEN_STEP, EVEN_REACH = 4, 24, 12      # the edge-keeping blur: passes, the tone step it keeps, its reach in pixels
@@ -48,9 +50,8 @@ def grain_field(shape, box, height):
     return tile[np.ix_(ys, xs)]
 
 
-def main():
-    parser = argparse.ArgumentParser(); parser.add_argument('--check', action='store_true'); args = parser.parse_args()
-    insert = committed('sms-thumb-insert.webp'); fields = committed('sms-thumb-fields.webp'); light = committed('sms-thumb-light.webp')
+def refine(slug, check):
+    insert = committed(f'{slug}-thumb-insert.webp'); fields = committed(f'{slug}-thumb-fields.webp'); light = committed(f'{slug}-thumb-light.webp')
     box = json.loads((STUDIES / 'placement.json').read_text())['thumb']
     thumb = estimates.load('thumb')
     alpha = insert[:, :, 3] > 0
@@ -73,7 +74,7 @@ def main():
     around = calm.copy()
     for _ in range(EVEN_PASSES): around = cv2.bilateralFilter(around, 0, EVEN_STEP, EVEN_REACH)
     speckle = cv2.GaussianBlur(np.abs(filled - calm), (0, 0), 4)
-    lo, hi = np.percentile(speckle[leather], [35, 80])
+    lo, hi = SPECKLE
     rough = np.clip((speckle - lo) / max(1e-3, hi - lo), 0, 1)
     keep = PANEL_DETAIL + (RECESS_DETAIL - PANEL_DETAIL) * rough * rough * (3 - 2 * rough)
     calm = around + keep * (calm - around)
@@ -98,19 +99,27 @@ def main():
     out_insert[out_insert[:, :, 3] == 0] = 0
 
     stale = []
-    for name, array in [('sms-thumb-insert.webp', out_insert), ('sms-thumb-light.webp', out_light)]:
+    for name, array in [(f'{slug}-thumb-insert.webp', out_insert), (f'{slug}-thumb-light.webp', out_light)]:
         path = STUDIES / name
-        if args.check:
+        if check:
             got = np.array(Image.open(path)); shown = array[:, :, 3] > 0 if array.shape[2] == 4 else np.ones(array.shape[:2], bool)
             if got.shape != array.shape or not np.array_equal(got[shown], array[shown]): stale.append(name)
         else: Image.fromarray(array).save(path, lossless=True, method=6)
-    if args.check:
-        if stale: sys.exit('stale: ' + ', '.join(stale))
-        print('SMS thumb layers are current'); return
+    if check: return stale
     removed = int((insert[:, :, 3] > 127).sum() - (out_insert[:, :, 3] > 127).sum())
     rough = lambda t: float(np.abs(t - cv2.GaussianBlur(t, (0, 0), 6))[leather].mean())       # how far the leather strays from its own surroundings
     before, after = rough(filled), rough(plain)
-    print(f'wrote sms-thumb-insert.webp, sms-thumb-light.webp | cut {removed} px outside the glove | leather unevenness {before:.1f} -> {after:.1f} levels (before the grain)')
+    print(f'{slug}: cut {removed} px outside the glove | leather unevenness {before:.1f} -> {after:.1f} levels (before the grain)')
+    return []
+
+
+def main():
+    parser = argparse.ArgumentParser(); parser.add_argument('--check', action='store_true'); parser.add_argument('webs', nargs='*', default=WEBS)
+    args = parser.parse_args()
+    stale = [name for slug in args.webs for name in refine(slug, args.check)]
+    if args.check:
+        if stale: sys.exit('stale: ' + ', '.join(stale))
+        print('thumb layers are current:', ', '.join(args.webs))
 
 
 if __name__ == '__main__': main()
