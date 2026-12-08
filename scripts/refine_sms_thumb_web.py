@@ -1,0 +1,116 @@
+"""The SMS web on the thumb side: leather that matches the glove, cut to the glove.
+
+Codex fitted the photographed SMS web to the thumb side. Two things in those
+layers did not sit right:
+
+- The web's leather kept the photograph's speckle, most of all in the
+  recessed fields, while the glove beside it is smooth leather with a fine
+  grain. Here the speckle is taken out of the leather's light (folds, the
+  recess and the stitch grooves stay), and the glove's own grain is laid in,
+  from the same texture at the same place and strength the engine uses for
+  the traced panels. The photographed picture takes the same change.
+- A corner of the fitted web reached past the glove's outline. It is cut to
+  the place a web has on this side.
+
+Reads Codex's layers as committed (SOURCE), so running it again gives the
+same result.
+
+    python3 scripts/refine_sms_thumb_web.py [--check]
+"""
+import argparse, io, json, subprocess, sys
+from pathlib import Path
+import cv2
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import derive_thumb_web_estimates as estimates
+
+ROOT = Path(__file__).resolve().parents[1]; APP = ROOT / 'glove_builder/customiser'; STUDIES = APP / 'web-studies'
+SOURCE = '3f01a5d3'           # Codex's commit the fitted layers are read from
+GRAIN, GRAIN_SCALE, MIDTONE = 12, .30, 248      # the engine's traced-leather grain (glove-engine.js)
+EVEN_PASSES, EVEN_STEP, EVEN_REACH = 4, 24, 12      # the edge-keeping blur: passes, the tone step it keeps, its reach in pixels
+PANEL_DETAIL, RECESS_DETAIL = .85, .05               # how much of its own relief smooth and speckled leather keep
+
+
+def committed(name):
+    blob = subprocess.run(['git', 'show', f'{SOURCE}:glove_builder/customiser/web-studies/{name}'], cwd=ROOT, capture_output=True, check=True).stdout
+    return np.array(Image.open(io.BytesIO(blob)))
+
+
+def grain_field(shape, box, height):
+    """The engine's leather grain (leatherGrain) over this layer's place in the view."""
+    size = max(128, round(height * .5))
+    tile = np.array(Image.open(APP / 'assets/hd-material-r02/leather-texture.webp').convert('RGB').resize((size, size), Image.BILINEAR))[:, :, 0].astype(np.float64)
+    tile = np.clip((tile - tile.mean()) / max(1, tile.std()), -2.6, 2.6)
+    def wrap(v): v = np.mod(v, 2 * size); return np.where(v < size, v, 2 * size - 1 - v)
+    ys = wrap(np.arange(shape[0]) + box[1]); xs = wrap(np.arange(shape[1]) + box[0])
+    return tile[np.ix_(ys, xs)]
+
+
+def main():
+    parser = argparse.ArgumentParser(); parser.add_argument('--check', action='store_true'); args = parser.parse_args()
+    insert = committed('sms-thumb-insert.webp'); fields = committed('sms-thumb-fields.webp'); light = committed('sms-thumb-light.webp')
+    box = json.loads((STUDIES / 'placement.json').read_text())['thumb']
+    thumb = estimates.load('thumb')
+    alpha = insert[:, :, 3] > 0
+    cord, thread = fields[:, :, 0] / 255., fields[:, :, 1] / 255.
+    leather = alpha & (cord + thread < .5)
+
+    # --- the leather's light without the photograph's speckle
+    tone = light[:, :, 0].astype(np.float32)
+    # lace and thread pixels take the leather beside them first, so they do not bleed in
+    _, lab = cv2.distanceTransformWithLabels((~leather).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    ys, xs = np.nonzero(leather); nearest = np.zeros((lab.max() + 1, 2), np.int32); nearest[lab[ys, xs]] = np.stack([ys, xs], 1)
+    fy, fx = np.nonzero(~leather); sy, sx = nearest[lab[fy, fx]].T; filled = tone.copy(); filled[fy, fx] = tone[sy, sx]
+    # The speckle goes first. What is left of it is cloudiness in the recessed
+    # fields; the raised panels were smooth. So each pixel is evened toward
+    # its surroundings as far as the leather there was speckled, and no
+    # further: a raised panel keeps its folds, a recessed field comes out
+    # even. The surroundings are taken with an edge-keeping blur, so the
+    # step from a panel down into a recess stays where it is.
+    calm = cv2.medianBlur(filled, 5)
+    around = calm.copy()
+    for _ in range(EVEN_PASSES): around = cv2.bilateralFilter(around, 0, EVEN_STEP, EVEN_REACH)
+    speckle = cv2.GaussianBlur(np.abs(filled - calm), (0, 0), 4)
+    lo, hi = np.percentile(speckle[leather], [35, 80])
+    rough = np.clip((speckle - lo) / max(1e-3, hi - lo), 0, 1)
+    keep = PANEL_DETAIL + (RECESS_DETAIL - PANEL_DETAIL) * rough * rough * (3 - 2 * rough)
+    calm = around + keep * (calm - around)
+    plain = calm.copy()
+    grain = grain_field(tone.shape, box, thumb['h'])
+    calm *= 1 + GRAIN * GRAIN_SCALE * grain / MIDTONE
+    new_tone = np.where(leather, calm, tone)
+
+    out_light = light.copy(); out_light[:, :, 0] = np.clip(new_tone + .5, 0, 255).astype(np.uint8)
+    # the photographed picture follows its light
+    ratio = np.where(leather, new_tone / np.maximum(tone, 1), 1)[:, :, None]
+    out_insert = insert.copy(); out_insert[:, :, :3] = np.clip(insert[:, :, :3] * ratio + .5, 0, 255).astype(np.uint8)
+
+    # --- cut to the web's place on this side (it may run on under the glove)
+    trace = thumb['nativeHContour']; full, web = estimates.body(thumb, trace)
+    place = estimates.place_of(full, web)
+    contours, _ = cv2.findContours(full, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    outline = np.zeros_like(full); cv2.drawContours(outline, contours, -1, 1, -1)
+    keep = cv2.GaussianBlur(((place > 0) | (outline > 0)).astype(np.float32), (0, 0), .7)
+    keep = keep[box[1]:box[1] + insert.shape[0], box[0]:box[0] + insert.shape[1]]
+    out_insert[:, :, 3] = np.clip(insert[:, :, 3] * keep + .5, 0, 255).astype(np.uint8)
+    out_insert[out_insert[:, :, 3] == 0] = 0
+
+    stale = []
+    for name, array in [('sms-thumb-insert.webp', out_insert), ('sms-thumb-light.webp', out_light)]:
+        path = STUDIES / name
+        if args.check:
+            got = np.array(Image.open(path)); shown = array[:, :, 3] > 0 if array.shape[2] == 4 else np.ones(array.shape[:2], bool)
+            if got.shape != array.shape or not np.array_equal(got[shown], array[shown]): stale.append(name)
+        else: Image.fromarray(array).save(path, lossless=True, method=6)
+    if args.check:
+        if stale: sys.exit('stale: ' + ', '.join(stale))
+        print('SMS thumb layers are current'); return
+    removed = int((insert[:, :, 3] > 127).sum() - (out_insert[:, :, 3] > 127).sum())
+    rough = lambda t: float(np.abs(t - cv2.GaussianBlur(t, (0, 0), 6))[leather].mean())       # how far the leather strays from its own surroundings
+    before, after = rough(filled), rough(plain)
+    print(f'wrote sms-thumb-insert.webp, sms-thumb-light.webp | cut {removed} px outside the glove | leather unevenness {before:.1f} -> {after:.1f} levels (before the grain)')
+
+
+if __name__ == '__main__': main()

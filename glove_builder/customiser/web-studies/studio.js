@@ -117,14 +117,17 @@ async function renderColours(ticket,slug,view,body,colour,lace,thread){
   if(useInsert&&!tones)tones=fetch(asset('native-web-tones.json')).then(r=>r.json()).catch(e=>{tones=null;throw e;});
   const photographic=useInsert&&Object.hasOwn(photographicWebs,slug);
   const recolourTrim=lace!=='10'||thread!=='10';
-  const [layers,boxes,paletteByView,exactBody,material]=await Promise.all([
+  const loaded=await Promise.all([
     useInsert?Promise.all([fetchImage(asset(view+'-cut.webp')),fetchImage(asset(slug+'-'+view+'-insert.webp'))]):null,
     useInsert?bounds:null,
     useInsert?tones:null,
     (useInsert||photographicWebs[slug]&&view==='pinky')&&body==='20'?fetchImage(asset('h-web-'+view+'.webp')):null,
     photographic?Promise.all(['fields','light'].map(kind=>fetchImage(asset(slug+'-'+view+'-'+kind+'.webp')))):null,
-    renderer.views[view].loadSelection(nativeWeb,false,15)
+    renderer.views[view].loadSelection(nativeWeb,false,15),
+    useInsert&&view==='thumb'?thumbRepair(renderer):null
   ]);
+  const [layers,boxes,paletteByView,exactBody,material]=loaded;
+  const repair=loaded[6];
   if(ticket!==revision)return;
   renderer.setView(view);renderer.setWeb(nativeWeb);renderer.setWebMarked(Boolean(nativeWeb));
   renderer.setPad('pad',palette[body][1]);renderer.setMaterials({});renderer.syncNativeHContour();
@@ -186,12 +189,47 @@ async function renderColours(ticket,slug,view,body,colour,lace,thread){
       ctx.globalCompositeOperation='destination-over';ctx.drawImage(behind,x,y);
       ctx.globalCompositeOperation='source-over';
     }
+    if(repair)finishThumbSide(ctx,renderer,state,repair);
   }
   const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));
   if(ticket!==revision)return;
   if(!blob)throw new Error('Could not export the rendered glove');
   fullSizeURL=URL.createObjectURL(blob);
   $('full').href=fullSizeURL;$('photo').hidden=true;cv.hidden=false;$('status').textContent=caption();
+}
+// The thumb side was traced with the H-web on it: its straps lap over the
+// side of the index finger and its strap ends are tied through the thumb
+// panel. Another web has neither. The engine already carries the repair for
+// its own estimated webs (thumbWebEstimates.hWebTies): the whole side of the
+// index finger and the thumb panel made whole. They are loaded here and laid
+// over a fitted web, so it ends cleanly against the finger instead of
+// showing the H-web's strap tabs, and no loose strap ends are left beside it.
+async function thumbRepair(renderer){
+  await renderer.views.thumb.loadSelection(null,false,15);      // the side's own data arrives with its first load
+  const data=renderer.views.thumb.DATA,ties=data.thumbWebEstimates?.hWebTies;
+  if(!ties)return null;
+  const ids=[ties.mask,...Object.values(ties.heal)];
+  const images=await Promise.all(ids.map(id=>fetchImage(data.assets[id])));
+  return {ties,images:Object.fromEntries(ids.map((id,i)=>[id,images[i]]))};
+}
+function finishThumbSide(ctx,renderer,state,repair){
+  const {ties,images}=repair;
+  for(const [id,image] of Object.entries(images))renderer.imgs[id]=image;
+  for(const [zone,id] of Object.entries(ties.heal)){
+    const heal=renderer.tinted(id,renderer.hex(zone,state),zone,zone);
+    // a few pixels wider, on the glove only: the soft rim of what it replaces,
+    // and the seam the engine sealed in the old web's colour, go with it
+    ctx.globalCompositeOperation='source-atop';
+    for(let d=4;d>=1;d--)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]])ctx.drawImage(heal,heal._ox+dx*d,heal._oy+dy*d);
+    ctx.globalCompositeOperation='source-over';ctx.drawImage(heal,heal._ox,heal._oy);
+  }
+  // the glove's own lacing and piping lie over that leather again, without the strap ends
+  for(const zone of ['welting','binding','laces']){
+    if(!renderer.imgs[zone]||!renderer.DATA.bbox[zone])continue;
+    let layer=renderer.tinted(zone,renderer.hex(zone,state),zone);
+    if(zone==='laces')layer=renderer.outside(layer,images[ties.mask]);
+    ctx.drawImage(layer,layer._ox,layer._oy);
+  }
 }
 function tintPhoto(im,fields,light,selected,red,white,lace,thread){
   const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
