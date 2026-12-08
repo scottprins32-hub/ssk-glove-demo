@@ -149,10 +149,11 @@ test('the 3300 palm trace is added to v27 saves without rewriting the existing p
   saved.pts[0][0]+=3;
   const upgrade=(shapes,mittVersion)=>structuredClone(env.mittShapesFromSave({shapes,mittVersion},defaults));
   const recess=defaults.filter(shape=>shape.view===saved.view&&shape.cat==='web_recess');
+  const backPalm=defaults.filter(shape=>shape.view===saved.view&&shape.cat==='palm');
   assert.deepEqual(upgrade([saved],27).filter(isNew),palm);
-  assert.deepEqual(upgrade([saved],27).filter(shape=>!isNew(shape)),[saved,...recess]);
-  assert.deepEqual(upgrade([saved,palm[0]],27),[saved,palm[0],...recess]);
-  assert.deepEqual(upgrade([saved],28),[saved,...recess]);
+  assert.deepEqual(upgrade([saved],27).filter(shape=>!isNew(shape)),[saved,...recess,...backPalm]);
+  assert.deepEqual(upgrade([saved,palm[0]],27),[saved,palm[0],...recess,...backPalm]);
+  assert.deepEqual(upgrade([saved],28),[saved,...recess,...backPalm]);
 });
 
 test('the 3300 back refit only replaces stock contours and retains authored v32 geometry',()=>{
@@ -205,7 +206,7 @@ test('the 3300 back refit only replaces stock contours and retains authored v32 
     formerLaces.map(shape=>({...shape,legacyCatcher3300:33})));
   assert.deepEqual(upgrade([other],33),[other,...strap]);
   const kept=registered.slice(1);
-  assert.deepEqual(upgrade(kept,34),kept);
+  assert.deepEqual(upgrade(kept,34),[...kept,...defaults.filter(is('palm'))]);
 });
 
 test('adding side leather preserves older authored ZPro laces and panel traces',()=>{

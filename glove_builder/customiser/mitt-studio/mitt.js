@@ -229,11 +229,15 @@ function view(id,legacyCords=false){
   const panels=nativeCatcher?decode('assets/'+id+'-catalogue-id.png'):null;
   const fitted=/^first-base-fit-(back|palm|thumb)$/.test(id);
   const firstBaseProduct=isFirstBasePhotoView(id);
-  const thread=(firstBaseProduct||registeredCatcherCords(id)||fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
+  const refitPalm=id==='catcher-3300-palm';
+  const refitBack=id==='catcher-3300-back';
+  const refitStitches=refitPalm||refitBack;
+  const thread=refitStitches?decode('assets/'+id+'-stitch-refit-thread.png'):
+    (firstBaseProduct||registeredCatcherCords(id)||fitted||/^peof535-standard-(back|palm|thumb)$/.test(id)||/^peof535-cross-(back|palm|thumb)$/.test(id))?decode('assets/'+id+'-thread.png'):null;
   const registeredCord=fitted?decode('assets/'+id+'-cord.webp'):null;
   const laceJoins=/^catcher-ii-(back|thumb)$/.test(id)?decode('assets/'+id+'-lace-joins.webp'):null;
   const cordShadow=fitted&&!id.endsWith('-palm')?decode('assets/'+id+'-cord-shadow.webp'):null;
-  const stitchPieces=/^peof535-cross-(back|thumb)$/.test(id)?decode('assets/'+id+'-stitch-pieces.png'):null;
+  const stitchPieces=refitStitches?decode('assets/'+id+'-stitch-refit-pieces.png'):/^peof535-cross-(back|thumb)$/.test(id)?decode('assets/'+id+'-stitch-pieces.png'):null;
   const zproPinky=id==='first-base-pinky'&&!legacyCords;
   const photographedCords=registeredCatcherCords(id);
   const layeredLaces=/^peof535-(standard|cross)-pinky$/.test(id)||zproPinky||photographedCords;
@@ -251,7 +255,8 @@ function view(id,legacyCords=false){
     layeredLaces?decode('assets/'+id+'-ribbon-edge'+ribbonFormat):null;
   const cordSeatLight=firstBaseProduct?decode('assets/'+id+'-seat-light.webp'):
     photographedCords?decode('assets/'+id+'-lace-seat-light.webp'):null;
-  const backing=firstBaseProduct?decode('assets/'+id+'-lace-seat.png'):
+  const backing=refitBack?decode('assets/'+id+'-stitch-refit-seat.png'):
+    firstBaseProduct?decode('assets/'+id+'-lace-seat.png'):
     layeredLaces||id==='peof535-standard-thumb'
     ?decode('assets/'+id+(photographedCords?'-lace-seat':'-lace-base')+ribbonFormat):null;
   const stack=backing||(nativeCatcher&&id!=='catcher-palm')?decode('assets/'+id+'-lace-stack'+ribbonFormat):null;
@@ -261,13 +266,13 @@ function view(id,legacyCords=false){
   const uncoveredLeather=nativeCatcher?decode('assets/'+id+'-uncovered-light.webp'):null;
   const hasLeather=firstBaseProduct||fitted||nativeCatcher||catcherProductAsset(id)||id==='catcher-ii-thumb-photo'||/^catcher-ii-(back|palm|thumb)$/.test(id)||
     /^(first-base|peof535-(standard|cross))-(back|palm|thumb|pinky)$/.test(id);
-  const leather=hasLeather?decode('assets/'+id+'-leather-light.webp'):null;
+  const leather=hasLeather?decode('assets/'+id+(refitPalm?'-stitch-refit-light.webp':'-leather-light.webp')):null;
   const cross=zpro?decode('assets/'+id+'-cross-fields.png'):null;
   const crossBacking=zpro?decode('assets/'+id+'-cross-backing.png'):null;
   const railBacking=zpro?decode('assets/'+id+'-rail-backing.png'):null;
   const crossLaces=zpro?Promise.all(['edge.png','seat.png','stack.png','seat-light.webp'].map(file=>
     decode('assets/'+id+'-cross-lace-'+file))):null;
-  const pending=Promise.all([decode('assets/'+id+(zproPinky?'-trace-photo.webp':'.webp')),decode('assets/'+id+'-id.png'),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather,pinkyMaps,pocketSeat,uncoveredLeather,registeredCord,cordShadow,pocketRim,paleWeb,webJoins,laceJoins,firstBasePanels,cordSeatLight,crossLaces]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage,zproMaps,pocketImage,uncoveredImage,registeredCordImage,cordShadowImage,pocketRimImages,paleWebImage,webJoinImage,laceJoinImage,firstBaseImage,cordSeatLightImage,crossLaceImages])=>{
+  const pending=Promise.all([decode('assets/'+id+(zproPinky?'-trace-photo.webp':'.webp')),decode('assets/'+id+(refitStitches?'-stitch-refit-id.png':'-id.png')),panels,thread,backing,stack,seams,cross,crossBacking,railBacking,laceFields,laceSeat,ribbonEdge,stitchPieces,leather,pinkyMaps,pocketSeat,uncoveredLeather,registeredCord,cordShadow,pocketRim,paleWeb,webJoins,laceJoins,firstBasePanels,cordSeatLight,crossLaces]).then(([source,map,extra,threadImage,laceBase,laceStack,seamImage,crossImage,crossBackingImage,railBackingImage,laceFieldImage,laceSeatImage,ribbonEdgeImage,stitchPieceImage,leatherImage,zproMaps,pocketImage,uncoveredImage,registeredCordImage,cordShadowImage,pocketRimImages,paleWebImage,webJoinImage,laceJoinImage,firstBaseImage,cordSeatLightImage,crossLaceImages])=>{
     const temp=document.createElement('canvas');
     temp.width=source.width;temp.height=source.height;
     const ctx=temp.getContext('2d',{willReadFrequently:true});
@@ -389,6 +394,10 @@ function applyTrace(id,defaults,edited,map,w,h,{
     const firstMittHistory=after.some(shape=>shape.legacyFirstMittMount===cat)?firstMittMountHistory(id,cat):null;
     const history=zproBeltHistory||catcher3300History||catcher3350History||catcherPalmHistory||firstMittHistory;
     let before=zproCrossHistory??(history?originalContours(history):defaultsInView);
+    if(id==='catcher-3300-palm'&&cat==='stitching'&&!history&&
+       after.some(shape=>retired3300PalmThread.some(row=>row.name===shape.name))){
+      before=[...before,...retired3300PalmThread];
+    }
     if(bindingHistory){
       before=originalContours(bindingHistory);
       if(bindingBaseline===23)before=before.concat(defaultsInView);
@@ -490,7 +499,8 @@ function applyTrace(id,defaults,edited,map,w,h,{
         const retained=new Set(after.map(shape=>JSON.stringify(shape.pts)));
         const removed=before.filter(shape=>!retained.has(JSON.stringify(shape.pts)));
         const edge=after.length?tracePaths(removed,w,h,2):null;
-        const removedDashes=new Set(removed.map(shape=>shape.dash).filter(Boolean));
+        const removedDashes=new Set(defaultsInView.filter(shape=>shape.dash&&!retained.has(JSON.stringify(shape.pts)))
+          .map(shape=>shape.dash));
         if(stitchPieces){
           const originalPaths=new Set(before.map(shape=>JSON.stringify(shape.pts)));
           const added=after.filter(shape=>!originalPaths.has(JSON.stringify(shape.pts)));
@@ -1211,7 +1221,7 @@ function controls(){
   const visibleRoles=modelRoles(model).filter(key=>{
     if(isFirstBaseProductPhoto())return ['web','laces','binding','lining','stitching',...zproPanelFields].includes(key);
     if(model==='first-base'&&zproPanelFields.includes(key))return zproFieldsByView[side].includes(key);
-    if(isCatcherBack())return ['web','laces','binding','lining','stitching','back1','back2','welting','belt'].includes(key);
+    if(isCatcherBack())return (catcherBackPhoto==='3300'&&key==='palm')||['web','laces','binding','lining','stitching','back1','back2','welting','belt'].includes(key);
     if(isCatcher3300Palm())return ['palm','web','toe','binding','laces','stitching'].includes(key);
     if(isThumbPhoto())return ['body','web','laces','binding','lining','stitching','back1','back2','back3','thumb_loop'].includes(key);
     if(model==='catcher'&&Object.hasOwn(catcherPanels,key))return panelViews[side].includes(key);
