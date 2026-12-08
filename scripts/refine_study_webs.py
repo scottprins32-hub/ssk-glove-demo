@@ -1,7 +1,8 @@
-"""The study webs on the thumb side: leather that matches the glove, cut to the glove.
+"""The study webs on the thumb and palm side: leather that matches the glove, cut to the glove.
 
 Codex fitted the photographed SMS and Sasaki webs, and the generated Basket
-web, to the thumb side. Two things in those layers did not sit right:
+web, to the thumb side and the palm. Two things in those layers did not sit
+right (a third on the palm: the photographs' broad glare, see RELIEF):
 
 - The web's leather kept the photograph's speckle, most of all in recessed
   fields, while the glove beside it is smooth leather with a fine grain. Here
@@ -15,7 +16,7 @@ web, to the thumb side. Two things in those layers did not sit right:
 Reads Codex's layers as committed (SOURCE), so running it again gives the
 same result.
 
-    python3 scripts/refine_study_thumb_webs.py [--check] [web...]
+    python3 scripts/refine_study_webs.py [--check] [--view thumb|palm] [web...]
 """
 import argparse, io, json, subprocess, sys
 from pathlib import Path
@@ -28,7 +29,10 @@ import derive_thumb_web_estimates as estimates
 
 ROOT = Path(__file__).resolve().parents[1]; APP = ROOT / 'glove_builder/customiser'; STUDIES = APP / 'web-studies'
 SPECKLE = (3.56, 6.73)        # how speckled leather is, in tone levels: below the first it is smooth, above the second it is a speckled field (set on the SMS web)
-WEBS = ['sms', 'sasaki-1', 'sasaki-2', 'basket']       # the study webs fitted to the thumb side
+WEBS = ['sms', 'sasaki-1', 'sasaki-2', 'basket']       # the study webs
+VIEWS = ['thumb', 'palm']     # the sides they are refined on
+TRACE = {'thumb': 'nativeHContour', 'palm': 'nativePalmTrace'}
+RELIEF, RELIEF_WIDTH = {'palm': .45}, 9      # how much of the photograph's broad light a side keeps, and how wide "broad" is (pixels)
 GENERATED = {'basket'}        # drawn, not photographed: one picture without separate light and trim layers
 CLOUDS, CLOUD_BAND = {'basket': .5}, (10, 32)     # how far a web's soft clouds are eased, and between which widths (pixels) a cloud lies
 SOURCE = '3f01a5d3'           # Codex's commit the fitted layers are read from
@@ -52,10 +56,10 @@ def grain_field(shape, box, height):
     return tile[np.ix_(ys, xs)]
 
 
-def refine(slug, check):
-    insert = committed(f'{slug}-thumb-insert.webp')
-    box = json.loads((STUDIES / 'placement.json').read_text())['thumb']
-    thumb = estimates.load('thumb')
+def refine(slug, view, check):
+    insert = committed(f'{slug}-{view}-insert.webp')
+    box = json.loads((STUDIES / 'placement.json').read_text())[view]
+    thumb = estimates.load(view)          # this side's data (named for the first side this was written for)
     alpha = insert[:, :, 3] > 0
     if slug in GENERATED:
         # one picture, no separate light: the page reads the leather's light off its red (tintLeather)
@@ -64,7 +68,7 @@ def refine(slug, check):
         leather = alpha & ((red - np.maximum(insert[:, :, 1], insert[:, :, 2])) / np.maximum(red, 1) > .18)
         tone = red
     else:
-        fields = committed(f'{slug}-thumb-fields.webp'); light = committed(f'{slug}-thumb-light.webp')
+        fields = committed(f'{slug}-{view}-fields.webp'); light = committed(f'{slug}-{view}-light.webp')
         cord, thread = fields[:, :, 0] / 255., fields[:, :, 1] / 255.
         leather = alpha & (cord + thread < .5)
         tone = light[:, :, 0].astype(np.float32)
@@ -89,6 +93,15 @@ def refine(slug, check):
     keep = PANEL_DETAIL + (RECESS_DETAIL - PANEL_DETAIL) * rough * rough * (3 - 2 * rough)
     calm = around + keep * (calm - around)
     if slug in GENERATED: calm = filled.copy()      # drawn leather has no speckle; its fine detail is the weave's creases
+    if view in RELIEF and slug not in GENERATED:
+        # The palm photographs carry broad glare and shadow across the web that
+        # the glove beside it does not have. The broad light is pulled toward
+        # the leather's own middle tone; grooves, strap edges and thread rows,
+        # which are finer than that, stay as they are.
+        weight = leather.astype(np.float32)
+        broad = cv2.GaussianBlur(calm * weight, (0, 0), RELIEF_WIDTH) / np.maximum(cv2.GaussianBlur(weight, (0, 0), RELIEF_WIDTH), 1e-3)
+        middle = float(np.median(calm[leather]))
+        calm = middle + RELIEF[view] * (broad - middle) + (calm - broad)
     if slug in CLOUDS:
         # a generated web has no speckle but soft clouds across its straps, which
         # a pale colour shows as smudges: they are eased, creases and edges stay
@@ -102,13 +115,13 @@ def refine(slug, check):
     outputs = []
     if light is not None:
         out_light = light.copy(); out_light[:, :, 0] = np.clip(new_tone + .5, 0, 255).astype(np.uint8)
-        outputs.append((f'{slug}-thumb-light.webp', out_light))
+        outputs.append((f'{slug}-{view}-light.webp', out_light))
     # the photographed picture follows its light
     ratio = np.where(leather, new_tone / np.maximum(tone, 1), 1)[:, :, None]
     out_insert = insert.copy(); out_insert[:, :, :3] = np.clip(insert[:, :, :3] * ratio + .5, 0, 255).astype(np.uint8)
 
     # --- cut to the web's place on this side (it may run on under the glove)
-    trace = thumb['nativeHContour']; full, web = estimates.body(thumb, trace)
+    trace = thumb[TRACE[view]]; full, web = estimates.body(thumb, trace)
     place = estimates.place_of(full, web)
     contours, _ = cv2.findContours(full, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     outline = np.zeros_like(full); cv2.drawContours(outline, contours, -1, 1, -1)
@@ -118,7 +131,7 @@ def refine(slug, check):
     out_insert[out_insert[:, :, 3] == 0] = 0
 
     stale = []
-    for name, array in [(f'{slug}-thumb-insert.webp', out_insert)] + outputs:
+    for name, array in [(f'{slug}-{view}-insert.webp', out_insert)] + outputs:
         path = STUDIES / name
         if check:
             got = np.array(Image.open(path)); shown = array[:, :, 3] > 0 if array.shape[2] == 4 else np.ones(array.shape[:2], bool)
@@ -128,17 +141,18 @@ def refine(slug, check):
     removed = int((insert[:, :, 3] > 127).sum() - (out_insert[:, :, 3] > 127).sum())
     rough = lambda t: float(np.abs(t - cv2.GaussianBlur(t, (0, 0), 6))[leather].mean())       # how far the leather strays from its own surroundings
     before, after = rough(filled), rough(plain)
-    print(f'{slug}: cut {removed} px outside the glove | leather unevenness {before:.1f} -> {after:.1f} levels (before the grain)')
+    print(f'{slug} {view}: cut {removed} px outside the glove | leather unevenness {before:.1f} -> {after:.1f} levels (before the grain)')
     return []
 
 
 def main():
-    parser = argparse.ArgumentParser(); parser.add_argument('--check', action='store_true'); parser.add_argument('webs', nargs='*', default=WEBS)
+    parser = argparse.ArgumentParser(); parser.add_argument('--check', action='store_true')
+    parser.add_argument('--view', action='append', choices=VIEWS); parser.add_argument('webs', nargs='*', default=WEBS)
     args = parser.parse_args()
-    stale = [name for slug in args.webs for name in refine(slug, args.check)]
+    stale = [name for view in args.view or VIEWS for slug in args.webs for name in refine(slug, view, args.check)]
     if args.check:
         if stale: sys.exit('stale: ' + ', '.join(stale))
-        print('thumb layers are current:', ', '.join(args.webs))
+        print('layers are current:', ', '.join(args.webs), '|', ', '.join(args.view or VIEWS))
 
 
 if __name__ == '__main__': main()
