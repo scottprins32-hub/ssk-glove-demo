@@ -1,7 +1,7 @@
-"""The photographed study webs on the thumb side: leather that matches the glove, cut to the glove.
+"""The study webs on the thumb side: leather that matches the glove, cut to the glove.
 
-Codex fitted the photographed SMS and Sasaki webs to the thumb side. Two
-things in those layers did not sit right:
+Codex fitted the photographed SMS and Sasaki webs, and the generated Basket
+web, to the thumb side. Two things in those layers did not sit right:
 
 - The web's leather kept the photograph's speckle, most of all in recessed
   fields, while the glove beside it is smooth leather with a fine grain. Here
@@ -28,7 +28,9 @@ import derive_thumb_web_estimates as estimates
 
 ROOT = Path(__file__).resolve().parents[1]; APP = ROOT / 'glove_builder/customiser'; STUDIES = APP / 'web-studies'
 SPECKLE = (3.56, 6.73)        # how speckled leather is, in tone levels: below the first it is smooth, above the second it is a speckled field (set on the SMS web)
-WEBS = ['sms', 'sasaki-1', 'sasaki-2']       # the photographed study webs
+WEBS = ['sms', 'sasaki-1', 'sasaki-2', 'basket']       # the study webs fitted to the thumb side
+GENERATED = {'basket'}        # drawn, not photographed: one picture without separate light and trim layers
+CLOUDS, CLOUD_BAND = {'basket': .5}, (10, 32)     # how far a web's soft clouds are eased, and between which widths (pixels) a cloud lies
 SOURCE = '3f01a5d3'           # Codex's commit the fitted layers are read from
 GRAIN, GRAIN_SCALE, MIDTONE = 12, .30, 248      # the engine's traced-leather grain (glove-engine.js)
 EVEN_PASSES, EVEN_STEP, EVEN_REACH = 4, 24, 12      # the edge-keeping blur: passes, the tone step it keeps, its reach in pixels
@@ -51,15 +53,23 @@ def grain_field(shape, box, height):
 
 
 def refine(slug, check):
-    insert = committed(f'{slug}-thumb-insert.webp'); fields = committed(f'{slug}-thumb-fields.webp'); light = committed(f'{slug}-thumb-light.webp')
+    insert = committed(f'{slug}-thumb-insert.webp')
     box = json.loads((STUDIES / 'placement.json').read_text())['thumb']
     thumb = estimates.load('thumb')
     alpha = insert[:, :, 3] > 0
-    cord, thread = fields[:, :, 0] / 255., fields[:, :, 1] / 255.
-    leather = alpha & (cord + thread < .5)
+    if slug in GENERATED:
+        # one picture, no separate light: the page reads the leather's light off its red (tintLeather)
+        fields = light = None
+        red = insert[:, :, 0].astype(np.float32)
+        leather = alpha & ((red - np.maximum(insert[:, :, 1], insert[:, :, 2])) / np.maximum(red, 1) > .18)
+        tone = red
+    else:
+        fields = committed(f'{slug}-thumb-fields.webp'); light = committed(f'{slug}-thumb-light.webp')
+        cord, thread = fields[:, :, 0] / 255., fields[:, :, 1] / 255.
+        leather = alpha & (cord + thread < .5)
+        tone = light[:, :, 0].astype(np.float32)
 
     # --- the leather's light without the photograph's speckle
-    tone = light[:, :, 0].astype(np.float32)
     # lace and thread pixels take the leather beside them first, so they do not bleed in
     _, lab = cv2.distanceTransformWithLabels((~leather).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
     ys, xs = np.nonzero(leather); nearest = np.zeros((lab.max() + 1, 2), np.int32); nearest[lab[ys, xs]] = np.stack([ys, xs], 1)
@@ -78,12 +88,21 @@ def refine(slug, check):
     rough = np.clip((speckle - lo) / max(1e-3, hi - lo), 0, 1)
     keep = PANEL_DETAIL + (RECESS_DETAIL - PANEL_DETAIL) * rough * rough * (3 - 2 * rough)
     calm = around + keep * (calm - around)
+    if slug in GENERATED: calm = filled.copy()      # drawn leather has no speckle; its fine detail is the weave's creases
+    if slug in CLOUDS:
+        # a generated web has no speckle but soft clouds across its straps, which
+        # a pale colour shows as smudges: they are eased, creases and edges stay
+        fine, wide = cv2.GaussianBlur(calm, (0, 0), CLOUD_BAND[0]), cv2.GaussianBlur(calm, (0, 0), CLOUD_BAND[1])
+        calm = calm - CLOUDS[slug] * (fine - wide)
     plain = calm.copy()
     grain = grain_field(tone.shape, box, thumb['h'])
     calm *= 1 + GRAIN * GRAIN_SCALE * grain / MIDTONE
     new_tone = np.where(leather, calm, tone)
 
-    out_light = light.copy(); out_light[:, :, 0] = np.clip(new_tone + .5, 0, 255).astype(np.uint8)
+    outputs = []
+    if light is not None:
+        out_light = light.copy(); out_light[:, :, 0] = np.clip(new_tone + .5, 0, 255).astype(np.uint8)
+        outputs.append((f'{slug}-thumb-light.webp', out_light))
     # the photographed picture follows its light
     ratio = np.where(leather, new_tone / np.maximum(tone, 1), 1)[:, :, None]
     out_insert = insert.copy(); out_insert[:, :, :3] = np.clip(insert[:, :, :3] * ratio + .5, 0, 255).astype(np.uint8)
@@ -99,7 +118,7 @@ def refine(slug, check):
     out_insert[out_insert[:, :, 3] == 0] = 0
 
     stale = []
-    for name, array in [(f'{slug}-thumb-insert.webp', out_insert), (f'{slug}-thumb-light.webp', out_light)]:
+    for name, array in [(f'{slug}-thumb-insert.webp', out_insert)] + outputs:
         path = STUDIES / name
         if check:
             got = np.array(Image.open(path)); shown = array[:, :, 3] > 0 if array.shape[2] == 4 else np.ones(array.shape[:2], bool)
