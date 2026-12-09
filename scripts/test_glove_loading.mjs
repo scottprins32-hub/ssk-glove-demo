@@ -176,15 +176,24 @@ test('real back metadata follows selected material dependencies without loading 
   assert.ok(bundle.imgs.palm_bridge_original_smk_body_heal);
   await bundle.views.back.loadSelection('smlee');
   for (const key of deferred) assert.ok(bundle.imgs[key], key);
+  const fittedKeys = new Set();
   for (const web of Object.keys(metadata.webs)) {
+    const fit = metadata.fittedWebs?.[web];
+    for (const role of ['cut', 'image', 'roles', 'light']) {
+      const key = fit?.[role];
+      if (!key || fittedKeys.has(key)) continue;
+      assert.equal(bundle.imgs[key], undefined, key);
+      fittedKeys.add(key);
+    }
     await bundle.views.back.loadSelection(web);
     assert.equal(bundle.views.back.selectionReady(web), true);
   }
   await bundle.views.back.loadSelection(null, true);
   // every web chosen: the traced body's layers without the H-web arrive with the first of them
   const swapped = Object.keys(metadata.nativeBackTrace?.swapAssets || {}).length;
-  assert.equal(Object.keys(bundle.imgs).length, 143 + traced + silicone + swapped);
-  assert.equal(h.images.size, 141 + traced + silicone + swapped);
+  for (const key of fittedKeys) assert.ok(bundle.imgs[key], key);
+  assert.equal(Object.keys(bundle.imgs).length, 143 + traced + silicone + swapped + fittedKeys.size);
+  assert.equal(h.images.size, 141 + traced + silicone + swapped + fittedKeys.size);
   assert.equal(bundle.views.back.selectionReady(null,false,0),false);
   await bundle.views.back.loadSelection(null,false,0);
   assert.equal(bundle.views.back.selectionReady(null,false,0),true);
