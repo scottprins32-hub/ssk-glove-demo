@@ -2720,6 +2720,7 @@ function paint(rebuildBody = true) {
   }
   document.documentElement.lang = L;
   document.body.classList.toggle('is-customizing', S.step >= 2 && S.step < REVIEW_STEP);
+  document.body.classList.toggle('is-colour-editing', S.step === 3);
   $('#sumx').setAttribute('aria-label', L === 'en' ? 'Close summary' : 'Sluiten');
   $('#steps').setAttribute('aria-label', L === 'en' ? 'Steps' : 'Stappen');
   const hadKey = focusKey(document.activeElement);
