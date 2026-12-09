@@ -14,7 +14,7 @@ import { HANDS, SIZES, POSITIONS, PADS, WEBS, EMB_FONTS, FLAGS, CIRCLE_COLORS,
          OFFSTAGE, STARTERS, COLOUR_ORDER, NATIVE_WEB, PALETTE_OF,
          UNCONFIRMED_BULLETS, T } from './glove-catalog.js';
 import { addDesign } from './gallery-store.js';
-import { initStage } from './stage-interact.js'; import { chosenColour, markPicked, linkedFields, cleanPicked, whiteBlank } from './picked.js';
+import { initStage, downloadGloveImage } from './stage-interact.js'; import { chosenColour, markPicked, linkedFields, cleanPicked, whiteBlank } from './picked.js';
 
 /* SSK Europe's prices, confirmed by Pim 2026-08-29: the Pro glove is
    € 294,95 off the shelf, € 374,95 once you configure your own. This is the
@@ -1860,10 +1860,10 @@ function renderReview(b) {
   }).catch(()=>{commerceHost.textContent=S.lang==='nl'?'Bestelfunctie kon niet worden geladen. Probeer opnieuw.':'Ordering could not load. Please try again.';});
   b.appendChild(el('p', 'note', t('checkoutDetails')));
   b.appendChild(saveToGalleryField());
-  const go = el('button', 'btn btn-primary', t('finish'));
-  go.type = 'button'; go.style.alignSelf = 'flex-start';
-  go.onclick = openSheet;
-  b.appendChild(go);
+  const acts = el('div', 'review-acts'), go = el('button', 'btn btn-primary', t('finish')), png = el('button', 'btn btn-ghost', t('downloadImage'));
+  go.type = 'button'; go.onclick = openSheet;
+  png.type = 'button'; png.onclick = () => downloadGloveImage({ draw, code, state: S, $, el, flushText, paint, readyForExport });
+  acts.append(go, png); b.appendChild(acts);
   const lim = limitsBlock();
   const det = el('details', 'limits');
   det.appendChild(el('summary', null, t('limitsSummary')));

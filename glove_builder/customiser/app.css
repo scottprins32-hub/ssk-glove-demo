@@ -533,6 +533,7 @@ input[type="text"], input[type="tel"], input[type="email"] {
 #next { max-width: 60vw; min-width: 10ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ----------------------------------------------------------------- review */
+.review-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .review-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .review-strip figure { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .review-strip canvas, .review-strip img, .review-strip .strip-wait {
@@ -724,7 +725,7 @@ body.sum-open { padding-right: var(--sum-w); }
   .review-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
   .review-strip img { background: #eee; height: 27mm; width: auto; max-width: 100%; margin: 0 auto; aspect-ratio: auto; }
   .review-strip figure { align-items: center; }
-  .field:has(.missing), .commerce-panel, .gallery-save, .panel-body > .btn, .note-ok, .sw-tools, .part-group, .material-picker, .note { display: none !important; }
+  .field:has(.missing), .commerce-panel, .gallery-save, .panel-body > .btn, .review-acts, .note-ok, .sw-tools, .part-group, .material-picker, .note { display: none !important; }
   .spec { border-image: none; border-top: 2px solid #C8102E; }
   .spec dl { grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0 5mm; font-size: 8.5pt; line-height: 1.3; }
   .spec dt { font-size: 8.5pt; }

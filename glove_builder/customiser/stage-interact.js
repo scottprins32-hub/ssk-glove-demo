@@ -278,3 +278,24 @@ export function initStage({ canvas, label, stage, frame, renderer, mirror, zoneO
     refresh: () => { const id = hovered; hovered = null; showHover(id); if (pointer) placeLabel(pointer); }
   };
 }
+
+/* The finished glove on its own, as one picture: the side on screen, at
+   twice the render size, on the same ground the stage shows. */
+export async function downloadGloveImage({ draw, code, state, $, el, flushText, paint, readyForExport }) {
+  if (flushText()) paint();
+  if (!await readyForExport()) return;
+  const art = document.createElement('canvas');
+  draw(art.getContext('2d'), false);
+  draw();                                   // draw() moved the renderer's shared state
+  const W = art.width * 2, H = art.height * 2, out = document.createElement('canvas');
+  out.width = W; out.height = H;
+  const g = out.getContext('2d');
+  g.fillStyle = getComputedStyle($('#stage')).getPropertyValue('--glove-background').trim() || '#a0a0a0';
+  g.fillRect(0, 0, W, H);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(art, 0, 0, W, H);
+  const blob = await new Promise(r => out.toBlob(r, 'image/png'));
+  const url = URL.createObjectURL(blob);
+  const a = el('a'); a.href = url; a.download = `SSK-${code()}-${state.view}.png`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
