@@ -16,7 +16,10 @@ export function navigateCheckout(url,win=window) {
   }
   win.location.assign(target.href);
 }
-if(typeof window!=='undefined'&&window.parent!==window) {
+// The editor is a development iframe, not a merchant embed. Its document must
+// stay intact for the preview's body observer. Raw static/production packages
+// have no development flag, so they keep the full merchant-only policy.
+if(typeof window!=='undefined'&&window.parent!==window&&import.meta.env?.DEV!==true) {
   if(!trustedEmbed(document.referrer,location.ancestorOrigins,location.origin)) {
     document.documentElement.replaceChildren();
     throw Error('This configurator can only be embedded by SSK Europe.');

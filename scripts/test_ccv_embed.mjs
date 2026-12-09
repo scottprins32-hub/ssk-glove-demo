@@ -1,6 +1,32 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import vm from 'node:vm';
 import {trustedEmbed,navigateCheckout} from '../glove_builder/customiser/embed-context.js';
 const SHOP='https://sskeurope.ccvshop.nl',BUILDER='https://ssk-glove-configurator-da8db964.base44.app';
+async function framedContext(dev,referrer,ancestors) {
+ const document={body:{},documentElement:{dataset:{},replaceChildren(){document.body=null;}}};
+ document.referrer=referrer;
+ const location={origin:BUILDER,ancestorOrigins:ancestors};
+ const window={parent:{},document,location};
+ const source=(await readFile(new URL('../glove_builder/customiser/embed-context.js',import.meta.url),'utf8'))
+  .replace(/^export /gm,'').replace('import.meta.env?.DEV',String(dev));
+ return {document,run:()=>vm.runInNewContext(source,{window,document,location,URL})};
+}
+test('development iframe preserves the body and the standalone configurator header',async()=>{
+ const {document,run}=await framedContext(true,'https://app.base44.com/', ['https://app.base44.com']);
+ const body=document.body;
+ assert.doesNotThrow(run);assert.equal(document.body,body);
+ assert.equal(document.documentElement.dataset.embedded,undefined);
+});
+test('production and raw static packages still reject non-merchant frames',async()=>{
+ for(const dev of [false,undefined])for(const origin of ['https://app.base44.com','https://evil.test']) {
+  const {run}=await framedContext(dev,origin+'/?preview=1',[origin]);
+  assert.throws(run,/This configurator can only be embedded by SSK Europe/);
+ }
+});
+test('production merchant framing still applies the embedded layout',async()=>{
+ const {document,run}=await framedContext(false,SHOP+'/',[SHOP]);
+ assert.doesNotThrow(run);assert.ok(document.body);
+ assert.equal(document.documentElement.dataset.embedded,'true');
+});
 test('only SSK or the builder may frame the builder, including all ancestors',()=>{
  assert.equal(trustedEmbed(SHOP+'/SSK-Custom-Glove',[SHOP],BUILDER),true);
  for(const [ref,ancestors] of [['',[]],['https://evil.test',[SHOP]],[SHOP,[SHOP,'https://evil.test']]])assert.equal(trustedEmbed(ref,ancestors,BUILDER),false);
