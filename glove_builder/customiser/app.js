@@ -2942,7 +2942,16 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
   // CCV's selected storefront language also applies when resuming a saved glove.
   const shopLanguage = new URLSearchParams(location.search).get('lang');
   if (shopLanguage === 'nl' || shopLanguage === 'en') S.lang = shopLanguage;
-  if (h) history.replaceState(null, '', location.pathname + location.search);
+  // A page that has already introduced the builder (the SSK site's customizer
+  // page) links past the front page: ?step=2 opens the fit step. Read once and
+  // taken out of the address, so a reload stays where the visitor got to.
+  const query = new URLSearchParams(location.search), entry = Number(query.get('step'));
+  if (query.has('step')) {
+    if (Number.isInteger(entry) && entry >= 1 && entry <= STEPS.length) S.step = entry - 1;
+    query.delete('step');
+  }
+  const search = query.toString();
+  if (h || search !== location.search.slice(1)) history.replaceState(null, '', location.pathname + (search ? '?' + search : ''));
 
   const cv = $('#glove');
   const VIEW_ORDER = ['back', 'thumb', 'palm', 'pinky'];
