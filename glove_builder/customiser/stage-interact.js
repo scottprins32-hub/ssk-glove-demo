@@ -144,6 +144,8 @@ export function initStage({ canvas, label, stage, frame, renderer, mirror, zoneO
   window.addEventListener('pointercancel', endDrag);
   stage.addEventListener('wheel', ev => {
     if (ev.target.closest('button, a, input') || stage.classList.contains('is-compare')) return;
+    // On the front page the wheel scrolls the page; pinch or Ctrl still zooms.
+    if (document.documentElement.hasAttribute('data-front') && !ev.ctrlKey) return;
     ev.preventDefault();
     const dir = ev.deltaY < 0 ? Z.step : 1 / Z.step;
     zoomTo(zoom * dir, ev.clientX, ev.clientY, true);

@@ -866,19 +866,30 @@ function renderStart(b) {
   starterR._flags = R._flags || {};
   const hero = el('div', 'hero');
   hero.appendChild(el('span', 'hero-kick', t('heroKick')));
+  hero.appendChild(el('h2', 'hero-title', t('heroTitle')));
   hero.appendChild(el('p', 'hero-line', t('heroLine')));
   const facts = el('ul', 'hero-facts');
   facts.innerHTML = `<li><b>${money(priceBreakdown({ ...S, flag: null }).base)}</b>${t('heroFrom')}</li>`
     + `<li><b>${COLOUR_ORDER.length - 1}</b>${t('heroParts')}</li>`
+    + `<li><b>${WEBS.length}</b>${t('heroWebs')}</li>`
     + `<li><b>${Object.keys(VIEW_KEYS).filter(v => v === 'back' || R.hasView(v)).length}</b>${t('heroViews')}</li>`;
   hero.appendChild(facts);
   const start = el('button', 'btn btn-primary', `${t('heroStart')} →`);
   start.type = 'button'; start.dataset.key = 'hero|start';
   start.onclick = () => { flushText(); S.step = 1; paint(); };
-  hero.appendChild(start);
+  const more = el('button', 'hero-more', `${t('heroMore')} ↓`);
+  more.type = 'button'; more.dataset.key = 'hero|more';
+  more.onclick = () => document.getElementById('front-choose')?.scrollIntoView({ block: 'start', behavior: frontScroll() });
+  const acts = el('div', 'hero-acts'); acts.append(start, more);
+  hero.appendChild(acts);
   b.appendChild(hero);
+  // The front page: the start step reads as a website. Gloves to start from,
+  // the positions, what there is to choose, then the way in.
+  const startersSec = frontSection('front-starters', null, t('frontStartersTitle'), t('frontStartersLead'));
+  b.appendChild(startersSec);
   if (mittReview) {
-    b.appendChild(el('h2', 'field-lab', S.lang === 'nl' ? 'Mitts bekijken' : 'Preview mitts'));
+    const mittSec = frontSection('front-mitts', null, S.lang === 'nl' ? 'Mitts bekijken' : 'Preview mitts');
+    b.appendChild(mittSec);
     const mitts = el('div', 'cards starter-cards mitt-preview-cards');
     for (const [model, title, photo] of [
       ['catcher', S.lang === 'nl' ? 'Catcher mitt' : "Catcher's mitt", 'catcher-3300-back.webp'],
@@ -896,9 +907,10 @@ function renderStart(b) {
       card.append(image, cap);
       mitts.appendChild(card);
     }
-    b.appendChild(mitts);
+    mittSec.box.appendChild(mitts);
   }
-  b.appendChild(el('span', 'field-lab', t('starters')));
+  b.appendChild(frontPositions());
+  b.appendChild(frontChoices());
   const grid = el('div', 'cards starter-cards');
   const pendingStarters = [], showWhenMounted = [];
   const groups = { built: t('built'), national: t('national'),
@@ -917,7 +929,7 @@ function renderStart(b) {
       c.appendChild(img);
       c.appendChild(el('span', 'cap',
         `<span class="kick">${groups[st.group]}</span><span class="nm">${st[S.lang]}</span>`));
-      c.onclick = () => { applyStarter(st); paint(); };
+      c.onclick = () => pickStarter(st);
       grid.appendChild(c);
       continue;
     }
@@ -928,7 +940,7 @@ function renderStart(b) {
     c.appendChild(cv);
     c.appendChild(el('span', 'cap',
       `<span class="kick">${groups[st.group]}</span><span class="nm">${st[S.lang]}</span>`));
-    c.onclick = () => { applyStarter(st); paint(); };
+    c.onclick = () => pickStarter(st);
     grid.appendChild(c);
     const key = starterKey() + '|' + st.id + '|' + isLefty() + '|' + Object.keys(R._flags || {}).sort().join(',');
     const show = async () => {
@@ -962,7 +974,7 @@ function renderStart(b) {
     if (starterImages.has(key)) showWhenMounted.push(show);
     else pendingStarters.push([cv, show]);
   }
-  b.appendChild(grid);
+  startersSec.box.appendChild(grid);
   // paint() attaches b after renderStart returns.
   requestAnimationFrame(() => {
     showWhenMounted.forEach(show => show());
@@ -1014,7 +1026,164 @@ function renderStart(b) {
   };
   row.append(inp, go);
   f.append(row, feedback);
-  b.appendChild(f);
+  const end = frontSection('front-dark front-end', null, t('frontEndTitle'));
+  const begin = el('button', 'btn btn-primary', `${t('heroStart')} →`);
+  begin.type = 'button'; begin.dataset.key = 'front|start';
+  begin.onclick = start.onclick;
+  end.box.append(begin, f);
+  b.appendChild(end);
+}
+
+/* The front page. Step 1 is laid out as a website (html[data-front], set in
+   paint): the glove and the way in on the first screen, then what there is to
+   pick. Its numbers are counted from the catalogue here, never typed. */
+// Its words live here rather than in glove-catalog.js: the order function carries a
+// reviewed copy of the catalogue, and page copy has no business changing that.
+Object.assign(T.en, {
+    heroTitle: 'Design your own <em>SSK glove.</em>', heroWebs: 'webs', heroMore: 'See what you can choose',
+    frontStartersTitle: 'Start from a glove',
+    frontStartersLead: 'Pick one and it goes on the glove at the top. Every part can still be changed.',
+    frontPosKick: 'Your position', frontPosTitle: 'Built for where you play',
+    frontPosLead: 'Where do you play? We mark the sizes that suit you. Advice only: every size can be ordered.',
+    frontPosSizes: 'Advised sizes', frontPosWebs: '%n webs in these sizes', frontPosGo: 'Start here',
+    frontChooseKick: 'What you can choose', frontChooseTitle: 'Every part is your call',
+    frontChooseLead: 'Each choice shows on the glove straight away, from four sides.',
+    frontFit: 'Right- or left-handed, %n sizes from %a to %b, with or without a finger pad or finger hood.',
+    frontWeb: '%n webs. See each one on your own glove before you pick.',
+    frontColours: '%p parts, each in its own colour: %l leather colours, %c lace colours and %s stitching colours. The back also comes in crocodile pattern.',
+    frontLogos: '%n wrist logos to choose from.',
+    frontPersonal: 'Your name on the thumb in %f lettering styles, a number, and a flag from %g countries on the index finger.',
+    frontReview: 'Your design saves itself in this browser. Share it as a link or as a design code.',
+    frontEndTitle: 'Ready to build yours?',
+});
+Object.assign(T.nl, {
+    heroTitle: 'Ontwerp je eigen <em>SSK-handschoen.</em>', heroWebs: 'webs', heroMore: 'Bekijk wat je kunt kiezen',
+    frontStartersTitle: 'Begin vanuit een handschoen',
+    frontStartersLead: 'Kies er een en hij staat bovenaan op de handschoen. Elk onderdeel pas je daarna nog aan.',
+    frontPosKick: 'Jouw positie', frontPosTitle: 'Gemaakt voor waar jij speelt',
+    frontPosLead: 'Waar speel je? Wij markeren de maten die bij je passen. Alleen advies: elke maat is te bestellen.',
+    frontPosSizes: 'Geadviseerde maten', frontPosWebs: '%n webs in deze maten', frontPosGo: 'Begin hier',
+    frontChooseKick: 'Wat je kunt kiezen', frontChooseTitle: 'Jij bepaalt elk onderdeel',
+    frontChooseLead: 'Elke keuze zie je meteen op de handschoen, van vier kanten.',
+    frontFit: 'Rechts- of linkshandig, %n maten van %a tot %b, met of zonder vingerpad of vingerkap.',
+    frontWeb: '%n webs. Bekijk elk web op je eigen handschoen voordat je kiest.',
+    frontColours: '%p onderdelen, elk in een eigen kleur: %l leerkleuren, %c veterkleuren en %s stikselkleuren. De achterkant kan ook in crocodile pattern.',
+    frontLogos: "%n polslogo's om uit te kiezen.",
+    frontPersonal: 'Je naam op de duim in %f letterstijlen, een nummer en een vlag van %g landen op de wijsvinger.',
+    frontReview: 'Je ontwerp wordt automatisch in deze browser bewaard. Deel het als link of als ontwerpcode.',
+    frontEndTitle: 'Klaar om de jouwe te bouwen?',
+});
+const frontScroll = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+function frontSection(cls, kick, title, lead) {
+  const sec = el('section', 'front-sec ' + cls), box = el('div', 'front-in');
+  if (kick) box.appendChild(el('span', 'front-kick', kick));
+  if (title) box.appendChild(el('h2', 'front-h', title));
+  if (lead) box.appendChild(el('p', 'front-lead', lead));
+  sec.appendChild(box); sec.box = box;
+  return sec;
+}
+// A starter goes on the glove at the top of the page: bring that into view
+// when it has scrolled away, or the pick changes nothing the visitor can see.
+function pickStarter(st) {
+  applyStarter(st); paint();
+  const wrap = document.querySelector('.wrap'), stage = $('#stage').getBoundingClientRect();
+  const top = wrap.getBoundingClientRect().top;
+  if (stage.bottom - Math.max(stage.top, top) < stage.height * .6) {
+    if (wrap.scrollTop > 0) wrap.scrollTo({ top: 0, behavior: frontScroll() });
+    else document.scrollingElement.scrollTo({ top: 0, behavior: frontScroll() });
+  }
+}
+const webName = w => w.id.replace(/-Web$/, '');
+function frontPositions() {
+  const sec = frontSection('front-dark front-pos', t('frontPosKick'), t('frontPosTitle'), t('frontPosLead'));
+  const row = el('div', 'pos-cards');
+  for (const p of POSITIONS) {
+    const webs = WEBS.filter(w => w.sizes.some(size => p.sizes.includes(size)));
+    const c = el('button', 'pos-card' + (S.position === p.id ? ' is-on' : ''));
+    c.type = 'button'; c.dataset.key = 'front|position|' + p.id;
+    c.innerHTML = `<span class="pos-name">${p[S.lang]}</span>`
+      + `<span class="pos-lab">${t('frontPosSizes')}</span>`
+      + `<span class="pos-sizes">${p.sizes.join(' · ')}</span>`
+      + `<span class="pos-lab">${t('frontPosWebs').replace('%n', webs.length)}</span>`
+      + `<span class="pos-webs">${webs.map(webName).join(' · ')}</span>`
+      + `<span class="pos-go">${t('frontPosGo')} →</span>`;
+    // The position is advice, as on the fit step; it brings the first advised
+    // size the chosen web is made in, and every size stays orderable.
+    c.onclick = () => {
+      flushText(); snapshot(); S.position = p.id;
+      const web = WEBS.find(w => w.id === S.webType);
+      const size = p.sizes.find(x => !web || web.sizes.includes(x));
+      if (size) S.size = size;
+      S.step = 1; draw(); paint();
+    };
+    row.appendChild(c);
+  }
+  sec.box.appendChild(row);
+  return sec;
+}
+function frontChoices() {
+  const sec = frontSection('front-choose', t('frontChooseKick'), t('frontChooseTitle'), t('frontChooseLead'));
+  sec.id = 'front-choose';
+  const tiles = el('div', 'choices');
+  const fill = (text, values) => Object.entries(values).reduce((out, [k, v]) => out.replace('%' + k, v), text);
+  const tile = (step, cls, text, art) => {
+    const a = el('article', 'choice choice-' + cls);
+    a.appendChild(el('span', 'choice-n', String(step + 1).padStart(2, '0')));
+    const h = el('h3', 'choice-h'), go = el('button', null, `${t(STEPS[step].title)}<span aria-hidden="true"> →</span>`);
+    go.type = 'button'; go.dataset.key = 'front|step|' + step;
+    go.onclick = () => { flushText(); S.step = step; paint(); };
+    h.appendChild(go); a.appendChild(h);
+    a.appendChild(el('p', 'choice-p', text));
+    if (art) a.appendChild(art);
+    tiles.appendChild(a);
+    return a;
+  };
+  const picture = (src, cls) => { const i = el('img', cls); i.alt = ''; i.loading = 'lazy'; i.decoding = 'async'; setImageSource(i, src); return i; };
+
+  const sizes = el('div', 'choice-art choice-sizes');
+  for (const size of SIZES) sizes.appendChild(el('span', null, size));
+  tile(1, 'fit', fill(t('frontFit'), { n: SIZES.length, a: SIZES[0], b: SIZES[SIZES.length - 1] }), sizes);
+
+  // The visitor's own glove in every web, drawn when the tile comes into view.
+  const webs = el('div', 'choice-art cards is-portrait front-webs');
+  for (const w of WEBS) {
+    const card = el('div', 'card');
+    const blank = el('canvas'); blank.width = 300; blank.height = 400;
+    card.append(blank, el('span', 'cap', `<span class="nm">${webName(w)}</span>`));
+    webs.appendChild(card);
+  }
+  const webTile = tile(2, 'web', fill(t('frontWeb'), { n: WEBS.length }), webs);
+  const seen = new IntersectionObserver(entries => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    seen.disconnect();
+    if (webTile.isConnected) liveThumbs(webTile, WEBS, WEB_BOX, w => renderer => renderer.setWeb(w.render || null));
+  }, { rootMargin: '200px' });
+  requestAnimationFrame(() => { if (webTile.isConnected) seen.observe(webTile); });
+
+  const swatches = el('div', 'choice-art choice-swatches');
+  for (const [, name, hex] of DATA.palettes.leather) {
+    const dot = el('span'); dot.style.background = hex; dot.title = name; swatches.appendChild(dot);
+  }
+  tile(3, 'colours', fill(t('frontColours'), { p: COLOUR_ORDER.length - 1, l: DATA.palettes.leather.length,
+    c: DATA.palettes.lace.length, s: DATA.palettes.stitching.length }), swatches);
+
+  const logos = DATA.bullets.filter(bl => bl.active !== false && !UNCONFIRMED_BULLETS.includes(bl.name));
+  const badges = el('div', 'choice-art choice-badges');
+  for (const bl of logos) badges.appendChild(picture(bl.thumb));
+  tile(4, 'logos', fill(t('frontLogos'), { n: logos.length }), badges);
+
+  const countries = FLAGS.filter(f => f.art);
+  const flags = el('div', 'choice-art choice-flags');
+  for (const f of countries) flags.appendChild(picture(f.art));
+  tile(5, 'personal', fill(t('frontPersonal'), { f: EMB_FONTS.length, g: countries.length }), flags);
+
+  const ref = el('div', 'choice-art choice-code');
+  ref.appendChild(el('span', null, t('reference')));
+  ref.appendChild(el('code', null, code()));
+  tile(REVIEW_STEP, 'review', t('frontReview'), ref);
+
+  sec.box.appendChild(tiles);
+  return sec;
 }
 
 function applyStarter(st, quiet) {
@@ -2558,6 +2727,8 @@ function paint(rebuildBody = true) {
   const revealMaterial = false;
   paint.lastPart = S.part;
   paint.lastStep = S.step;
+  // Step 1 is the front page: a scrolling website, not the two-pane builder.
+  document.documentElement.toggleAttribute('data-front', S.step === 0);
   if (interact && wasStep !== S.step) interact.zoomReset(false);
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
   $('#lang-nl').classList.toggle('is-on', L === 'nl');
@@ -2607,7 +2778,9 @@ function paint(rebuildBody = true) {
     // A choice repaints the same step: keep the reader where they were.
     const keep = wasStep === S.step && !revealMaterial ? b.scrollTop : 0;
     const keepPage = wasStep === S.step ? document.scrollingElement.scrollTop : null;
-    b.textContent = ''; st.render(b); b.scrollTop = keep;
+    // The front page scrolls as a whole, not inside the panel.
+    const wrap = document.querySelector('.wrap'), keepWrap = wasStep === S.step ? wrap.scrollTop : 0;
+    b.textContent = ''; st.render(b); b.scrollTop = keep; wrap.scrollTop = keepWrap;
     // The palette and the part pills are one tab stop each; the arrow keys
     // move inside them. Thirty swatches as thirty stops put the next step
     // out of reach of a Tab key.
@@ -2812,7 +2985,16 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
   // CCV's selected storefront language also applies when resuming a saved glove.
   const shopLanguage = new URLSearchParams(location.search).get('lang');
   if (shopLanguage === 'nl' || shopLanguage === 'en') S.lang = shopLanguage;
-  if (h) history.replaceState(null, '', location.pathname + location.search);
+  // A page that has already introduced the builder (the SSK site's customizer
+  // page) links past the front page: ?step=2 opens the fit step. Read once and
+  // taken out of the address, so a reload stays where the visitor got to.
+  const query = new URLSearchParams(location.search), entry = Number(query.get('step'));
+  if (query.has('step')) {
+    if (Number.isInteger(entry) && entry >= 1 && entry <= STEPS.length) S.step = entry - 1;
+    query.delete('step');
+  }
+  const search = query.toString();
+  if (h || search !== location.search.slice(1)) history.replaceState(null, '', location.pathname + (search ? '?' + search : ''));
 
   const cv = $('#glove');
   const VIEW_ORDER = ['back', 'thumb', 'palm', 'pinky'];
