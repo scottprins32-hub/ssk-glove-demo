@@ -29,3 +29,7 @@ REVIEW.md
 /.base44-build-*/
 /base44/.app.jsonc
 base44/.app.jsonc
+
+# Vite and static-site build output (npm run build, the Base44 dashboard). Never committed:
+# a stale copy here was once published to Base44 in place of the real package (_base44).
+/dist/
