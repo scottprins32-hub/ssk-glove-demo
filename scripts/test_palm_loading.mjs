@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { webcrypto } from 'node:crypto';
 
 const root = new URL('../glove_builder/customiser/', import.meta.url);
-const source = await readFile(new URL('glove-engine.js', root), 'utf8');
+const engineURL = new URL('glove-engine.js', root);
 const app = await readFile(new URL('app.js', root), 'utf8');
 const metadata = Object.fromEntries(await Promise.all(['glove', 'palm', 'thumb', 'pinky'].map(async name =>
   [`assets/${name}-data.json`, JSON.parse(await readFile(new URL(`assets/${name}-data.json`, root)))])));
@@ -57,7 +57,7 @@ async function harness({ imageFailures = {}, corrupt = [], heldHashes = [], muta
     if (corruptURLs.has(path)) bytes[bytes.length - 1] ^= 1;
     return { ok: true, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
   };
-  const engine = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64') + '#' + moduleId++);
+  const engine = await import(engineURL.href + '?case=' + moduleId++);
   return { ...engine, images, hashes, requests, corruptURLs, versioned,
     waitForHash: async path => {
       for (let i = 0; i < 1000 && !waiting.has(path); i++) await settle();

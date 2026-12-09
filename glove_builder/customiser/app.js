@@ -10,7 +10,7 @@ import {loadCart,orderItemsFragment} from './commerce-client.js';
 import { starterRenderKey, STARTER_RENDER_REVISION } from './starter-cache.js';
 import { stageBackground } from './stage-background.js';
 import { encodeV4, decodeV4, isV4, encodeV3, decodeV3, isV3, decodeV2, decodeV1, isV2 } from './refcode.js';
-import { WEB_REFERENCES, WITHDRAWN_WEBS, HANDS, SIZES, POSITIONS, PADS, WEBS, EMB_FONTS, FLAGS, CIRCLE_COLORS,
+import { HANDS, SIZES, POSITIONS, PADS, WEBS, EMB_FONTS, FLAGS, CIRCLE_COLORS,
          OFFSTAGE, STARTERS, COLOUR_ORDER, NATIVE_WEB, PALETTE_OF,
          UNCONFIRMED_BULLETS, T } from './glove-catalog.js';
 import { addDesign } from './gallery-store.js';
@@ -66,7 +66,7 @@ const sideData = () => (SIDE_VIEWS.includes(S.view) && R && R.views[S.view]
   : null);
 /* Native traced palm thread and PALM-P1 insert thread share the order's
    stitching field. Additional traced finger/trim fields remain independent. */
-const palmFields = () => R && R.view === 'palm' && R.DATA.palmWebs?.entries?.[R.web]
+const palmFields = () => R && R.view === 'palm' && (R.DATA.palmWebs?.entries?.[R.web] || R.DATA.fittedWebs?.[R.web])
   ? { ...PALM_FIELDS, stitching: 'stitching' } : PALM_FIELDS;
 const viewLayerField = () => {
   const SD = sideData();
@@ -156,10 +156,6 @@ const S = {
   thumbNumber: '', circle: null, numberColor: null, flag: null, flagPosition: 'index', flagOther: '',
   pinkyText: '',
   name: '', phone: '',
-  // A withdrawn web a saved design or link named (WITHDRAWN_WEBS). Kept, so a
-  // reload still says why the web is empty; never an order option. Cleared
-  // when an available web is chosen.
-  withdrawnWeb: null
 };
 let DATA, R, ctx, undoStack = [], redoStack = [], suppress = false;
 // This opt-in route uses the local working copy. The published package
@@ -214,9 +210,6 @@ function prepareSideFrame(view) {
   // Late enough that a first visit is interactive before the sides are drawn.
   if(window.requestIdleCallback) requestIdleCallback(work,{timeout:8000}); else setTimeout(work,3000);
 }
-/* The web question reads unanswered while S.withdrawnWeb is set; this says why. */
-const withdrawnNote = () => (S.withdrawnWeb && !S.webType)
-  ? t('webWithdrawn').replace('%s', S.withdrawnWeb) : '';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => {
@@ -326,7 +319,7 @@ function cleanState(o) {
     size: inList(SIZES, o.size),
     position: byId(POSITIONS, o.position),   // advice only; never ordered
     pad: byId(PADS, o.pad),
-    webType: byId(WEBS, o.webType),
+    webType: byId(WEBS, o.webType || o.withdrawnWeb),
     thumbFont: byId(EMB_FONTS, o.thumbFont),
     flag: byId(FLAGS, o.flag),
     flagPosition: o.flagPosition === 'middle' ? 'middle' : 'index',
@@ -345,11 +338,6 @@ function cleanState(o) {
     personalCheck: o.personalCheck === true, picked: cleanPicked(o.picked),
   };
   if (clean.webType && !WEBS.find(w => w.id === clean.webType).sizes.includes(clean.size)) clean.webType = null;
-  // A withdrawn web is never mapped to another one: it is dropped, so the
-  // customer has to choose, and the page says why.
-  clean.withdrawnWeb = clean.webType ? null
-    : WITHDRAWN_WEBS.includes(o.webType) ? o.webType
-    : WITHDRAWN_WEBS.includes(o.withdrawnWeb) ? o.withdrawnWeb : null;
   // Only carry a starter through if it still exists; otherwise leave whatever
   // the page already set, rather than blanking the highlight to undefined.
   if (STARTERS.some((st) => st.id === o.startId)) clean.startId = o.startId;
@@ -483,7 +471,7 @@ function paintView() {
     const a = viewAvailability(b.dataset.view);
     // A missing web render is a notice within this angle, not a navigation lock.
     b.setAttribute('aria-disabled', 'false');
-    b.title = a.ok ? '' : a.reason === 'webWithdrawn' ? withdrawnNote() : vt(a.reason);
+    b.title = a.ok ? '' : vt(a.reason);
   }
   paintViewInk(vw);
 }
@@ -500,6 +488,7 @@ function paintView() {
    An unavailable side is drawn as an explicit notice, never as an H-Web. */
 const VIEW_TEXT = {
   en: {
+    fittedWeb: 'Illustration of the selected web on the example glove.',
     pinkyNoWeb: 'The web is not visible from the pinky side. Your web is ordered as chosen.',
     webNoBack: 'There is no picture of this web yet. It is ordered exactly as chosen.',
     webNoPalm: 'There is no palm picture of this web yet. It is ordered exactly as chosen.',
@@ -514,6 +503,7 @@ const VIEW_TEXT = {
     limUnavailable: 'No picture of the %s for %s; the image shows a notice instead.'
   },
   nl: {
+    fittedWeb: 'Illustratie van het gekozen web op de voorbeeldhandschoen.',
     pinkyNoWeb: 'Het web is vanaf de pinkzijde niet zichtbaar. Je web wordt besteld zoals gekozen.',
     webNoBack: 'Van dit web is nog geen afbeelding. Het wordt precies zo besteld.',
     webNoPalm: 'Van dit web is nog geen afbeelding van de binnenkant. Het wordt precies zo besteld.',
@@ -531,7 +521,6 @@ const VIEW_TEXT = {
 const vt = k => (VIEW_TEXT[S.lang] || VIEW_TEXT.en)[k] || t(k);
 const selectedWeb = () => WEBS.find(w => w.id === S.webType);
 function viewAvailability(view, w = selectedWeb()) {
-  if (S.withdrawnWeb && !S.webType) return { ok: false, reason: 'webWithdrawn' };
   if (!R || (view !== 'back' && !R.hasView(view))) return { ok: false, reason: 'viewNotLoaded' };
   // A deferred angle has not yet verified its inserts. Keep it selectable
   // without falsely declaring that its web picture does not exist.
@@ -539,6 +528,7 @@ function viewAvailability(view, w = selectedWeb()) {
   const native = !w || w.id === NATIVE_WEB;
   if (view === 'pinky') return { ok: true, note: native ? null : 'pinkyNoWeb' };
   if (native) return { ok: true, note: null };
+  if (R.views[view]?.DATA?.fittedWebs?.[w.render]) return { ok: true, note: 'fittedWeb' };
   if (view === 'back') return w.render && R.views.back?.DATA?.webs?.[w.render]
     ? { ok: true, note: null } : { ok: false, reason: 'webNoBack' };
   if (view === 'palm') return w.render && (R.views.palm?.DATA?.palmWebs?.entries?.[w.render]
@@ -600,7 +590,7 @@ function drawUnavailable(target, reason) {
   for (const [txt, font] of lines) { g.font = font; g.fillText(txt, D.w / 2, y); y += 52; }
   g.font = '26px system-ui, sans-serif';
   let cur = '';
-  for (const word of (reason === 'webWithdrawn' ? withdrawnNote() : vt(reason)).split(' ')) {
+  for (const word of vt(reason).split(' ')) {
     const next = cur ? cur + ' ' + word : word;
     if (cur && g.measureText(next).width > D.w - 120) { g.fillText(cur, D.w / 2, y); y += 36; cur = word; }
     else cur = next;
@@ -755,11 +745,9 @@ function draw(target = ctx, highlight = S.step === 3) {
 function proofLimits() {
   const L = S.lang, out = [];
   out.push(t('limView').replace('%s', t(VIEW_KEYS[S.view])));
-  if (withdrawnNote()) out.push(withdrawnNote());
   const w = WEBS.find(w => w.id === S.webType);
   const a = viewAvailability(S.view, w);
-  if (!a.ok && a.reason === 'webWithdrawn') { /* said by withdrawnNote above */ }
-  else if (!a.ok) out.push(vt('limUnavailable').replace('%s', t(VIEW_KEYS[S.view])).replace('%s', w ? w.id : '—'), vt(a.reason));
+  if (!a.ok) out.push(vt('limUnavailable').replace('%s', t(VIEW_KEYS[S.view])).replace('%s', w ? w.id : '—'), vt(a.reason));
   else if (a.note === 'thumbEstimated') out.push(t('thumbEstimated'));
   else if (a.note) out.push(vt(a.note));
   if (S.thumbText.trim() || S.pinkyText.trim() || S.thumbNumber) out.push(t('limPersonal'));
@@ -1101,7 +1089,7 @@ function renderFit(b) {
 // narrow, and in a landscape card it came out too small to tell one from
 // another, which is the only thing the picker is for.
 // A 3/4 crop of the render, in canvas pixels: x, y, w, h.
-const WEB_BOX = [404, 10, 525, 700];      // the whole web
+const WEB_BOX = [362, 0, 567, 756];      // the whole web
 const PAD_BOX = [205, 120, 585, 780];     // the index finger, below the flag to the binding
 // Cached on everything a thumbnail depends on, which is everything except
 // which option is selected — clicking down a list changes only the ring
@@ -1200,6 +1188,11 @@ function liveThumbs(field, items, box, jobFor) {
   requestAnimationFrame(step);
 }
 
+function webPicture(web) {
+  return R.views.back.DATA.fittedWebs?.[web.render]
+    ? `assets/form/webs/${web.render}-fitted.webp` : web.img;
+}
+
 function webThumbs(field, fit) {
   liveThumbs(field, fit, WEB_BOX,
              w => (w.render || w.id === NATIVE_WEB)
@@ -1228,34 +1221,16 @@ function renderWeb(b) {
   b.appendChild(el('p', 'note',
     `${fit.length} ${t('filtered')} ${S.size}`));
   const field = cardField(t('webType'), fit.map(w => ({
-    id: w.id, label: w.id, img: w.img
-  })), S.webType, v => { snapshot(); S.webType = v; S.withdrawnWeb = null; draw(); paint(); }, true,
+    id: w.id, label: w.id, img: webPicture(w)
+  })), S.webType, v => { snapshot(); S.webType = v; draw(); paint(); }, true,
     'portrait');
   b.appendChild(field);
   webThumbs(field, fit);
-  const wd = withdrawnNote();
-  if (wd) b.appendChild(el('p', 'note note-warn', wd)).setAttribute('role', 'status');
-  // Pictures of form webs that are not offered. Figures, not buttons: they
-  // hold no state and nothing about them reaches the design or the order.
-  const refs = el('section', 'web-refs');
-  refs.setAttribute('aria-labelledby', 'webrefs-title');
-  const h = el('h3', 'web-refs-title'); h.id = 'webrefs-title'; h.textContent = t('webRefTitle');
-  refs.append(h, el('p', 'note', t('webRefNote')));
-  const grid = el('div', 'web-refs-grid');
-  for (const r of WEB_REFERENCES) {
-    const fig = el('figure', 'web-ref');
-    const img = el('img'); img.alt = `${r.id}: ${t('webRefBadge')}`;
-    setImageSource(img, r.img);
-    const cap = el('figcaption');
-    cap.append(el('strong', null, r.id), el('span', 'web-ref-badge', t('webRefBadge')));
-    fig.append(img, cap); grid.appendChild(fig);
-  }
-  refs.appendChild(grid); b.appendChild(refs);
   // Only some webs are photographed. The rest are ordered correctly but the
   // preview still shows the standard one, and saying so beats letting someone
   // believe the picture is their glove.
   const note = webPreviewNote();
-  if (note) b.appendChild(el('p', 'note', note === 'webWithdrawn' ? withdrawnNote() : vt(note)));
+  if (note) b.appendChild(el('p', 'note', vt(note)));
   b.appendChild(swatchField('web', null, true));
 }
 
@@ -1270,7 +1245,7 @@ function webPreviewNote() {
   return a.ok ? a.note : a.reason;
 }
 /* Notes the stage itself carries, whatever step is open. */
-const STAGE_NOTES = ['pinkyNoWeb', 'webNoBack', 'webNoPalm', 'thumbAwaitingReview',
+const STAGE_NOTES = ['pinkyNoWeb', 'fittedWeb', 'webNoBack', 'webNoPalm', 'thumbAwaitingReview',
                      'webNoThumb', 'thumbNoWeb', 'thumbWebEstimated', 'viewNotLoaded', 'thumbEstimated', 'palmEstimated'];
 
 import { estimatedThumbViews } from './c3-thumb.js';
@@ -1300,6 +1275,17 @@ const FAMILY_OF = (num, name) => /gold|silver|foil/i.test(name) ? 'metal'
   : +num >= 55 && +num <= 79 ? 'blue' : 'neutral';
 const FAMILY_ORDER = ['neutral', 'warm', 'earth', 'green', 'blue', 'purple', 'metal'];
 const PART_SEEN = new Set();
+const mobileColourLayout = matchMedia('(max-width: 700px) and (orientation: portrait), (max-width: 1050px) and (max-height: 620px) and (orientation: landscape)');
+mobileColourLayout.addEventListener('change', () => { if (R && S.step === 3) paint(); });
+
+function selectColourPart(field) {
+  tick();
+  if (paintPart(field)) return;
+  S.part = field;
+  colourView(field);
+  draw(); paint();
+}
+
 function renderColours(b) {
   // One finish for the whole back, Back 1 to 9 together.
   const material = choiceField(t('backFinish'), [
@@ -1310,8 +1296,22 @@ function renderColours(b) {
     draw(); paint();
   }, true);
   material.classList.add('material-picker');
-  b.appendChild(material);
+  const mobile = mobileColourLayout.matches;
+  const partsPicker = el(mobile ? 'label' : 'div', mobile ? 'mobile-part-picker' : 'part-groups');
+  const select = mobile ? el('select', 'mobile-part-select') : null;
+  if (select) {
+    select.dataset.key = 'part-select';
+    select.onchange = () => selectColourPart(select.value);
+    partsPicker.append(el('span', 'field-lab', t('partPicker')), select);
+  } else b.appendChild(material);
   for (const [groupKey, fields] of PART_GROUPS) {
+    if (select) {
+      const group = el('optgroup');
+      group.label = t(groupKey);
+      for (const field of fields) if (colourPart(field) === field) group.append(new Option(colourLabel(field), field));
+      select.add(group);
+      continue;
+    }
     const group = el('div', 'part-group');
     group.appendChild(el('span', 'part-group-lab', t(groupKey)));
     const parts = el('div', 'parts');
@@ -1323,26 +1323,27 @@ function renderColours(b) {
       p.innerHTML = `<span class="chip" style="background:${hexOf(f)}"></span>` + colourLabel(f);
       p.title = tsub('partDesc', f);
       p.setAttribute('aria-pressed', String(S.part === f));
-      p.onclick = () => {
-        tick();
-        if (paintPart(f)) return;
-        S.part = f;
-        colourView(f);
-        draw(); paint();                 // the tint follows the chosen part
-      };
+      p.onclick = () => selectColourPart(f);
       parts.appendChild(p);
     }
     group.appendChild(parts);
-    b.appendChild(group);
+    partsPicker.appendChild(group);
   }
+  if (select) select.value = S.part;
+  b.appendChild(partsPicker);
   const desc = tsub('partDesc', S.part);
-  if (desc) b.appendChild(el('p', 'part-desc', `${partIcon(S.part)}<span><b>${colourLabel(S.part)}</b> — ${desc}</span>`));
+  if (desc && !mobile) b.appendChild(el('p', 'part-desc', `${partIcon(S.part)}<span><b>${colourLabel(S.part)}</b> — ${desc}</span>`));
   b.appendChild(swatchFamilies(
     S.part,
     (S.part === 'back3' && indexIsOnePiece()) ? t('indexMerged')
       : (S.part === 'back5' && middleIsOnePiece()) ? t('middleMerged')
       : sideData() ? (sideData().fieldsShown.includes(S.part) ? null : t('notOnThisSide'))
       : (R.DATA.zones.some(z=>z.id===FIELD_TO_LAYER[S.part]) ? null : OFFSTAGE[S.part]?.[S.lang] || null)));
+  if (mobile) {
+    const finish = el('details', 'mobile-material');
+    finish.append(el('summary', 'field-lab', t('backFinish')), material);
+    b.appendChild(finish);
+  }
   // Thread the colour of the leather it runs through disappears into it.
   if (S.part === 'stitching' && S.colors.stitching && [S.colors.palm, S.colors.back3, S.colors.back5, S.colors.web]
       .filter(Boolean).every(c => c === S.colors.stitching))
@@ -1414,7 +1415,8 @@ function filterSwatches(root) {
 function swatchFamilies(field, note) {
   const pal = DATA.palettes[PALETTE_OF(field)], label = colourLabel(field), value = chosenColour(S, field);
   const pick = v => setColour(field, v);
-  const f = el('div', 'field');
+  const mobile = mobileColourLayout.matches;
+  const f = el('div', mobile ? 'field mobile-palette' : 'field');
   f.appendChild(labelRow(label, true, value != null));
   if (note) f.appendChild(el('p', 'note', note));
   const tools = el('div', 'sw-tools');
@@ -1430,8 +1432,8 @@ function swatchFamilies(field, note) {
   holdBtn.disabled = !holdsThis && !value;
   holdBtn.onclick = () => holdsThis ? releaseColour() : holdColour(field);
   tools.append(search, holdBtn);
-  f.appendChild(tools);
-  f.appendChild(el('p', 'sw-none', t('noColour')));
+  const noColour = el('p', 'sw-none', t('noColour'));
+  if (!mobile) f.append(tools, noColour);
   const button = ([num, name, hx]) => {
     const sw = el('button', 'sw' + (value === num ? ' is-on' : ''));
     sw.type = 'button';
@@ -1463,6 +1465,11 @@ function swatchFamilies(field, note) {
     const grid = el('div', 'swatches'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', `${label} · ${tsub('family', fam)}`);
     for (const c of list) grid.appendChild(button(c));
     g.appendChild(grid); f.appendChild(g);
+  }
+  if (mobile) {
+    const featured = f.querySelector('.sw-group');
+    if (featured) featured.after(tools, noColour);
+    else f.append(tools, noColour);
   }
   filterSwatches(f);
   return f;
@@ -2298,7 +2305,7 @@ function startOver() {
   snapshot();
   const keepers = { lang: S.lang, name: S.name, phone: S.phone };
   Object.assign(S, { step: 0, part: 'web', bullet: 7, view: 'back', colors: {}, materials: {}, hand: null, size: '11.75"',
-    pad: 'None', webType: NATIVE_WEB, withdrawnWeb: null, thumbText: '', thumbFont: null, thumbMain: null, thumbOutline: null,
+    pad: 'None', webType: NATIVE_WEB, thumbText: '', thumbFont: null, thumbMain: null, thumbOutline: null,
     thumbNumber: '', circle: null, numberColor: null, flag: null, flagPosition: 'index', flagOther: '', pinkyText: '',
     personalCheck: false, startId: STARTERS[0].id, picked: {} }, keepers);
   applyStarter(STARTERS[0], true); whiteBlank(S, DATA);   // exactly the glove the page opens with
@@ -2543,6 +2550,7 @@ function paint(rebuildBody = true) {
     mittLink.textContent = L === 'nl' ? 'Mitt-preview' : 'Preview mitts';
   }
   document.documentElement.lang = L;
+  document.body.classList.toggle('is-customizing', S.step >= 2 && S.step < REVIEW_STEP);
   $('#sumx').setAttribute('aria-label', L === 'en' ? 'Close summary' : 'Sluiten');
   $('#steps').setAttribute('aria-label', L === 'en' ? 'Steps' : 'Stappen');
   const hadKey = focusKey(document.activeElement);
@@ -2621,14 +2629,13 @@ function paint(rebuildBody = true) {
   const off = [...($('#stageview')?.querySelectorAll('button') || [])]
     .filter(b => !viewAvailability(b.dataset.view).ok).map(b => t(VIEW_KEYS[b.dataset.view]));
   const palmNote = [STAGE_NOTES.includes(wn) ? (wn === 'thumbEstimated' ? t(wn) : vt(wn)) : '',
-    off.length ? vt('anglesUnavailable').replace('%s', off.join(', ')) : '',
-    withdrawnNote()].filter(Boolean).join(' ');
+    off.length ? vt('anglesUnavailable').replace('%s', off.join(', ')) : ''].filter(Boolean).join(' ');
   const optionWaiting = viewAvailability(S.view).ok && !selectionIsReady();
   $('#stagehint').textContent = R.views[S.view]?.error ? viewLoadMessage()
     : R.views[S.view]?.ready === false
     ? (S.lang === 'nl' ? 'Weergave laden…' : 'Loading view…')
     : optionWaiting ? selectionMessage(selectionRequest?.key === selectedAssets().key && !!selectionRequest.error) : S.step === 3
-    ? [t('pickPart'), palmNote].filter(Boolean).join(' ')
+    ? palmNote || t('pickPart')
     : palmNote;
 
   // header + bar
@@ -2681,7 +2688,7 @@ function warmWebOptions() {
   const key = S.size;
   if (!key || warmedSizes.has(key)) return;
   warmedSizes.add(key);
-  preloadImages([...WEBS.filter(w=>w.sizes.includes(key)),...WEB_REFERENCES].map(w=>w.img)).catch(()=>warmedSizes.delete(key));
+  preloadImages(WEBS.filter(w=>w.sizes.includes(key)).map(webPicture)).catch(()=>warmedSizes.delete(key));
   for (const web of WEBS.filter(w => w.sizes.includes(key))) {
     R.views.back.loadSelection(web.render || null, false).catch(() => warmedSizes.delete(key));
   }

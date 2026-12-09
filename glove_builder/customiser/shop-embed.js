@@ -8,6 +8,13 @@
  if(legacy&&legacy.contains(section)) {legacy.before(section);legacy.hidden=true;legacy.style.display='none';}
  section.style.cssText='display:block;width:100%;margin:24px 0 36px;';
  frame.style.cssText='display:block;width:100%;height:calc(100svh - 132px);min-height:680px;max-height:1050px;border:1px solid #d8d8d8;border-radius:6px;background:#f7f7f7;';
+ const phone=window.matchMedia('(max-width: 700px) and (orientation: portrait), (max-width: 1050px) and (max-height: 620px) and (orientation: landscape)');
+ const sizeFrame=()=>{
+  frame.style.height=phone.matches?'100dvh':'calc(100svh - 132px)';
+  frame.style.minHeight=phone.matches?'0':'680px';
+ };
+ sizeFrame();
+ phone.addEventListener('change',sizeFrame);
  window.addEventListener('message',event=>{
   if(event.origin!==BUILDER||event.source!==frame.contentWindow||event.data?.type!=='ssk:checkout'||typeof event.data.url!=='string')return;
   let url;try{url=new URL(event.data.url);}catch{return;}

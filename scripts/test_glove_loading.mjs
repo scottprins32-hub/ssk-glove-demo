@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-const source = await readFile(new URL('../glove_builder/customiser/glove-engine.js', import.meta.url), 'utf8');
+const engineURL = new URL('../glove_builder/customiser/glove-engine.js', import.meta.url);
 let moduleId = 0;
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
@@ -31,7 +31,7 @@ async function harness({ failures = {}, imageFailures = {}, manualImages = false
       else queueMicrotask(finish);
     }
   };
-  const engine = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64') + '#' + moduleId++);
+  const engine = await import(engineURL.href + '?case=' + moduleId++);
   const renderer = Object.create(engine.GloveRenderer.prototype);
   return { ...engine, renderer, requests, images, finish: async src => { pendingImages.get(src)(); await settle(); } };
 }

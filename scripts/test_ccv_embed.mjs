@@ -12,9 +12,12 @@ test('embedded checkout asks only its trusted merchant parent to navigate',()=>{
  assert.throws(()=>navigateCheckout('https://evil.test'));
 });
 test('merchant ignores messages from other frames/origins and unsafe checkout destinations',async()=>{
- const assignments=[],frame={dataset:{},style:{},contentWindow:{}},section={style:{}};let receive;
- const context={location:{origin:SHOP,assign:url=>assignments.push(url)},document:{getElementById:id=>id.endsWith('-frame')?frame:section,querySelector:()=>null},window:{addEventListener:(event,handler)=>receive=handler},URL};
+ const assignments=[],frame={dataset:{},style:{},contentWindow:{}},section={style:{}};let receive,resize;
+ const phone={matches:false,addEventListener:(event,handler)=>{assert.equal(event,'change');resize=handler;}};
+ const context={location:{origin:SHOP,assign:url=>assignments.push(url)},document:{getElementById:id=>id.endsWith('-frame')?frame:section,querySelector:()=>null},window:{matchMedia:()=>phone,addEventListener:(event,handler)=>receive=handler},URL};
  vm.runInNewContext(await readFile(new URL('../glove_builder/customiser/shop-embed.js',import.meta.url),'utf8'),context);
+ assert.equal(frame.style.minHeight,'680px');
+ phone.matches=true;resize();assert.equal(frame.style.height,'100dvh');assert.equal(frame.style.minHeight,'0');
  const valid={origin:BUILDER,source:frame.contentWindow,data:{type:'ssk:checkout',url:SHOP+'/website/index.php?Show=WebShopOneStepCheckout&OrderId=abc'}};
  for(const bad of [{...valid,origin:'https://evil.test'},{...valid,source:{}},{...valid,data:{...valid.data,url:'https://evil.test/'}},{...valid,data:{...valid.data,url:SHOP+'/other'}}])receive(bad);
  assert.equal(assignments.length,0);receive(valid);assert.equal(assignments.length,1);

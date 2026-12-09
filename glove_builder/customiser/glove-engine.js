@@ -1,3 +1,4 @@
+import { fittedWebTint, readWebLayer } from './fitted-web.js';
 // Shared compositing engine for the SSK glove configurator.
 // Assets and palettes come from assets/glove-data.json, extracted verbatim
 // from glove_builder/customiser/index.html in scottprins32-hub/ssk-glove-demo.
@@ -336,7 +337,7 @@ function assetDependencies(DATA, values, fixed = [], skip = []) {
 export function renderAssets(DATA, baseOnly = false) {
   const values = Object.entries(DATA).filter(([key]) =>
     !['assets','bbox','source','presets','palettes','materialSources','materialResponse'].includes(key) && !key.startsWith('user')
-    && !(baseOnly && ['webs','palmWebs','thumbWebEstimates','_snakeLeather'].includes(key))).map(([, value]) => value);
+    && !(baseOnly && ['webs','palmWebs','thumbWebEstimates','fittedWebs','_snakeLeather'].includes(key))).map(([, value]) => value);
   return assetDependencies(DATA, values, [...FIRST_ASSETS, ...(baseOnly ? [] : ['_snakeLeather']),
     'marks','pad','hood','bullet_logo','bullet_logo_tb','edge_gold','edge_silver','edge_gunmetal',
     'laces_web','laces_knot','stitching_web','welt_index','web_cut','knot_cut',
@@ -347,7 +348,7 @@ export function renderAssets(DATA, baseOnly = false) {
 }
 function selectionAssets(DATA, web, snake, palmManifest) {
   const palm = palmManifest?.entries?.[web];
-  return assetDependencies(DATA, [DATA.webs?.[web], DATA.webs?.[web] ? DATA.nativeBackTrace?.swapAssets : null,
+  return assetDependencies(DATA, [DATA.fittedWebs?.[web], DATA.webs?.[web], DATA.webs?.[web] ? DATA.nativeBackTrace?.swapAssets : null,
     DATA.thumbWebEstimates?.entries?.[web], DATA.thumbWebEstimates?.entries?.[web] ? DATA.thumbWebEstimates.hWebTies : null, ...(palm
     ? [palm, palmManifest.footprint, palmManifest.protected] : [])], snake ? ['_snakeLeather'] : []);
 }
@@ -728,6 +729,7 @@ export class GloveRenderer {
   // Back/thumb retain their native-H-specific contours.
   syncNativeHContour() {
     const base = this.views[this.view];
+    const fitted = base.DATA.fittedWebs?.[this.web];
     const def = this.view === 'back' ? base.DATA.nativeBackTrace : this.view === 'palm' ? base.DATA.nativePalmTrace : this.view === 'pinky' ? base.DATA.nativePinkyTrace : base.DATA.nativeHContour;
     // The back keeps its traced body under every web: with another web chosen
     // the body's own lacing and thread stay (swapAssets, the traced layers
@@ -737,9 +739,9 @@ export class GloveRenderer {
     // The thumb side has a picture of the H-web only. With another web chosen
     // the traced body is still this glove in its chosen colours, so it is drawn
     // with the web left out — never the H-web standing in for it.
-    const webBlank = this.view==='thumb' && def?.revision==='SCOTT-BACK-PALM-R03' && !!def.assets?.web && (!!this.web || this.webMarked);
-    const active = def && (['pinky','palm'].includes(this.view) || swapBody || webBlank || (['back','thumb'].includes(this.view) && !this.web && !this.webMarked));
-    const photoBody=active && this.view==='palm' && !!this.web;
+    const webBlank = this.view==='thumb' && def?.revision==='SCOTT-BACK-PALM-R03' && !!def.assets?.web && !fitted && (!!this.web || this.webMarked);
+    const active = def && (['pinky','palm'].includes(this.view) || swapBody || webBlank || (['back','thumb'].includes(this.view) && (fitted || !this.web && !this.webMarked)));
+    const photoBody=active && this.view==='palm' && !!this.web && !fitted;
     const key = this.view + '|' + (active ? def.revision : 'base')+'|'+photoBody+'|'+swapBody+'|'+webBlank;
     const newTexture = active && this.nativeContourBundle?.imgs._snakeLeather !== base.imgs._snakeLeather;
     // The bundle copies the view's image table. Assets that arrive later (a
@@ -1443,7 +1445,7 @@ export class GloveRenderer {
     const data = this.views?.[this.view]?.DATA || this.DATA;
     const previousWeb=this.web;
     this.web = slug && (data.webs?.[slug] || data.thumbWebs?.[slug]
-      || data.palmWebs?.entries?.[slug] || data.thumbWebEstimates?.entries?.[slug]) ? slug : null;
+      || data.palmWebs?.entries?.[slug] || data.thumbWebEstimates?.entries?.[slug] || data.fittedWebs?.[slug]) ? slug : null;
     if(this.view==='palm' && ['smk','smlee'].includes(previousWeb)!==['smk','smlee'].includes(this.web)) {
       this.cache.clear();this.order=[];
     }
@@ -1756,6 +1758,77 @@ export class GloveRenderer {
   // mergeIndex: a flag is fitted, so draw the flag overlay. The index welting
   // keeps the welting colour and sheen; only the flag's own footprint covers it.
   draw(ctx, state, bulletSel, highlight, mergeIndex, mirror = false) {
+    const fit = this.views?.[this.view]?.DATA.fittedWebs?.[this.web];
+    if (!fit || !this.views[this.view].imgs[fit.image]) {
+      this.drawBody(ctx, state, bulletSel, highlight, mergeIndex, mirror);
+      return;
+    }
+    const web = this.web, marked = this.webMarked;
+    this.web = null;
+    this.webMarked = false;
+    try {
+      const insertHighlight = ['web', 'laces', 'stitching'].includes(highlight?.id);
+      this.drawBody(ctx, state, bulletSel, highlight?.id === 'web' ? null : highlight, mergeIndex, mirror);
+      this.drawFittedWeb(ctx, fit, state, insertHighlight ? highlight : null, mirror);
+    } finally {
+      this.web = web;
+      this.webMarked = marked;
+    }
+  }
+
+  fittedPixels(fit) {
+    const base = this.views[this.view];
+    const key = 'fitted-source|' + fit.image;
+    if (!this.cache.has(key)) {
+      this.cache.set(key, {
+        image: base.imgs[fit.image], cutImage: base.imgs[fit.cut],
+        pixels: readWebLayer(base.imgs[fit.image]),
+        cut: readWebLayer(base.imgs[fit.cut]).data,
+        roles: readWebLayer(base.imgs[fit.roles]).data,
+        light: fit.light && readWebLayer(base.imgs[fit.light]).data,
+      });
+    }
+    return this.cache.get(key);
+  }
+
+  drawFittedWeb(ctx, fit, state, highlight, mirror) {
+    const source = this.fittedPixels(fit);
+    const colours = ['web', 'laces', 'stitching'].map(id => this.hex(id, state));
+    const key = ['fitted-tint', fit.image, ...colours, highlight?.id, highlight?.amount].join('|');
+    let tint = this.cache.get(key);
+    if (!tint) {
+      let target = null;
+      if (colours[0].toLowerCase() !== '#a31e31') {
+        const { w, h } = this.DATA;
+        const backdrop = ctx.getImageData(0, 0, w, h).data;
+        target = [0, 1, 2].map(channel => {
+          const values = fit.samples.map(index => {
+            const offset = mirror ? index + w - 1 - 2 * (index % w) : index;
+            return backdrop[offset * 4 + channel];
+          }).sort((a, b) => a - b);
+          return values[Math.floor(values.length / 2)];
+        });
+      }
+      tint = fittedWebTint(source, fit.nativeRed, target, colours, highlight);
+      this.cache.set(key, tint);
+      this.order.push(key);
+      if (this.order.length > 240) this.cache.delete(this.order.shift());
+    }
+    const [x,y] = fit.box;
+    ctx.save();
+    ctx.setTransform(mirror ? -1 : 1, 0, 0, 1, mirror ? this.DATA.w : 0, 0);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.drawImage(source.cutImage, x, y);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(tint.front, x, y);
+    if (tint.behind) {
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.drawImage(tint.behind, x, y);
+    }
+    ctx.restore();
+  }
+
+  drawBody(ctx, state, bulletSel, highlight, mergeIndex, mirror = false) {
     this.syncNativeHContour();
     const D = this.DATA;
     // What lies over the glove besides its zones; backOwners needs the same.
@@ -2242,7 +2315,7 @@ export class GloveRenderer {
             if(part==='laces'){gs.save();gs.beginPath();gs.rect(0,0,D.w,D.h);gs.moveTo(0,0);gs.lineTo(605,0);gs.lineTo(605,93);gs.lineTo(0,365);gs.closePath();gs.clip('evenodd');gs.drawImage(l,l._ox,l._oy);gs.restore();}
             else gs.drawImage(l, l._ox, l._oy);
             gs.globalCompositeOperation = 'destination-in';
-            gs.drawImage(this.imgs[P.footprint.asset + '#alpha'], 0, 0);
+            gs.drawImage(footprint, 0, 0);
             gs.globalCompositeOperation = 'destination-out';
             gs.drawImage(this.imgs[P.protected.asset + '#alpha'], 0, 0);
             g.globalCompositeOperation = 'source-over';
@@ -2361,8 +2434,8 @@ export class GloveRenderer {
     // Where this web has been estimated for this side (carried over from its
     // palm side, see derive_thumb_web_estimates.py) it is drawn there instead,
     // still behind the glove: the traced fingers and thumb hide what they cover.
+    const estimate = D.webBlank ? this.webEstimate() : null;
     if (D.webBlank) {
-      const estimate = this.webEstimate();
       ctx.save(); ctx.globalCompositeOperation = 'destination-over';
       if (estimate) for (const [part, zone] of ESTIMATE_PARTS) {
         if (!estimate[part]) continue;
@@ -2610,6 +2683,30 @@ export class GloveRenderer {
   // has to be folded back before it is looked up, or every panel selects the
   // one opposite it.
   zoneAt(x, y, mirror = false) {
+    const fit = this.views?.[this.view]?.DATA.fittedWebs?.[this.web];
+    if (!fit || !this.views[this.view].imgs[fit.image]) return this.bodyZoneAt(x, y, mirror);
+    const [left, top, right, bottom] = fit.box;
+    const px = mirror ? this.DATA.w - 1 - Math.floor(x) : Math.floor(x);
+    const py = Math.floor(y);
+    if (px >= left && px < right && py >= top && py < bottom) {
+      const { pixels, roles, cut, light } = this.fittedPixels(fit);
+      const at = ((py - top) * pixels.width + px - left) * 4;
+      if (pixels.data[at + 3] >= 128) {
+        const lace = roles[at + (light ? 0 : 1)], thread = roles[at + (light ? 1 : 0)];
+        if (lace > 127) return 'laces';
+        if (thread > 127) return 'stitching';
+        return 'web';
+      }
+      if (cut[at + 3] >= 128) return light && roles[at + 2] ? 'web' : null;
+    }
+    const web = this.web, marked = this.webMarked;
+    this.web = null;
+    this.webMarked = false;
+    try { return this.bodyZoneAt(x, y, mirror); }
+    finally { this.web = web; this.webMarked = marked; }
+  }
+
+  bodyZoneAt(x, y, mirror = false) {
     this.syncNativeHContour();
     const D = this.DATA;
     if (this.view === 'back') {
