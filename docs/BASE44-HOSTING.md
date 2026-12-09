@@ -20,6 +20,13 @@ outside that folder. Missing dependencies and archives at or above 50 MB fail th
 build before replacing the previous Base44 output. Never substitute the entire
 source tree: raw photos, traces and diagnostic assets do not belong in hosting.
 
+Base44 answers an unknown address with `index.html` and status 200, so it never
+shows a `404.html` by itself. The build therefore adds one inline line to this
+package's `index.html` only: any path other than `/`, `/index.html`,
+`/performance-cold.html` and `/404.html` goes to `/404.html`. Other pages are
+real files and are served as such. After a release, open a made-up address and
+check that the 404 page appears.
+
 Install the Base44 CLI locally (`npm install --no-save base44`) if it is not already
 available. Authenticate with `npx base44 whoami`, then link this checkout to the
 existing app with `npx base44 link` if `base44/.app.jsonc` is absent. Confirm the app

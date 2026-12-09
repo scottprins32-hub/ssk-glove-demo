@@ -5,8 +5,10 @@ import {quoteDesign} from './commerce-pricing.js';
 /* The order panel on the review step. One glove goes straight to the order
    page; a team order parks each saved glove (its own snapshot, its own
    code) and builds the next, and the order page then lists them all. */
-export function mountCommerce(host,{lang,complete,capture,getDesign,onParked}) {
+export function mountCommerce(host,{lang,complete,capture,getDesign,onParked,onBusy}) {
   let busy=false, cachedSnapshot=null;
+  // onBusy tells the page when saving starts and ends, for its busy indicator. Presentation only.
+  const setBusy=on=>{busy=on;if(onBusy)onBusy(on);};
   const en=lang==='en',panel=document.createElement('section');panel.className='commerce-panel';
   const tr=(nl,english)=>en?english:nl;
   const heading=document.createElement('h3');heading.textContent=tr('Ontwerp bewaren en bestellen','Save your design and order');
@@ -59,7 +61,7 @@ export function mountCommerce(host,{lang,complete,capture,getDesign,onParked}) {
     const reuse=cachedSnapshot?.signature===signature;
     if(loadCart().length>=MAX_ORDER_ITEMS&&!reuse){paintCart();return null;}
     if(!confirm.checked){status.textContent=tr('Bevestig eerst dat je het ontwerp hebt gecontroleerd.','Please confirm that you reviewed your design.');confirm.focus();return null;}
-    busy=true;button.disabled=another.disabled=confirm.disabled=true;status.textContent=tr('De vier aanzichten worden klaargezet…','Preparing the four views…');
+    setBusy(true);button.disabled=another.disabled=confirm.disabled=true;status.textContent=tr('De vier aanzichten worden klaargezet…','Preparing the four views…');
     try {
       if(!checkoutStorageAvailable())throw Object.assign(Error(),{code:'checkout_storage_required'});
       if(reuse)return cachedSnapshot.saved;
@@ -73,7 +75,7 @@ export function mountCommerce(host,{lang,complete,capture,getDesign,onParked}) {
     } catch(error) {
       console.warn('SSK order save:',error.code||error.message||'unavailable');
       status.textContent=errorMessage(error,lang)+(TEST_MODE?' ['+(error.code||error.message||'unavailable')+']':'');
-      busy=false;button.disabled=another.disabled=confirm.disabled=false;return null;
+      setBusy(false);button.disabled=another.disabled=confirm.disabled=false;return null;
     }
   }
   button.disabled=!complete;another.disabled=!complete;
@@ -89,7 +91,7 @@ export function mountCommerce(host,{lang,complete,capture,getDesign,onParked}) {
       const result=await api('checkout',{items:items.map(i=>({id:i.id,token:getCheckoutKey(i.id)})),destination:'basket'});
       navigateCheckout(safeCheckoutUrl(result.url));
     } catch(error) { status.textContent=errorMessage(error,lang);if(error.code==='cart_already_open'&&error.basketUrl){const url=safeCheckoutUrl(error.basketUrl);existingBasket.hidden=false;existingBasket.onclick=()=>navigateCheckout(url);} }
-    finally {busy=false;button.disabled=another.disabled=confirm.disabled=false;paintCart();}
+    finally {setBusy(false);button.disabled=another.disabled=confirm.disabled=false;paintCart();}
   };
   another.onclick=async()=>{
     const saved=await save();if(!saved)return;
@@ -100,7 +102,7 @@ export function mountCommerce(host,{lang,complete,capture,getDesign,onParked}) {
     cachedSnapshot=null;
     if(onParked)onParked(saved,items);
     } catch(error) {status.textContent=errorMessage(error,lang);}
-    finally {busy=false;button.disabled=another.disabled=confirm.disabled=false;paintCart();}
+    finally {setBusy(false);button.disabled=another.disabled=confirm.disabled=false;paintCart();}
   };
   acts.append(button,another,orderLink,existingBasket);
   panel.append(heading,lead,cartBox,label,acts,status);host.append(panel);paintCart();

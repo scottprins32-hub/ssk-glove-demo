@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
+<title>SSK Europe — Pagina niet gevonden</title>
+<script>
+/* A host shows this page at whatever address was asked for, at any depth, so
+   relative addresses are resolved from the site's root: the first folder on a
+   github.io project site, the top of the host anywhere else. The styles are
+   written after that root is set; as plain tags the browser would fetch them
+   early, from the wrong folder. */
+(function () {
+  var first = location.pathname.split('/')[1];
+  var root = /\.github\.io$/.test(location.hostname) && first ? '/' + first + '/' : '/';
+  document.write('<base href="' + root + '">');
+  document.write(''
+    + '<link rel="icon" href="favicon.svg" type="image/svg+xml">'
+    + '<link rel="stylesheet" href="ds/tokens/fonts.css">'
+    + '<link rel="stylesheet" href="ds/tokens/colors.css">'
+    + '<link rel="stylesheet" href="ds/tokens/typography.css">'
+    + '<link rel="stylesheet" href="ds/tokens/spacing.css">'
+    + '<link rel="stylesheet" href="ds/tokens/effects.css">'
+    + '<link rel="stylesheet" href="ssk-loading.css">'
+  );
+})();
+</script>
+<noscript>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="ds/tokens/fonts.css">
+<link rel="stylesheet" href="ds/tokens/colors.css">
+<link rel="stylesheet" href="ds/tokens/typography.css">
+<link rel="stylesheet" href="ds/tokens/spacing.css">
+<link rel="stylesheet" href="ds/tokens/effects.css">
+<link rel="stylesheet" href="ssk-loading.css">
+</noscript>
+</head>
+<body class="ssk-404-page">
+<main class="ssk-404">
+  <span class="ssk-404-code" data-en="404 · Page not found">404 · Pagina niet gevonden</span>
+  <h1 data-en="Foul ball.">Foutbal.</h1>
+  <p data-en="This page does not exist or has moved. No harm done: you are back on the field in a moment.">Deze pagina bestaat niet of is verplaatst. Geen punt: je staat zo weer op het veld.</p>
+  <div class="ssk-404-go">
+    <a class="btn btn-primary" href="./" data-en="Back to the builder">Terug naar de builder</a>
+    <a class="btn btn-ghost" href="https://sskeurope.ccvshop.nl/" target="_top" data-en="Visit the webshop">Bekijk de webshop</a>
+  </div>
+</main>
+<script>
+/* Dutch unless the visitor's saved design or, without one, the browser says
+   English: the same rule the builder opens with. */
+(function () {
+  try {
+    var saved = JSON.parse(localStorage.getItem('ssk-glove-v1') || 'null');
+    var en = (saved && saved.lang ? saved.lang : /^nl\b/i.test(navigator.language || '') ? 'nl' : 'en') === 'en';
+    if (!en) return;
+    document.documentElement.lang = 'en';
+    document.title = 'SSK Europe — Page not found';
+    var nodes = document.querySelectorAll('[data-en]');
+    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = nodes[i].getAttribute('data-en');
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

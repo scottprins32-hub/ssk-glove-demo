@@ -19,6 +19,9 @@
 <link rel="stylesheet" href="ds/tokens/effects.css?v=ssk-brand-r02">
 <link rel="stylesheet" href="app.css?v=ssk-brand-r02">
 <link rel="stylesheet" href="commerce.css?v=ssk-brand-r01">
+<link rel="stylesheet" href="ssk-loading.css">
+<!-- Without scripts nothing can lift the loading screen, so it is not shown. -->
+<noscript><style>.ssk-boot{display:none}</style></noscript>
 <!-- Critical images start alongside modules; same full-quality files. -->
 <link rel="preload" href="assets/glove.webp" as="image" fetchpriority="high">
 <link rel="preload" href="assets/back8-split-r01/idmap.png" as="image" fetchpriority="high">
@@ -33,8 +36,72 @@
 <link rel="modulepreload" href="gallery-store.js">
 <link rel="modulepreload" href="commerce-pricing.js">
 <link rel="modulepreload" href="stage-interact.js">
+<link rel="modulepreload" href="ssk-loading.js">
 </head>
 <body>
+<!-- Loading screen: on the page from the first paint, before any script. The
+     logo is the official file, untouched. app.js lifts the screen when the
+     visitor's glove is drawn. -->
+<div class="ssk-boot" id="ssk-boot" role="status" aria-live="polite">
+  <img class="ssk-boot-logo" src="ssk-logo.svg" alt="SSK" width="132" height="28">
+  <div class="ssk-line" aria-hidden="true"></div>
+  <span class="ssk-boot-txt" id="ssk-boot-txt" data-en="Loading">Laden</span>
+</div>
+<script>
+/* The loading screen must never trap anyone. It lifts when app.js says the
+   glove is up or could not be loaded, when the app's own scripts cannot be
+   fetched or throw before that, and after 12 seconds whatever happens.
+   Inline, so it works when nothing else arrives. */
+(function () {
+  var boot = document.getElementById('ssk-boot'), lifted = false, en = false;
+  var api = window.__sskBoot = { lift: lift, waiting: false };
+  function lift() {
+    if (lifted) return;
+    lifted = true; clearTimeout(timer);
+    boot.classList.add('done');
+    document.dispatchEvent(new Event('ssk-boot-lift'));
+  }
+  /* Past the 12 seconds with the app still on its way: the page shows, and
+     the stage says so with the busy line until app.js takes that over. */
+  function stageWaits(on) {
+    var stage = document.getElementById('stage'), label = stage && stage.querySelector('.ssk-busy-txt');
+    api.waiting = on;
+    if (!stage) return;
+    stage.classList.toggle('is-busy', on);
+    if (on) stage.setAttribute('aria-busy', 'true'); else stage.removeAttribute('aria-busy');
+    if (label) label.textContent = on ? (en ? 'Loading' : 'Laden') : '';
+  }
+  var timer = setTimeout(function () {
+    lift();
+    var stage = document.getElementById('stage');
+    if (stage && !stage.hasAttribute('aria-busy')) stageWaits(true);   // app.js, once running, marks the stage itself
+  }, 12000);
+  var here = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+  window.addEventListener('error', function (e) {
+    var el = e.target;
+    if (lifted && !api.waiting) return;
+    if (el && el.tagName === 'SCRIPT' && /^app\.js(\?|$)/.test(el.getAttribute('src') || '')) {
+      // app.js or one of its modules did not arrive: the app cannot start and
+      // cannot say so itself. Same words, same place as its own load error.
+      lift(); stageWaits(false);
+      var title = document.getElementById('steptitle'), lead = document.getElementById('steplead'), next = document.getElementById('next');
+      if (title) title.textContent = en ? 'The glove could not be loaded' : 'De handschoen kon niet worden geladen';
+      if (lead) lead.textContent = en ? 'Check your connection and reload this page.' : 'Controleer je verbinding en laad deze pagina opnieuw.';
+      if (next) next.disabled = true;
+    } else if (el === window && e.filename && e.filename.indexOf(here) === 0 && /\.js(\?|$)/.test(e.filename)) {
+      lift(); stageWaits(false);   // one of the app's modules threw while starting
+    }
+  }, true);
+  // English where the visitor's saved design, the shop's ?lang= or the browser says so.
+  try {
+    var asked = /[?&]lang=(nl|en)\b/.exec(location.search);
+    var saved = JSON.parse(localStorage.getItem('ssk-glove-v1') || 'null');
+    en = (asked ? asked[1] : saved && saved.lang ? saved.lang : /^nl\b/i.test(navigator.language || '') ? 'nl' : 'en') === 'en';
+    var txt = document.getElementById('ssk-boot-txt');
+    if (en) txt.textContent = txt.getAttribute('data-en');
+  } catch (e) {}
+})();
+</script>
 <a class="skip" href="#body" data-t="skipToChoices">Naar de keuzes</a>
 
 <header class="hdr">
@@ -80,7 +147,8 @@
 <p class="rotate-tip" data-t="rotateHint">Draai je telefoon voor meer ruimte.</p>
 
 <main class="wrap">
-  <section class="stage" id="stage">
+  <section class="stage ssk-busy-host" id="stage">
+    <i class="ssk-busy" aria-hidden="true"></i><span class="ssk-busy-txt" role="status"></span>
     <div class="stage-tag" id="stagetag" hidden></div>
     <div class="stage-view" id="stageview" hidden role="group"></div>
     <div class="stage-frame" id="stageframe">
