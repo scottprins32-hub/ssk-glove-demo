@@ -5,9 +5,11 @@ import {readFile,stat,appendFile} from 'node:fs/promises';
 import path from 'node:path';
 import {createCommerce} from '../commerce/backend/service.js';
 import {createStore} from '../commerce/backend/store.js';
+import {createSupabaseStagingStore} from '../commerce/backend/supabase-staging-store.js';
 import {API_REVISION} from '../glove_builder/customiser/commerce-config.js';
 const root=path.resolve('_base44'),port=Number(process.env.SSK_PREVIEW_PORT||8892);
 const qaDraftIds=new Set(),allowQaBasket=process.env.SSK_PREVIEW_ALLOW_QA_CART==='1';
+const useSupabase = process.env.SSK_PREVIEW_SUPABASE === '1';
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.avif':'image/avif'};
 // Optional local-only design demo, explicitly labelled. Never simulates payment.
 let simulate;
@@ -20,6 +22,17 @@ if(process.env.SSK_PREVIEW_SIMULATE==='1') {
    list:async()=>[...rows.values()],updateMany:async(q,p)=>{const r=rows.get(q.id);if(!r||!match(r,q))return {updated:0};patch(r,p);return {updated:1};}};
  const buckets={get:async()=>structuredClone(rate),updateMany:async(q,p)=>{if(!match(rate,q))return {updated:0};patch(rate,p);return {updated:1};}};
  simulate=createCommerce({store:createStore(entity,buckets,'local-rate'),ccv:{configured:false},requireAdmin:async()=>{throw Error('No admin in local demo');},appUrl:'http://127.0.0.1:'+port+'/'});
+}
+if (useSupabase) {
+ if (simulate || allowQaBasket) throw new Error('Choose a single preview mode');
+ const store = createSupabaseStagingStore(process.env.SSK_PREVIEW_SUPABASE_SECRET_KEY);
+ const run = createCommerce({ store, ccv: { configured: false }, appUrl: 'http://127.0.0.1:' + port + '/' });
+ simulate = input => {
+  if (!['config', 'create', 'copy', 'read'].includes(input?.action)) {
+   throw Object.assign(new Error('Checkout is disabled in this preview'), { status: 403, code: 'staging_action_denied' });
+  }
+  return run(input, { clientFingerprint: 'staging-preview' });
+ };
 }
 http.createServer(async(req,res)=>{
  try {
@@ -43,4 +56,4 @@ http.createServer(async(req,res)=>{
   if(!filename.startsWith(root+path.sep)||!(await stat(filename)).isFile()){res.writeHead(404);res.end();return;}
   res.writeHead(200,{'Content-Type':types[path.extname(filename)]||'application/octet-stream','Cache-Control':'no-store'});res.end(await readFile(filename));
  }catch{res.writeHead(503);res.end('Preview unavailable');}
-}).listen(port,'127.0.0.1',()=>console.log('SSK commerce '+(simulate?'LOCAL DEMO':'live-backend preview')+': http://127.0.0.1:'+port));
+}).listen(port,'127.0.0.1',()=>console.log('SSK commerce '+(useSupabase?'SUPABASE STAGING':simulate?'LOCAL DEMO':'live-backend preview')+': http://127.0.0.1:'+port));
