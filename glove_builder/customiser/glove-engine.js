@@ -1,6 +1,6 @@
 import { fittedWebTint, readWebLayer } from './fitted-web.js';
 
-export const THUMB_EMBROIDERY_BOUNDS = Object.freeze({ x: 529.061, y: 539.193, angle: -1.02, width: 304.707, height: 53.633 });
+export const THUMB_EMBROIDERY_BOUNDS = Object.freeze({ x: 521.498939, y: 542.282062, angle: -1.134464, width: 415.103495, height: 70.995806 });
 // Shared compositing engine for the SSK glove configurator.
 // Assets and palettes come from assets/glove-data.json, extracted verbatim
 // from glove_builder/customiser/index.html in scottprins32-hub/ssk-glove-demo.
