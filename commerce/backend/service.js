@@ -229,10 +229,11 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
               ['sending','sent','uncertain','cancelled'].includes(claimedDraft.production_delivery?.state))throw new CommerceError('checkout_needs_review',409);
             current=await ccv.order(lead.ccv_order_id,lead,{inspectEmpty:true});
           }
-          catch(error){await store.update(lead.id,{status:'ready'});throw error;}
+          catch(error){await store.releaseRecovery(lead.id,lead.ccv_order_id);throw error;}
           if(!current.emptyBasket){
             const ordered=current.is_completed||current.paid;
-            await store.update(lead.id,{status:ordered?'ordered':'ready'});
+            const released=await store.releaseRecovery(lead.id,lead.ccv_order_id,ordered?'ordered':'ready');
+            if(released.updated!==1)throw new CommerceError('checkout_needs_review',409);
             if(ordered)throw new CommerceError('already_ordered',409);
             return {url:checkoutUrl(current,lead.checkout_url)};
           }

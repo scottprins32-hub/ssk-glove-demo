@@ -35,6 +35,8 @@ export function createStore(entity,buckets,rateId) {
       }
       return false;
     },
+    releaseRecovery:(id,orderId,status='ready')=>
+      entity.updateMany({id,status:'submitting',ccv_order_id:orderId},{$set:{status}}),
     claim:async(id,status='draft',updatedDate,orderId)=>{
       if(!['draft','ready'].includes(status)||status==='ready'&&(!Number.isSafeInteger(orderId)||orderId<1))return false;
       // The mail worker can update timestamps on the very same unpaid basket.

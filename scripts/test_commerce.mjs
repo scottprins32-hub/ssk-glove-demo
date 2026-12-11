@@ -19,6 +19,7 @@ export function harness(ccvOverrides={},options={}) {
     const row={...structuredClone(d),id:'draft_'+String(++seq).padStart(10,'0'),created_date:new Date().toISOString(),updated_date:stamp()};data.set(row.id,row);return structuredClone(row);},
     update:async(id,patch)=>{Object.assign(data.get(id),structuredClone(patch),{updated_date:stamp()});return structuredClone(data.get(id));},
     list:async()=>[...data.values()],reserveRate:async(hash,hour)=>{const k=hour,n=rates.get(k)||0;if(n>=100)return false;rates.set(k,n+1);return true;},
+    releaseRecovery:async(id,orderId,status)=>{const d=data.get(id);if(d.status!=='submitting'||d.ccv_order_id!==orderId)return {updated:0};d.status=status||'ready';return {updated:1};},
     claim:async(id,status='draft',updatedDate)=>{const d=data.get(id);if(d.status!==status||updatedDate&&d.updated_date!==updatedDate)return false;d.status='submitting';d.updated_date=stamp();return true;}};
   const ccv={configured:true,product:async()=>({id:896372573,name:'SSK Custom Glove',price:374.95,discount:0}),
     prepare:async(d)=>{posts++;return {id:777,url:'https://sskeurope.ccvshop.nl/checkout?basket=example',basketUrl:'https://sskeurope.ccvshop.nl/website/index.php?Show=WebShopBasket&OrderId=example'};},
