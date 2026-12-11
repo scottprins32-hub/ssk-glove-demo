@@ -1,0 +1,36 @@
+name: SSK orderpakketmail
+
+on:
+  schedule:
+    - cron: '3-58/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ssk-order-mail
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Controleer CCV-orders en verstuur ontwerpbijlagen
+        env:
+          SSK_MAIL_SCHEDULER_TOKEN: ${{ secrets.SSK_MAIL_SCHEDULER_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$SSK_MAIL_SCHEDULER_TOKEN"
+          result=$(mktemp)
+          trap 'rm -f "$result"' EXIT
+          curl --silent --show-error --fail --max-time 230 \
+            -H "X-SSK-MAIL-SCHEDULER: $SSK_MAIL_SCHEDULER_TOKEN" \
+            -H 'Content-Type: application/json' \
+            -H 'X-App-Id: 6acecad7d76f2c87da8db964' \
+            --data '{"action":"scan"}' \
+            -o "$result" \
+            https://base44.app/api/apps/6acecad7d76f2c87da8db964/functions/ssk-production-v1
+          jq -c '{mailConnected,emailEnabled,counts}' "$result"
+          jq -e '.mailConnected and .emailEnabled and (.counts|type == "object") and (((.counts.failed // 0) + (.counts.uncertain // 0)) == 0)' "$result" >/dev/null
