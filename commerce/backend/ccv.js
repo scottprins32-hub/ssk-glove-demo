@@ -60,7 +60,7 @@ export function createCcv({key,secret,fetcher=fetch,now=()=>new Date()}) {
     if(!specificationLines(draft).every(line=>lines.includes(line)))return 'row_specification';
     return null;
   }
-  async function order(id,draftOrDrafts,{production=false}={}) {
+  async function order(id,draftOrDrafts,{production=false,inspectEmpty=false}={}) {
     if(!Number.isSafeInteger(id)||id<1) throw new CommerceError('invalid_order_id');
     const drafts=bundle(draftOrDrafts);
     const verified=verifyOrder(await request('GET',`/api/rest/v1/orders/${id}/`),drafts);
@@ -71,6 +71,10 @@ export function createCcv({key,secret,fetcher=fetch,now=()=>new Date()}) {
     // CCV's aggregate total_orderrow_price includes shop shipping. Verify the
     // actual product rows, leaving delivery costs to the shop's checkout.
     const rows=await request('GET',`/api/rest/v1/orders/${id}/orderrows/`);
+    // Only the explicit retry path can accept an empty, unpaid, identified cart.
+    if(inspectEmpty && verified.is_completed===false && verified.paid===false && Number(verified.status)!==8 &&
+       rows.start===0 && !rows.next && Array.isArray(rows.items) && rows.items.length===0)
+      return {...verified,emptyBasket:true};
     if(!Array.isArray(rows.items)||rows.items.length<drafts.length||rows.next)throw verificationError('row_collection');
     // every glove has exactly its own row, and every row belongs to a glove
     const verifiedRows=drafts.map(d=>rows.items.filter(row=>typeof row?.memo==='string'&&row.memo.includes(`Snapshot: ${d.id}`)));

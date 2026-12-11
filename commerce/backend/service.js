@@ -72,6 +72,14 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
     if(drafts.some(x=>!x)) throw new CommerceError('design_not_found',404);
     return drafts;
   }
+  function identicalDesign(a,b) {
+    // Older accepted snapshots can have a different factory specification
+    // even when normalizing them today would yield the same choices.
+    const factoryRows=d=>specification(d).sort(([x],[y])=>x.localeCompare(y));
+    return JSON.stringify(validateDesign(a))===JSON.stringify(validateDesign(b)) &&
+      JSON.stringify(factoryRows(a))===JSON.stringify(factoryRows(b));
+  }
+  const singleGlove=d=>sameBundle(d,[d.id]);
   async function checkPrice() {
     const product=await ccv.product();
     if(Math.round((Number(product.price)-Number(product.discount||0))*100)!==37495) throw new CommerceError('shop_price_changed',409);
@@ -84,6 +92,21 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
       case 'create': {
         if(body.confirmed!==true) throw new CommerceError('design_confirmation_required');
         const design=validateDesign(body.design),previews=validatePreviews(body.previews);
+        // A reloaded builder has its saved cart but no in-memory snapshot cache.
+        // Match the complete design, including lettering, before reusing a handoff.
+        const prev=body.previousItem;
+        if(prev){
+          const d=await load({id:prev.id,token:prev.viewToken},'view');
+          if(d.status!=='draft'&&singleGlove(d)&&identicalDesign(d.design,design)){
+            if(d.status==='ordered')throw new CommerceError('already_ordered',409);
+            if(d.status!=='ready')throw new CommerceError('checkout_needs_review',409);
+            if(await matches(prev.checkoutToken,d.checkout_hash))
+              return {id:d.id,reference:d.reference,viewToken:prev.viewToken,checkoutToken:prev.checkoutToken};
+            // A view-only tab can review this one design. Ordering an independent
+            // copy still uses the explicit confirmation on the order page.
+            return {id:d.id,reference:d.reference,viewToken:prev.viewToken};
+          }
+        }
         return save(design,previews,clientFingerprint);
       }
       case 'copy': {
@@ -124,15 +147,30 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
         // One glove ({id, token}) or several ({items: [{id, token}, …]}):
         // one shop order either way, one row per glove.
         let drafts=await loadItems(body,'checkout');
-        const ids=drafts.map(d=>d.id),lead=drafts[0];
+        const ready=drafts.filter(d=>d.status==='ready');
+        const fresh=drafts.filter(d=>d.status==='draft');
+        let recoverEmpty=false;
+        let redundantId;
         if(drafts.some(d=>d.design.flag==='Other Flag')) throw new CommerceError('flag_requires_confirmation',409);
-        if(drafts.every(d=>d.status==='ready'&&d.ccv_order_id===lead.ccv_order_id&&sameBundle(d,ids))) {
-          const order=await ccv.order(lead.ccv_order_id,one(drafts));
-          if(order.is_completed){for(const d of drafts)await store.update(d.id,{status:'ordered'});throw new CommerceError('already_ordered',409);}
-          return {url:checkoutUrl(order,lead.checkout_url)};
+        // Older, already-open clients append a new snapshot when retrying the same
+        // glove. Only collapse those attempts for a proven empty single-glove cart.
+        if(ready.length===1 && singleGlove(ready[0]) && drafts.length===2 && fresh.length===1 && drafts[1]===fresh[0] &&
+           identicalDesign(fresh[0].design,ready[0].design)){
+          const old=await ccv.order(ready[0].ccv_order_id,ready[0],{inspectEmpty:true});
+          if(old.is_completed||old.paid)throw new CommerceError('already_ordered',409);
+          if(old.emptyBasket===true){ drafts=ready; redundantId=fresh[0].id; recoverEmpty=true; }
+          else if(old.verifiedRow?.memo?.split('\n').includes('Retry snapshot: '+fresh[0].id)){
+            return {url:checkoutUrl(old,ready[0].checkout_url),redundantId:fresh[0].id};
+          }
         }
-        const ready=drafts.filter(d=>d.status==='ready'),fresh=drafts.filter(d=>d.status==='draft');
-        if(ready.length&&fresh.length){
+        const ids=drafts.map(d=>d.id),lead=drafts[0];
+        if(!recoverEmpty && drafts.every(d=>d.status==='ready'&&d.ccv_order_id===lead.ccv_order_id&&sameBundle(d,ids))) {
+          const order=await ccv.order(lead.ccv_order_id,one(drafts),{inspectEmpty:singleGlove(lead)&&drafts.length===1});
+          if(order.is_completed||order.paid){for(const d of drafts)await store.update(d.id,{status:'ordered'});throw new CommerceError('already_ordered',409);}
+          if(!order.emptyBasket)return {url:checkoutUrl(order,lead.checkout_url)};
+          recoverEmpty=true;
+        }
+        if(!recoverEmpty&&ready.length&&fresh.length){
           const readyIds=ready.map(d=>d.id);
           const error=new CommerceError('cart_already_open',409);
           if(ready.every(d=>d.ccv_order_id===ready[0].ccv_order_id&&sameBundle(d,readyIds))){
@@ -142,8 +180,10 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
           }
           throw error;
         }
+        if(recoverEmpty && ['sending','sent','uncertain','cancelled'].includes(lead.production_delivery?.state))
+          throw new CommerceError('checkout_needs_review',409);
         const busy=drafts.find(d=>d.status!=='draft');
-        if(busy)throw new CommerceError(busy.status==='submitting'?'checkout_processing':'checkout_needs_review',409);
+        if(busy&&!recoverEmpty)throw new CommerceError(busy.status==='submitting'?'checkout_processing':'checkout_needs_review',409);
         if(!ccv.configured) throw new CommerceError('checkout_not_connected',503);
         await checkPrice();
         const claimed=[];
@@ -154,15 +194,28 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
           drafts=await Promise.all(ids.map(id=>store.get(id)));
           if(drafts.every(d=>d.status==='ready'&&d.ccv_order_id===drafts[0].ccv_order_id&&sameBundle(d,ids))) {
             const order=await ccv.order(drafts[0].ccv_order_id,one(drafts));
+            if(order.is_completed||order.paid)throw new CommerceError('already_ordered',409);
             return {url:checkoutUrl(order,drafts[0].checkout_url)};
           }
           throw new CommerceError('checkout_processing',409);
+        }
+        if(recoverEmpty){
+          // Recheck after the exclusive claim, before any new CCV write.
+          let current;
+          try {current=await ccv.order(lead.ccv_order_id,lead,{inspectEmpty:true});}
+          catch(error){await store.update(lead.id,{status:'ready'});throw error;}
+          if(!current.emptyBasket){
+            const ordered=current.is_completed||current.paid;
+            await store.update(lead.id,{status:ordered?'ordered':'ready'});
+            if(ordered)throw new CommerceError('already_ordered',409);
+            return {url:checkoutUrl(current,lead.checkout_url)};
+          }
         }
         try {
           const toWrite=drafts;
           const links=await productionLinks(toWrite);
           const memos=toWrite.map((d,i)=>[...(acceptanceTest?['ACCEPTANCE TEST — DO NOT FULFIL. Unpaid, incomplete test basket.']:[]),`SSK Custom Glove | ${d.reference}`,
-            `Snapshot: ${d.id}`,
+            `Snapshot: ${d.id}`,...(redundantId?[`Retry snapshot: ${redundantId}`]:[]),
             `SSK ontwerpkaart (4 beelden + specificatie): ${links[i].url}`,
             ...specification(d.design).map(([k,v])=>`${k}: ${v}`),
             `Glove incl. flag: EUR ${(d.quote.total/100).toFixed(2)}; shipping is calculated by CCV.`,
@@ -173,7 +226,7 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
           // internal note makes the same links easy to find in CCV beheer.
           // Failure here must never trigger another order or block checkout.
           if(ccv.attachProductionLinks)await withDeliveryBudget(signal=>ccv.attachProductionLinks(result.id,links,{signal})).catch(()=>{});
-          return {url:checkoutUrl(result,result.url)};
+          return {url:checkoutUrl(result,result.url),...(redundantId?{redundantId}:{})};
         } catch(error) {
           // After claim, any interruption could conceal a successful CCV write. Never retry the POST automatically.
           for(const d of drafts)await store.update(d.id,{status:'uncertain',last_error:error.code||'checkout_outcome_unknown',...(drafts.length>1?{bundle:ids}:{}),

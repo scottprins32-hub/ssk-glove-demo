@@ -52,7 +52,7 @@ export function mountCommerce(host,{lang,complete,capture,getDesign,onParked,onB
     orderLink.textContent=tr('Bestelling bekijken zonder deze handschoen','Review the order without this glove');
     cartBox.append(h,ul);
   }
-  async function save() {
+  async function save(resume=false) {
     if(busy||!complete)return null;
     let design;
     try {design=validateDesign(getDesign());}
@@ -68,8 +68,12 @@ export function mountCommerce(host,{lang,complete,capture,getDesign,onParked,onB
       const previews=await capture();
       if(JSON.stringify(validateDesign(getDesign()))!==signature)throw Object.assign(Error(),{code:'invalid_design'});
       status.textContent=tr('Je vaste ontwerpversie wordt opgeslagen…','Saving your fixed design…');
-      const saved=await api('create',{design,previews,confirmed:true});
-      saveCheckoutKey(saved.id,saved.checkoutToken);
+      const cart=loadCart();
+      const previousItem=resume&&cart.length===1?cart[0]:null;
+      const saved=await api('create',{design,previews,confirmed:true,...(previousItem?{previousItem:{
+        id:previousItem.id,viewToken:previousItem.viewToken,checkoutToken:getCheckoutKey(previousItem.id)
+      }}:{})});
+      if(saved.checkoutToken)saveCheckoutKey(saved.id,saved.checkoutToken);
       cachedSnapshot={signature,saved:{...saved,total:quoteDesign(design).total}};
       return cachedSnapshot.saved;
     } catch(error) {
@@ -81,7 +85,7 @@ export function mountCommerce(host,{lang,complete,capture,getDesign,onParked,onB
   button.disabled=!complete;another.disabled=!complete;
   if(!complete)status.textContent=tr('Rond eerst de ontbrekende ontwerpkeuzes af.','Complete the required design choices first.');
   button.onclick=async()=>{
-    const saved=await save();if(!saved)return;
+    const saved=await save(true);if(!saved)return;
     try {
       const items=addToCart(saved);
       // An older session's saved glove needs its own checkout authority;
@@ -89,6 +93,7 @@ export function mountCommerce(host,{lang,complete,capture,getDesign,onParked,onB
       if(items.some(i=>!getCheckoutKey(i.id))) { location.assign('./order.html#'+orderItemsFragment(items)); return; }
       status.textContent=tr('Je handschoen wordt aan de SSK-winkelmand toegevoegd…','Adding your glove to the SSK basket…');
       const result=await api('checkout',{items:items.map(i=>({id:i.id,token:getCheckoutKey(i.id)})),destination:'basket'});
+      if(result.redundantId===saved.id)removeFromCart(saved.id);
       navigateCheckout(safeCheckoutUrl(result.url));
     } catch(error) { status.textContent=errorMessage(error,lang);if(error.code==='cart_already_open'&&error.basketUrl){const url=safeCheckoutUrl(error.basketUrl);existingBasket.hidden=false;existingBasket.onclick=()=>navigateCheckout(url);} }
     finally {setBusy(false);button.disabled=another.disabled=confirm.disabled=false;paintCart();}
