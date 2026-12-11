@@ -1,6 +1,6 @@
 import {navigateCheckout} from './embed-context.js';
 import {validateDesign,safeCheckoutUrl} from './commerce-contract.js';
-import {api,errorMessage,saveCheckoutKey,getCheckoutKey,checkoutStorageAvailable,orderItemsFragment,loadCart,addToCart,removeFromCart,formatMoney,MAX_ORDER_ITEMS,TEST_MODE} from './commerce-client.js';
+import {api,errorMessage,rememberSingle,singleRetryItems,saveCheckoutKey,getCheckoutKey,checkoutStorageAvailable,orderItemsFragment,loadCart,addToCart,removeFromCart,formatMoney,MAX_ORDER_ITEMS,TEST_MODE} from './commerce-client.js';
 import {quoteDesign} from './commerce-pricing.js';
 /* The order panel on the review step. One glove goes straight to the order
    page; a team order parks each saved glove (its own snapshot, its own
@@ -30,7 +30,8 @@ export function mountCommerce(host,{lang,complete,missingAction,capture,getDesig
   if(TEST_MODE){const test=document.createElement('p');test.className='note note-warn';test.textContent=tr('Testmodus — geen echte bestelling of betaling.','Test mode — no real order or payment.');panel.append(test);}
 
   const includeLabel=document.createElement('label');includeLabel.className='commerce-include';
-  const include=document.createElement('input');include.type='checkbox';include.checked=loadCart().some(i=>i.parked);
+  const include=document.createElement('input');include.type='checkbox';const initialCart=loadCart();
+  include.checked=initialCart.length>0&&initialCart.every(i=>i.parked);
   includeLabel.append(include,document.createTextNode(tr('Ook de andere bewaarde handschoenen bestellen','Also order the other saved gloves')));
   function paintCart() {
     const cart=loadCart();cartBox.replaceChildren();
@@ -69,7 +70,7 @@ export function mountCommerce(host,{lang,complete,missingAction,capture,getDesig
     try {
       if(!checkoutStorageAvailable())throw Object.assign(Error(),{code:'checkout_storage_required'});
       if(reuse)return cachedSnapshot.saved;
-      const retryItems=resume&&!include.checked?loadCart().map(i=>({id:i.id,viewToken:i.viewToken,checkoutToken:getCheckoutKey(i.id)})):[];
+      const retryItems=resume&&!include.checked?singleRetryItems().map(i=>({id:i.id,viewToken:i.viewToken,checkoutToken:getCheckoutKey(i.id)})):[];
       let saved=retryItems.length?await api('create',{design,confirmed:true,retryItems,resumeOnly:true}):null;
       if(!saved?.id){
         const previews=await capture();
@@ -97,6 +98,7 @@ export function mountCommerce(host,{lang,complete,missingAction,capture,getDesig
       const together=include.checked;
       const cart=loadCart();
       const items=together?addToCart(saved):[saved];
+      if(!together)rememberSingle(saved);
       if(!together&&(cart.length<MAX_ORDER_ITEMS||cart.some(i=>i.id===saved.id)))addToCart(saved);
       // An older session's saved glove needs its own checkout authority;
       // the order page can safely copy that snapshot before proceeding.

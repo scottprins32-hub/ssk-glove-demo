@@ -12,7 +12,7 @@ function boot({complete=true,storage=true,checkoutFailure=false,captureChange=fa
  function node(tag){const el={tag,children:[],dataset:{},disabled:false,hidden:false,checked:false,append(...items){this.children.push(...items);},appendChild(item){this.children.push(item);},replaceChildren(...items){this.children=items;},setAttribute(){},focus(){this.focused=true;}};nodes.push(el);return el;}
  const host=node('div');const context={console,validateDesign,safeCheckoutUrl,quoteDesign,MAX_ORDER_ITEMS:6,TEST_MODE:false,
  document:{createElement:node,createTextNode:s=>s},location:{assign:url=>redirects.push(url)},navigateCheckout:url=>redirects.push(url),
- loadCart:()=>cart,addToCart:saved=>{cart=cart.filter(i=>i.id!==saved.id);cart.push(saved);return cart;},removeFromCart:id=>{cart=cart.filter(i=>i.id!==id);},formatMoney:c=>String(c),orderItemsFragment:items=>items.map(i=>i.id+'.'+i.viewToken).join(','),
+ singleRetryItems:()=>cart,rememberSingle:()=>{},loadCart:()=>cart,addToCart:saved=>{cart=cart.filter(i=>i.id!==saved.id);cart.push(saved);return cart;},removeFromCart:id=>{cart=cart.filter(i=>i.id!==id);},formatMoney:c=>String(c),orderItemsFragment:items=>items.map(i=>i.id+'.'+i.viewToken).join(','),
  checkoutStorageAvailable:()=>storage,saveCheckoutKey:(id,key)=>keys.set(id,key),getCheckoutKey:id=>keys.get(id),errorMessage:e=>e.code,
  api:async(action,input)=>{calls.push({action,input});if(action==='create')return {id:'draft_'+(++seq),viewToken:'view-'+seq,checkoutToken:'own-'+seq,reference:'SSK4-QA'};if(checkoutFailure){checkoutFailure=false;throw {code:'shop_unavailable'};}return {url:'https://sskeurope.ccvshop.nl/website/index.php?Show=WebShopBasket&OrderId=qa'};}};
  vm.runInNewContext(source+';globalThis.mount=mountCommerce;',context);

@@ -95,7 +95,7 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
         // A reloaded builder has its saved cart but no in-memory snapshot cache.
         // Match the complete design, including lettering, before reusing a handoff.
         if(body.retryItems!==undefined){
-          if(!Array.isArray(body.retryItems)||body.retryItems.length>MAX_ITEMS)throw new CommerceError('invalid_request');
+          if(!Array.isArray(body.retryItems)||body.retryItems.length>MAX_ITEMS+1)throw new CommerceError('invalid_request');
           const matchesDesign=[];
           for(const item of body.retryItems){
             let d;
