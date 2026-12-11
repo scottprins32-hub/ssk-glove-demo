@@ -92,9 +92,29 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
       case 'config':return {connected:ccv.configured,checkoutEnabled:ccv.configured&&checkoutEnabled===true,shop:SHOP,pricing:quoteDesign({flag:'None'}),mode:checkoutEnabled===true?'live':'approval_pending'};
       case 'create': {
         if(body.confirmed!==true) throw new CommerceError('design_confirmation_required');
-        const design=validateDesign(body.design),previews=validatePreviews(body.previews);
+        const design=validateDesign(body.design);
         // A reloaded builder has its saved cart but no in-memory snapshot cache.
         // Match the complete design, including lettering, before reusing a handoff.
+        if(body.retryItems!==undefined){
+          if(!Array.isArray(body.retryItems)||body.retryItems.length>MAX_ITEMS)throw new CommerceError('invalid_request');
+          const matchesDesign=[];
+          for(const item of body.retryItems){
+            let d;
+            try { d=await load({id:item?.id,token:item?.viewToken},'view'); }
+            catch(error){if(['design_expired','design_not_found'].includes(error.code))continue;throw error;}
+            if(!singleGlove(d)||!identicalDesign(d.design,design))continue;
+            if(d.status==='ordered')throw new CommerceError('already_ordered',409);
+            if(!['ready','draft'].includes(d.status))throw new CommerceError('checkout_needs_review',409);
+            matchesDesign.push({id:d.id,reference:d.reference,status:d.status,viewToken:item.viewToken,
+              ...(await matches(item.checkoutToken,d.checkout_hash)?{checkoutToken:item.checkoutToken}:{})});
+          }
+          const saved=matchesDesign.find(i=>i.status==='ready')||matchesDesign.find(i=>i.checkoutToken)||matchesDesign[0];
+          if(saved){
+            const {status,...result}=saved;
+            return {...result,duplicateDraftIds:matchesDesign.filter(i=>i.id!==saved.id&&i.status==='draft').map(i=>i.id)};
+          }
+          if(body.resumeOnly===true)return {found:false};
+        }
         const prev=body.previousItem;
         if(prev){
           const d=await load({id:prev.id,token:prev.viewToken},'view');
@@ -108,7 +128,7 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
             return {id:d.id,reference:d.reference,viewToken:prev.viewToken};
           }
         }
-        return save(design,previews,clientFingerprint);
+        return save(design,validatePreviews(body.previews),clientFingerprint);
       }
       case 'copy': {
         if(body.confirmed!==true)throw new CommerceError('design_confirmation_required');
@@ -270,7 +290,9 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
       case 'admin-order-check': {
         await requireAdmin(user);const d=await store.get(body.id);
         if(!d?.ccv_order_id)throw new CommerceError('design_not_found',404);
-        const drafts=await bundleOf(d),order=await ccv.order(d.ccv_order_id,one(drafts)),row=drafts.length===1?order.verifiedRow:order.verifiedRows[drafts.findIndex(x=>x.id===d.id)];
+        const drafts=await bundleOf(d),order=await ccv.order(d.ccv_order_id,one(drafts),{inspectEmpty:body.inspectEmpty===true&&drafts.length===1});
+        if(order.emptyBasket)return {emptyBasket:true,paid:false,completed:false};
+        const row=drafts.length===1?order.verifiedRow:order.verifiedRows[drafts.findIndex(x=>x.id===d.id)];
         return {orderId:order.id,paid:order.paid===true,completed:order.is_completed===true,currency:order.currency,
           gloveTotal:d.quote.total,gloves:drafts.length,orderGloveTotal:drafts.reduce((n,x)=>n+x.quote.total,0),shipping:Number(order.total_shipping),total:Number(order.total_price),
           taxPercent:Number(row.tax),specificationVerified:true};

@@ -1585,6 +1585,7 @@ function setColour(field, v) {
   if (middleIsOnePiece() && (field === 'back5' || field === 'back6')) S.colors.back5 = S.colors.back6 = v;
   markPicked(S, field, ...linkedFields(field, indexIsOnePiece(), middleIsOnePiece()));
   if (held && PALETTE_OF(field) === held.palette) { held = { ...held, num: v, hex: hexOf(field), label: colName(field) }; }
+  if(reviewColourField===field){reviewColourField=null;S.step=REVIEW_STEP;}
   draw(); paint();
 }
 /* Paint mode: a colour is held, and every part clicked takes it. */
@@ -1842,6 +1843,17 @@ function questionLabel(q) {
   return key ? t(key) : q.id;
 }
 const questionStep = q => Math.max(0, STEP_FIELDS.findIndex(fields => fields.includes(q.id)));
+let reviewColourField=null;
+function answerReviewQuestion(q) {
+  flushText(); S.step=questionStep(q);
+  if(q.id.startsWith('c:')){S.part=colourPart(q.id.slice(2));reviewColourField=S.part;colourView(S.part);draw();}
+  paint();
+  const control=document.querySelector('#body .sw-tools, #body button, #body input');
+  control?.scrollIntoView({block:'nearest'});
+}
+function reviewAction(q){
+  return q ? (S.lang==='nl'?'Kies ':'Choose ')+questionLabel(q) : (S.lang==='nl'?'Aan winkelmandje toevoegen':'Add to basket');
+}
 function missingList(open) {
   const box = el('div', 'field');
   box.appendChild(el('span', 'field-lab', `${t('missingTitle')} <span class="req">${open.length}</span>`));
@@ -1850,10 +1862,7 @@ function missingList(open) {
     const a = el('a'); a.href = '#'; a.dataset.key = 'missing|' + q.id;
     a.innerHTML = `<span>${questionLabel(q)}</span><small>${t('goFix')} · ${t(STEPS[questionStep(q)].title)} →</small>`;
     a.onclick = ev => {
-      ev.preventDefault(); flushText();
-      S.step = questionStep(q);
-      if (q.id.startsWith('c:')) { S.part = colourPart(q.id.slice(2)); colourView(S.part); draw(); }
-      paint();
+      ev.preventDefault(); answerReviewQuestion(q);
     };
     list.appendChild(a);
   }
@@ -1905,7 +1914,7 @@ function renderReview(b) {
   b.appendChild(buildSpec());
   const commerceHost=document.createElement('div');b.appendChild(commerceHost);
   import('./commerce-ui.js').then(({mountCommerce})=>{
-    if(commerceHost.isConnected)mountCommerce(commerceHost,{lang:S.lang,complete:!open.length,
+    if(commerceHost.isConnected)mountCommerce(commerceHost,{lang:S.lang,complete:!open.length,missingAction:open.length?{label:reviewAction(open[0]),go:()=>answerReviewQuestion(open[0])}:null,
       getDesign:()=>structuredClone(S),capture:captureOrderViews,onParked:parkedGlove,
       onBusy:on=>busyOn(commerceHost.querySelector('.commerce-panel')||commerceHost).set(on)});
     reportPerformance();
@@ -2794,6 +2803,7 @@ const focusKey = (e) => e && e !== document.body && e.dataset
 
 function paint(rebuildBody = true) {
   if (!R) return; // Controls can be clicked while optional views are still loading.
+  if(S.step!==3||S.part!==reviewColourField)reviewColourField=null;
   const L = S.lang;
   const mittLink = $('#mitt-preview-link');
   if (mittReview && mittLink) {
@@ -2843,7 +2853,7 @@ function paint(rebuildBody = true) {
   $('#steptot').textContent = String(STEPS.length).padStart(2, '0');
   $('#steptitle').textContent = t(st.title);
   $('#steplead').textContent = st.lead ? t(st.lead) : '';
-  const open = stepOpen(S.step);
+  const open = S.step===REVIEW_STEP?requiredQuestions().filter(q=>!answered(q)).length:stepOpen(S.step);
   const state = $('#stepstate');
   state.textContent = open ? `${open} ${t('left')}` : t('done');
   state.classList.toggle('todo', open > 0);
@@ -2917,7 +2927,7 @@ function paint(rebuildBody = true) {
   paintBarNext();
   const body = $('#body'); body.dataset.code = code(); body.dataset.when = new Date().toLocaleDateString(S.lang === 'nl' ? 'nl-NL' : 'en-GB');
   $('#prev').disabled = S.step === 0;
-  $('#next').textContent = S.step === STEPS.length - 1 ? (S.lang === 'nl' ? 'Aan winkelmandje toevoegen' : 'Add to basket')
+  $('#next').textContent = S.step === STEPS.length - 1 ? reviewAction(requiredQuestions().find(q=>!answered(q)))
     : `${t(STEPS[S.step + 1].title)} →`;
   $('#undo').disabled = !undoStack.length && !textTx;
   $('#redo').disabled = !redoStack.length;

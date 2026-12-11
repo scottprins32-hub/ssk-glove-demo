@@ -5,7 +5,7 @@ import {quoteDesign} from './commerce-pricing.js';
 /* The order panel on the review step. One glove goes straight to the order
    page; a team order parks each saved glove (its own snapshot, its own
    code) and builds the next, and the order page then lists them all. */
-export function mountCommerce(host,{lang,complete,capture,getDesign,onParked,onBusy}) {
+export function mountCommerce(host,{lang,complete,missingAction,capture,getDesign,onParked,onBusy}) {
   let busy=false, cachedSnapshot=null;
   // onBusy tells the page when saving starts and ends, for its busy indicator. Presentation only.
   const setBusy=on=>{busy=on;if(onBusy)onBusy(on);};
@@ -29,15 +29,19 @@ export function mountCommerce(host,{lang,complete,capture,getDesign,onParked,onB
   const orderLink=document.createElement('a');orderLink.className='btn btn-ghost';
   if(TEST_MODE){const test=document.createElement('p');test.className='note note-warn';test.textContent=tr('Testmodus — geen echte bestelling of betaling.','Test mode — no real order or payment.');panel.append(test);}
 
+  const includeLabel=document.createElement('label');includeLabel.className='commerce-include';
+  const include=document.createElement('input');include.type='checkbox';include.checked=loadCart().some(i=>i.parked);
+  includeLabel.append(include,document.createTextNode(tr('Ook de andere bewaarde handschoenen bestellen','Also order the other saved gloves')));
   function paintCart() {
     const cart=loadCart();cartBox.replaceChildren();
-    button.textContent=tr('Aan winkelmandje toevoegen','Add to basket');
+    includeLabel.hidden=!cart.length;
+    button.textContent=missingAction?.label||(!include.checked&&cart.length>1?tr('Eén handschoen aan winkelmandje toevoegen','Add one glove to basket'):tr('Aan winkelmandje toevoegen','Add to basket'));
     another.hidden=cart.length>=MAX_ORDER_ITEMS-1;
-    button.disabled=!complete||busy||(cart.length>=MAX_ORDER_ITEMS&&!cart.some(i=>i.id===cachedSnapshot?.saved.id));
-    if(cart.length>=MAX_ORDER_ITEMS)status.textContent=tr('Je bestelling bevat maximaal zes handschoenen. Bekijk je bestelling of verwijder eerst een handschoen.','Your order holds up to six gloves. Review your order or remove a glove first.');
+    button.disabled=busy||(!complete&&!missingAction);
+    if(include.checked&&cart.length>=MAX_ORDER_ITEMS)status.textContent=tr('Je bestelling bevat maximaal zes handschoenen. Bekijk je bestelling of verwijder eerst een handschoen.','Your order holds up to six gloves. Review your order or remove a glove first.');
     if(!cart.length){orderLink.hidden=true;return;}
     const h=document.createElement('p');h.className='commerce-cart-head';
-    h.textContent=tr(`Al in je bestelling: ${cart.length} ${cart.length===1?'handschoen':'handschoenen'}`,`Already in your order: ${cart.length} ${cart.length===1?'glove':'gloves'}`);
+    h.textContent=tr(`Bewaard in deze browser: ${cart.length} ${cart.length===1?'handschoen':'handschoenen'}`,`Saved in this browser: ${cart.length} ${cart.length===1?'glove':'gloves'}`);
     const ul=document.createElement('ul');ul.className='commerce-cart-list';
     cart.forEach((item,i)=>{
       const li=document.createElement('li');
@@ -58,57 +62,64 @@ export function mountCommerce(host,{lang,complete,capture,getDesign,onParked,onB
     try {design=validateDesign(getDesign());}
     catch(error) {status.textContent=errorMessage(error,lang);return null;}
     const signature=JSON.stringify(design);
-    const reuse=cachedSnapshot?.signature===signature;
-    if(loadCart().length>=MAX_ORDER_ITEMS&&!reuse){paintCart();return null;}
+    const reuse=cachedSnapshot?.signature===signature&&cachedSnapshot.resume===resume;
+    if((!resume||include.checked)&&loadCart().length>=MAX_ORDER_ITEMS&&!reuse){paintCart();return null;}
     if(!confirm.checked){status.textContent=tr('Bevestig eerst dat je het ontwerp hebt gecontroleerd.','Please confirm that you reviewed your design.');confirm.focus();return null;}
-    setBusy(true);button.disabled=another.disabled=confirm.disabled=true;status.textContent=tr('De vier aanzichten worden klaargezet…','Preparing the four views…');
+    setBusy(true);button.disabled=another.disabled=include.disabled=confirm.disabled=true;status.textContent=tr('De vier aanzichten worden klaargezet…','Preparing the four views…');
     try {
       if(!checkoutStorageAvailable())throw Object.assign(Error(),{code:'checkout_storage_required'});
       if(reuse)return cachedSnapshot.saved;
-      const previews=await capture();
+      const retryItems=resume&&!include.checked?loadCart().map(i=>({id:i.id,viewToken:i.viewToken,checkoutToken:getCheckoutKey(i.id)})):[];
+      let saved=retryItems.length?await api('create',{design,confirmed:true,retryItems,resumeOnly:true}):null;
+      if(!saved?.id){
+        const previews=await capture();
+        if(JSON.stringify(validateDesign(getDesign()))!==signature)throw Object.assign(Error(),{code:'invalid_design'});
+        status.textContent=tr('Je vaste ontwerpversie wordt opgeslagen…','Saving your fixed design…');
+        saved=await api('create',{design,previews,confirmed:true});
+      }
       if(JSON.stringify(validateDesign(getDesign()))!==signature)throw Object.assign(Error(),{code:'invalid_design'});
-      status.textContent=tr('Je vaste ontwerpversie wordt opgeslagen…','Saving your fixed design…');
-      const cart=loadCart();
-      const previousItem=resume&&cart.length===1?cart[0]:null;
-      const saved=await api('create',{design,previews,confirmed:true,...(previousItem?{previousItem:{
-        id:previousItem.id,viewToken:previousItem.viewToken,checkoutToken:getCheckoutKey(previousItem.id)
-      }}:{})});
       if(saved.checkoutToken)saveCheckoutKey(saved.id,saved.checkoutToken);
-      cachedSnapshot={signature,saved:{...saved,total:quoteDesign(design).total}};
+      cachedSnapshot={signature,resume,saved:{...saved,total:quoteDesign(design).total}};
       return cachedSnapshot.saved;
     } catch(error) {
       console.warn('SSK order save:',error.code||error.message||'unavailable');
       status.textContent=errorMessage(error,lang)+(TEST_MODE?' ['+(error.code||error.message||'unavailable')+']':'');
-      setBusy(false);button.disabled=another.disabled=confirm.disabled=false;return null;
+      setBusy(false);button.disabled=another.disabled=include.disabled=confirm.disabled=false;return null;
     }
   }
   button.disabled=!complete;another.disabled=!complete;
   if(!complete)status.textContent=tr('Rond eerst de ontbrekende ontwerpkeuzes af.','Complete the required design choices first.');
+  include.onchange=()=>{cachedSnapshot=null;paintCart();};
   button.onclick=async()=>{
+    if(!complete&&missingAction){missingAction.go();return;}
     const saved=await save(true);if(!saved)return;
     try {
-      const items=addToCart(saved);
+      const together=include.checked;
+      const cart=loadCart();
+      const items=together?addToCart(saved):[saved];
+      if(!together&&(cart.length<MAX_ORDER_ITEMS||cart.some(i=>i.id===saved.id)))addToCart(saved);
       // An older session's saved glove needs its own checkout authority;
       // the order page can safely copy that snapshot before proceeding.
       if(items.some(i=>!getCheckoutKey(i.id))) { location.assign('./order.html#'+orderItemsFragment(items)); return; }
       status.textContent=tr('Je handschoen wordt aan de SSK-winkelmand toegevoegd…','Adding your glove to the SSK basket…');
       const result=await api('checkout',{items:items.map(i=>({id:i.id,token:getCheckoutKey(i.id)})),destination:'basket'});
+      if(!together)for(const id of saved.duplicateDraftIds||[])if(!cart.find(i=>i.id===id)?.parked)removeFromCart(id);
       if(result.redundantId===saved.id)removeFromCart(saved.id);
       navigateCheckout(safeCheckoutUrl(result.url));
     } catch(error) { status.textContent=errorMessage(error,lang);if(error.code==='cart_already_open'&&error.basketUrl){const url=safeCheckoutUrl(error.basketUrl);existingBasket.hidden=false;existingBasket.onclick=()=>navigateCheckout(url);} }
-    finally {setBusy(false);button.disabled=another.disabled=confirm.disabled=false;paintCart();}
+    finally {setBusy(false);button.disabled=another.disabled=include.disabled=confirm.disabled=false;paintCart();}
   };
   another.onclick=async()=>{
     const saved=await save();if(!saved)return;
     try {
-    const items=addToCart(saved);
+    const items=addToCart({...saved,parked:true});
     status.textContent=tr(`Handschoen ${items.length} bewaard als ${saved.reference}. Bouw nu de volgende.`,`Glove ${items.length} saved as ${saved.reference}. Now build the next one.`);
     button.disabled=another.disabled=confirm.disabled=false;confirm.checked=false;paintCart();
     cachedSnapshot=null;
     if(onParked)onParked(saved,items);
     } catch(error) {status.textContent=errorMessage(error,lang);}
-    finally {setBusy(false);button.disabled=another.disabled=confirm.disabled=false;paintCart();}
+    finally {setBusy(false);button.disabled=another.disabled=include.disabled=confirm.disabled=false;paintCart();}
   };
   acts.append(button,another,orderLink,existingBasket);
-  panel.append(heading,lead,cartBox,label,acts,status);host.append(panel);paintCart();
+  panel.append(heading,lead,cartBox,includeLabel,label,acts,status);host.append(panel);paintCart();
 }

@@ -16,6 +16,7 @@ const messages={
   design_not_found:['Dit ontwerp is niet beschikbaar. Controleer of je de volledige ontwerplink hebt geopend.','This design is not available. Check that you opened its complete link.'],
   admin_required:['Log in als SSK-beheerder om dit overzicht te openen.','Sign in as an SSK administrator to view this page.'],
   too_many_designs:['Je hebt veel versies opgeslagen. Probeer het later opnieuw; je lokale ontwerp blijft bewaard.','You saved many versions. Try again later; your local design is still saved.'],
+  checkout_verification_failed:['CCV kon de inhoud van de winkelmand niet bevestigen. Je ontwerp is bewaard.','CCV could not verify the basket contents. Your design is saved.'],
   service_unavailable:['Opslaan is tijdelijk niet bereikbaar. Je ontwerp blijft in deze browser bewaard. Probeer het opnieuw.','Saving is temporarily unavailable. Your design remains in this browser. Try again.'],
   invalid_design:['Rond de ontbrekende ontwerpkeuzes af en controleer je ontwerp opnieuw.','Complete the missing design choices and review your design again.']
 };
@@ -55,7 +56,7 @@ export function loadCart() {
   try{const list=JSON.parse(localStorage.getItem(CART_KEY)||'[]');return Array.isArray(list)?list.filter(i=>i&&typeof i.id==='string'&&typeof i.viewToken==='string').slice(0,MAX_ORDER_ITEMS):[];}catch{return [];}
 }
 export function saveCart(items) {try{if(items.length)localStorage.setItem(CART_KEY,JSON.stringify(items.slice(0,MAX_ORDER_ITEMS)));else localStorage.removeItem(CART_KEY);if(typeof window!=='undefined')window.dispatchEvent(new Event('ssk:cart-change'));}catch{}}
-export function addToCart(item) {const items=loadCart().filter(i=>i.id!==item.id);if(items.length>=MAX_ORDER_ITEMS)throw Object.assign(Error('cart_full'),{code:'cart_full'});items.push({id:item.id,viewToken:item.viewToken,reference:item.reference,total:item.total,when:new Date().toISOString()});saveCart(items);return items;}
+export function addToCart(item) {const items=loadCart().filter(i=>i.id!==item.id);if(items.length>=MAX_ORDER_ITEMS)throw Object.assign(Error('cart_full'),{code:'cart_full'});items.push({id:item.id,viewToken:item.viewToken,reference:item.reference,total:item.total,...(item.parked?{parked:true}:{}),when:new Date().toISOString()});saveCart(items);return items;}
 export function removeFromCart(id) {const items=loadCart().filter(i=>i.id!==id);saveCart(items);return items;}
 export function clearCart() {saveCart([]);}
 export function saveCheckoutKey(id,key) {try{sessionStorage.setItem('ssk-checkout:'+id,key);}catch{}}
