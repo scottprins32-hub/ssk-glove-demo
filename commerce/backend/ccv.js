@@ -82,7 +82,7 @@ export function createCcv({key,secret,fetcher=fetch,now=()=>new Date()}) {
     if(mismatch)throw verificationError(mismatch);
     return {...verified,verifiedRow:verifiedRows[0][0],verifiedRows:verifiedRows.map(list=>list[0]),allRows:rows.items};
   }
-  const prepared=verified=>({id:verified.id,url:safeCheckoutUrl(verified.checkout_href||verified.basket_href),
+  const prepared=verified=>({id:verified.id,url:safeCheckoutUrl(verified.checkout_href),
     ...(verified.basket_href?{basketUrl:safeCheckoutUrl(verified.basket_href)}:{})});
   // Never replace an existing CCV row collection: CCV has no compare-and-swap
   // for simultaneous shop-cart edits. Initial bundles use a single POST.

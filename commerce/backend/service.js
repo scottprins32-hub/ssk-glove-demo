@@ -64,7 +64,7 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
   }
   // The adapter sees one draft for a single glove, a list for a team order.
   const one=list=>list.length===1?list[0]:list;
-  const sameBundle=(d,ids)=>ids.length===1?!Array.isArray(d.bundle)||d.bundle.length===1:Array.isArray(d.bundle)&&d.bundle.length===ids.length&&d.bundle.every((id,i)=>id===ids[i]);
+  const sameBundle=(d,ids)=>ids.length===1?!Array.isArray(d.bundle)||d.bundle.length===0||(d.bundle.length===1&&d.bundle[0]===d.id):Array.isArray(d.bundle)&&d.bundle.length===ids.length&&d.bundle.every((id,i)=>id===ids[i]);
   // The whole order a draft belongs to, lead glove first; a lone draft is its own.
   async function bundleOf(d) {
     if(!Array.isArray(d.bundle)||d.bundle.length<2) return [d];
@@ -106,8 +106,16 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
       case 'checkout': {
         const destination=body.destination??'checkout';
         if(!['checkout','basket'].includes(destination))throw new CommerceError('invalid_request');
-        const destinationUrl=(order,fallback)=>destination==='basket'
-          ? safeCheckoutUrl(order.basket_href||order.basketUrl) : safeCheckoutUrl(fallback);
+        // The CCV basket page discards API-created glove rows on this shop.
+        // Old and current clients must enter via the verified CCV checkout.
+        const checkoutUrl=(order,stored)=>{
+          for(const candidate of [stored,order.checkout_href]){
+            if(!candidate)continue;
+            const url=new URL(safeCheckoutUrl(candidate));
+            if(url.searchParams.get('Show')!=='WebShopBasket')return url.href;
+          }
+          throw new CommerceError('invalid_checkout_response',502);
+        };
         const acceptanceTest=body.action==='admin-test-checkout';
         if(acceptanceTest){
           await requireAdmin(user);
@@ -121,7 +129,7 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
         if(drafts.every(d=>d.status==='ready'&&d.ccv_order_id===lead.ccv_order_id&&sameBundle(d,ids))) {
           const order=await ccv.order(lead.ccv_order_id,one(drafts));
           if(order.is_completed){for(const d of drafts)await store.update(d.id,{status:'ordered'});throw new CommerceError('already_ordered',409);}
-          return {url:destinationUrl(order,lead.checkout_url)};
+          return {url:checkoutUrl(order,lead.checkout_url)};
         }
         const ready=drafts.filter(d=>d.status==='ready'),fresh=drafts.filter(d=>d.status==='draft');
         if(ready.length&&fresh.length){
@@ -130,7 +138,7 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
           if(ready.every(d=>d.ccv_order_id===ready[0].ccv_order_id&&sameBundle(d,readyIds))){
             const existing=await ccv.order(ready[0].ccv_order_id,one(ready));
             if(existing.is_completed||existing.paid)throw new CommerceError('already_ordered',409);
-            error.basketUrl=safeCheckoutUrl(existing.basket_href);
+            error.basketUrl=checkoutUrl(existing,ready[0].checkout_url);
           }
           throw error;
         }
@@ -146,7 +154,7 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
           drafts=await Promise.all(ids.map(id=>store.get(id)));
           if(drafts.every(d=>d.status==='ready'&&d.ccv_order_id===drafts[0].ccv_order_id&&sameBundle(d,ids))) {
             const order=await ccv.order(drafts[0].ccv_order_id,one(drafts));
-            return {url:destinationUrl(order,drafts[0].checkout_url)};
+            return {url:checkoutUrl(order,drafts[0].checkout_url)};
           }
           throw new CommerceError('checkout_processing',409);
         }
@@ -165,7 +173,7 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
           // internal note makes the same links easy to find in CCV beheer.
           // Failure here must never trigger another order or block checkout.
           if(ccv.attachProductionLinks)await withDeliveryBudget(signal=>ccv.attachProductionLinks(result.id,links,{signal})).catch(()=>{});
-          return {url:destinationUrl(result,result.url)};
+          return {url:checkoutUrl(result,result.url)};
         } catch(error) {
           // After claim, any interruption could conceal a successful CCV write. Never retry the POST automatically.
           for(const d of drafts)await store.update(d.id,{status:'uncertain',last_error:error.code||'checkout_outcome_unknown',...(drafts.length>1?{bundle:ids}:{}),
@@ -179,12 +187,12 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
         const d=await load(body,'checkout');
         if(!d.ccv_order_id) return {status:d.status,paid:false};
         const order=await ccv.order(d.ccv_order_id,one(await bundleOf(d)));
-        return {status:order.is_completed?'ordered':d.status,paid:order.paid===true,gloves:Array.isArray(d.bundle)?d.bundle.length:1};
+        return {status:order.is_completed?'ordered':d.status,paid:order.paid===true,gloves:Array.isArray(d.bundle)&&d.bundle.length?d.bundle.length:1};
       }
       case 'admin-list': {
         await requireAdmin(user);
         return {drafts:(await store.list()).map(d=>({id:d.id,reference:d.reference,status:d.status,created:d.created_date,
-          expires:d.expires_at,total:d.quote.total,ccvOrderId:d.ccv_order_id||null,lastError:d.last_error||null,gloves:Array.isArray(d.bundle)?d.bundle.length:1}))};
+          expires:d.expires_at,total:d.quote.total,ccvOrderId:d.ccv_order_id||null,lastError:d.last_error||null,gloves:Array.isArray(d.bundle)&&d.bundle.length?d.bundle.length:1}))};
       }
       case 'admin-read': {
         await requireAdmin(user);const d=await store.get(body.id);
@@ -223,7 +231,7 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
           return {status:'ordered',paid:order.paid===true};
         }
         const {safeCheckoutUrl}=await import('../../glove_builder/customiser/commerce-contract.js');
-        for(const x of drafts)await store.update(x.id,{status:'ready',ccv_order_id:order.id,checkout_url:safeCheckoutUrl(order.checkout_href||order.basket_href)});
+        for(const x of drafts)await store.update(x.id,{status:'ready',ccv_order_id:order.id,checkout_url:safeCheckoutUrl(order.checkout_href)});
         return {status:'ready',paid:order.paid===true};
       }
       default:throw new CommerceError('unknown_action');
