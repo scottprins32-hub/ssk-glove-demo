@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {CIRCLE_COLORS,COLOUR_ORDER} from '../glove_builder/customiser/glove-catalog.js';
 import {encodeV4,decodeV4} from '../glove_builder/customiser/refcode.js';
 import {validateDesign} from '../glove_builder/customiser/commerce-contract.js';
-import {validateDesign as hosted} from '../base44/functions/ssk-commerce-v14/lib/commerce-contract.js';
+import {validateDesign as hosted} from '../base44/functions/ssk-commerce-v17/lib/commerce-contract.js';
 const data=JSON.parse(await readFile(new URL('../glove_builder/customiser/assets/thumb-data.json',import.meta.url)));
 const fixture={hand:'RHT',size:'11.75"',webType:'H-Web',pad:'None',flag:'None',bullet:0,colors:Object.fromEntries(COLOUR_ORDER.map(k=>[k,'10'])),materials:{},thumbNumber:'14',circle:'Navy',numberColor:'20'};
 test('one/two digits or initials and independent circle/thread colours survive validation',()=>{
@@ -14,7 +14,15 @@ test('one/two digits or initials and independent circle/thread colours survive v
  }
  for(const text of ['ABC','123','a','<'])assert.throws(()=>validateDesign({...fixture,thumbNumber:text}));
 });
-test('legacy circle slots remain append-only; Navy remains available',()=>{assert.deepEqual(CIRCLE_COLORS.slice(0,6).map(c=>c[0]),['Black','Navy','Yellow','Red','Blue','White']);assert.ok(CIRCLE_COLORS.length<16)});
+test('new designs accept six circle colours and legacy codes keep their original slots',()=>{
+ assert.deepEqual(CIRCLE_COLORS.map(c=>c[0]),['Black','Navy','Yellow','Red','Blue','White']);
+ for (const circle of ['Gold','Silver','Green','Purple','Orange','Pink','Grey','Maroon']) {
+  const old={...fixture,circle};
+  assert.equal(decodeV4(encodeV4(old,'Edge Gold')).circle,circle);
+  assert.throws(()=>validateDesign(old),{message:'invalid_design_number'});
+  assert.throws(()=>hosted(old),{message:'invalid_design_number'});
+ }
+});
 test('thumb badge source crop excludes transparent outlier pixels and uses one centre',()=>{
  const b=data.thumbBadge;assert.deepEqual(b.sourceBox,[143,118,982,982]);assert.equal(b.artAngleDegrees,-60);assert.equal(b.sskAngleDegrees,40);assert.equal(b.sskLeftAngleDegrees,-16);assert.equal(b.cx,390);assert.equal(b.cy,844);assert.ok(b.stitchRadius>b.radius);assert.equal(b.stitchRadius-b.radius,5);
  assert.equal(data.nativeHContour.traceSha256.length,64);

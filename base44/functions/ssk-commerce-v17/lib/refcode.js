@@ -48,6 +48,7 @@ const RC_V2 = {
     'Navy/Gold', 'White/Gold', 'Red/Gold'],
   flag: ['None', 'Netherlands', 'Belgium', 'Germany', 'Italy',
     'United States', 'Japan', 'Curaçao', 'Aruba', 'Sint Maarten', 'Other Flag'],
+  // Historic slot order stays fixed, including colours no longer sold.
   circle: ['Black', 'Navy', 'Yellow', 'Red', 'Blue', 'White', 'Gold', 'Silver', 'Green', 'Purple', 'Orange', 'Pink', 'Grey', 'Maroon'],
   thumbFont: ['Block', 'Script', 'Brush', 'Kanji', 'Block with Outline',
     'Script with Outline', 'Brush with Outline', 'Kanji with Outline',

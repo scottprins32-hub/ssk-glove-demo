@@ -1,4 +1,6 @@
 import { fittedWebTint, readWebLayer } from './fitted-web.js';
+
+export const THUMB_EMBROIDERY_BOUNDS = Object.freeze({ x: 529.061, y: 539.193, angle: -1.02, width: 304.707, height: 53.633 });
 // Shared compositing engine for the SSK glove configurator.
 // Assets and palettes come from assets/glove-data.json, extracted verbatim
 // from glove_builder/customiser/index.html in scottprins32-hub/ssk-glove-demo.
@@ -2449,6 +2451,64 @@ export class GloveRenderer {
     this.formLight?.(ctx, mirror);
     if (onTrace && this.imgs[swap.web]) this.seamShade?.(ctx, mirror, swap, null);
     if (D.tracedSeams && this.view === 'palm' && this.imgs.palm) this.fingerShade?.(ctx, mirror, shade(this.hex('palm', state), -.58));
+  }
+
+  drawNameEmbroidery(ctx, name, mirror, thumbBounds = THUMB_EMBROIDERY_BOUNDS) {
+    // These lanes sit on Back 2 and Back 9 in the registered side photos.
+    const D = this.DATA;
+    const thumb = D.view === 'thumb' && D.w === 822 && D.h === 1100;
+    const mount = thumb
+      ? thumbBounds
+      : D.view === 'pinky' && D.w === 737 && D.h === 1100
+        ? { x: 141, y: 600, angle: 1.30, width: 235, height: 30 }
+        : null;
+    if (!mount || !name.text) return;
+    const { x, y, angle, width, height } = mount;
+    const style = name.style.split(' ')[0];
+    const face = style === 'Script' ? '"SSK Script", cursive' : style === 'Brush' ? '"SSK Brush", cursive'
+      : style === 'Kanji' ? '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif' : 'Arial, sans-serif';
+    const weight = style === 'Block' || style === 'Kanji' ? 700 : 400;
+    const font = size => `${weight} ${size}px ${face}`;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.translate(mirror ? D.w - x : x, y);
+    ctx.rotate(mirror ? -angle : angle);
+    ctx.beginPath();
+    ctx.rect(-width / 2, -height / 2, width, height);
+    ctx.clip();
+    ctx.globalCompositeOperation = 'source-atop';
+    const referenceSize = 42;
+    ctx.font = font(referenceSize);
+    ctx.textAlign = thumb ? 'center' : 'start';
+    ctx.textBaseline = 'alphabetic';
+    const metrics = ctx.measureText(name.text);
+    const inkWidth = metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
+    const inkHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+    const availableWidth = width - 10;
+    const availableHeight = height - 6;
+    if (inkHeight <= 0 || availableWidth <= 0 || availableHeight <= 0) { ctx.restore(); return; }
+    const scale = Math.min(thumb ? 3 : 1,
+      availableWidth / Math.max(1, thumb ? inkWidth : Math.max(inkWidth, metrics.width)),
+      availableHeight / inkHeight);
+    ctx.font = font(referenceSize * scale);
+    ctx.textAlign = 'center';
+    const measured = thumb ? ctx.measureText(name.text) : metrics;
+    const originScale = thumb ? 1 : scale;
+    const baseline = (measured.actualBoundingBoxAscent - measured.actualBoundingBoxDescent) * originScale / 2;
+    const centre = thumb ? (measured.actualBoundingBoxLeft - measured.actualBoundingBoxRight) / 2 : 0;
+    ctx.fillStyle = name.main;
+    if (name.style.endsWith('Outline')) {
+      ctx.lineWidth = 2.4;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = name.accent;
+      ctx.strokeText(name.text, centre, baseline);
+    } else if (name.style.endsWith('Shadow')) {
+      ctx.fillStyle = name.accent;
+      ctx.fillText(name.text, centre + 1.8, baseline + 1.8);
+      ctx.fillStyle = name.main;
+    }
+    ctx.fillText(name.text, centre, baseline);
+    ctx.restore();
   }
 
   // Two traced parts that share an edge are each drawn with a soft edge, and

@@ -901,12 +901,12 @@ html[data-embedded] .hdr-brand{display:none}html[data-embedded] .hdr{padding-blo
   .is-customizing .stage { height: clamp(244px, 44dvh, 320px); }
 }
 
-/* In portrait Colours keep the whole glove above one independently scrolling palette. */
+/* In portrait keep the glove above the scrolling colour or embroidery controls. */
 @media (max-width: 700px) and (orientation: portrait) {
-  body.is-colour-editing { height: 100dvh; min-height: 0; overflow: hidden; }
-  .is-colour-editing .wrap { flex: 1 1 auto; overflow: hidden; }
-  .is-colour-editing .rotate-tip { padding-block: 3px; }
-  .is-colour-editing .stage {
+  body:is(.is-colour-editing, .is-personalizing) { height: 100dvh; min-height: 0; overflow: hidden; }
+  :is(.is-colour-editing, .is-personalizing) .wrap { flex: 1 1 auto; overflow: hidden; }
+  :is(.is-colour-editing, .is-personalizing) .rotate-tip { padding-block: 3px; }
+  :is(.is-colour-editing, .is-personalizing) .stage {
     height: clamp(196px, 36dvh, 360px); min-height: 0;
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr);
@@ -914,39 +914,39 @@ html[data-embedded] .hdr-brand{display:none}html[data-embedded] .hdr{padding-blo
     column-gap: 6px; row-gap: 4px;
     padding: 4px 8px 4px 6px;
   }
-  .is-colour-editing .stage-frame {
+  :is(.is-colour-editing, .is-personalizing) .stage-frame {
     grid-area: 1 / 2; min-width: 0; min-height: 0;
   }
-  .is-colour-editing .stage-view {
+  :is(.is-colour-editing, .is-personalizing) .stage-view {
     left: 6px; top: calc(50% - 12px); transform: translateY(-50%);
     flex-direction: column;
   }
-  .is-colour-editing .stage-view button {
+  :is(.is-colour-editing, .is-personalizing) .stage-view button {
     justify-content: center; min-width: 44px; padding: 0;
   }
-  .is-colour-editing .stage-view-ink { display: none; }
-  .is-colour-editing .stage-view.has-ink button.is-on { background: var(--navy-900); }
-  html[data-studio="dark"] .is-colour-editing .stage-view.has-ink button.is-on { background: var(--white); }
-  .is-colour-editing .stage-hint {
+  :is(.is-colour-editing, .is-personalizing) .stage-view-ink { display: none; }
+  :is(.is-colour-editing, .is-personalizing) .stage-view.has-ink button.is-on { background: var(--navy-900); }
+  html[data-studio="dark"] :is(.is-colour-editing, .is-personalizing) .stage-view.has-ink button.is-on { background: var(--white); }
+  :is(.is-colour-editing, .is-personalizing) .stage-hint {
     grid-area: 2 / 1 / 3 / -1; position: static;
     justify-self: stretch; margin: 0 4px;
   }
-  .is-colour-editing .stage-hint:empty { display: none; }
+  :is(.is-colour-editing, .is-personalizing) .stage-hint:empty { display: none; }
 
-  .is-colour-editing .panel {
+  :is(.is-colour-editing, .is-personalizing) .panel {
     display: grid; grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto minmax(0, 1fr); align-content: stretch;
     overflow: hidden;
   }
-  .is-colour-editing .panel-title {
+  :is(.is-colour-editing, .is-personalizing) .panel-title {
     grid-area: 1 / 1; align-self: center; margin: 0 var(--space-3);
   }
-  .is-colour-editing .panel-head {
+  :is(.is-colour-editing, .is-personalizing) .panel-head {
     grid-area: 1 / 2; justify-content: flex-end; align-items: center;
     margin: 0 var(--space-3); padding: 8px 0;
   }
-  .is-colour-editing .panel-count { display: none; }
-  .is-colour-editing .panel-body {
+  :is(.is-colour-editing, .is-personalizing) .panel-count { display: none; }
+  :is(.is-colour-editing, .is-personalizing) .panel-body {
     grid-area: 2 / 1 / 3 / -1;
     overflow-y: auto; overscroll-behavior-y: contain;
     padding: 0 var(--space-3) var(--space-3);
@@ -966,16 +966,16 @@ html[data-embedded] .hdr-brand{display:none}html[data-embedded] .hdr{padding-blo
     clip-path: inset(50%); white-space: nowrap;
   }
   .is-colour-editing .mobile-palette .sw .nm { min-width: 0; overflow-wrap: anywhere; }
-  .is-colour-editing .bar-progress { display: none; }
-  .is-colour-editing .bar { position: relative; bottom: auto; }
+  :is(.is-colour-editing, .is-personalizing) .bar-progress { display: none; }
+  :is(.is-colour-editing, .is-personalizing) .bar { position: relative; bottom: auto; }
 }
 
 @media (max-width: 700px) and (max-height: 620px) and (orientation: portrait) {
-  .is-colour-editing .hdr { height: 48px; }
-  .is-colour-editing .steps { min-height: 42px; padding-block: 0; }
-  .is-colour-editing .stage { height: clamp(196px, 33dvh, 204px); }
-  .is-colour-editing .stage-view { top: 4px; transform: none; }
-  .is-colour-editing .stage-hint { grid-column: 2; margin-inline: 0; }
+  :is(.is-colour-editing, .is-personalizing) .hdr { height: 48px; }
+  :is(.is-colour-editing, .is-personalizing) .steps { min-height: 42px; padding-block: 0; }
+  :is(.is-colour-editing, .is-personalizing) .stage { height: clamp(196px, 33dvh, 204px); }
+  :is(.is-colour-editing, .is-personalizing) .stage-view { top: 4px; transform: none; }
+  :is(.is-colour-editing, .is-personalizing) .stage-hint { grid-column: 2; margin-inline: 0; }
 }
 
 @media (max-width: 1050px) and (max-height: 620px) and (orientation: landscape) {
@@ -1218,3 +1218,7 @@ html[data-front] .stage { overflow: hidden; }
 @media (min-width: 901px) { html[data-front] .stage-view { top: auto; bottom: var(--space-4); right: auto; left: var(--space-5); } }
 .front-end .note:empty { display: none; }
 @media (max-width: 600px) { html[data-front] .bar-acts { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) and (orientation: portrait), (max-width: 1050px) and (max-height: 620px) and (orientation: landscape) {
+  .is-personalizing .panel-body { scroll-padding-block: 7px; }
+  .is-personalizing input[type="text"] { min-height: 44px; font-size: 16px; }
+}

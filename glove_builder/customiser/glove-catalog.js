@@ -80,10 +80,7 @@ export const FLAGS = [
 
 export const CIRCLE_COLORS = [
   ['Black', '#17161A'], ['Navy', '#1D3A8F'], ['Yellow', '#E8B84C'],
-  ['Red', '#C8102E'], ['Blue', '#2145D6'], ['White', '#F2F0EA'],
-  ['Gold', '#C9A227'], ['Silver', '#C5C8CC'], ['Green', '#17633A'],
-  ['Purple', '#603487'], ['Orange', '#ED722A'], ['Pink', '#E79DB9'],
-  ['Grey', '#85858A'], ['Maroon', '#6B2639']
+  ['Red', '#C8102E'], ['Blue', '#2145D6'], ['White', '#F2F0EA']
 ];
 
 // Which palette a colour field is picked from. Binding, welting and laces are
@@ -273,7 +270,7 @@ export const T = {
     limView: 'Picture: %s view.',
     limWeb: 'Web ordered: %s. This picture shows the standard H-Web in its place.',
     limWebRef: 'Selected web reference (SSK order form picture)',
-    limPersonal: 'Name embroidery follows the specification. The circle preview is indicative and is shown on the traced thumb view.',
+    limPersonal: 'The embroidery and thumb circle shown on the glove are indicative.',
     limOtherFlag: 'Other flag (%s) is not drawn on the picture.',
     limSize: 'Size %s is ordered as chosen; the picture is one representative glove size.',
     limBack8: 'Back 7 and Back 8 are separate colours; the Back and Pinky side views show them apart.',
@@ -400,7 +397,7 @@ export const T = {
     limView: 'Afbeelding: %s.',
     limWeb: 'Besteld web: %s. Deze afbeelding toont op die plek het standaard H-web.',
     limWebRef: 'Referentie gekozen web (afbeelding uit SSK-bestelformulier)',
-    limPersonal: 'Naamborduring volgt de specificatie. De cirkelpreview is indicatief en staat op de getraceerde duimzijde.',
+    limPersonal: 'De borduring en duimcirkel op de handschoen zijn indicatief.',
     limOtherFlag: 'Andere vlag (%s) is niet op de afbeelding getekend.',
     limSize: 'Maat %s wordt besteld zoals gekozen; de afbeelding toont één representatieve maat.',
     limBack8: 'Back 7 en Back 8 zijn aparte kleuren; de achterkant en pinkzijde tonen ze apart.',

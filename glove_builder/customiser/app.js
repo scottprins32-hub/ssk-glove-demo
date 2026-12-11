@@ -170,9 +170,10 @@ function mittReviewURL(model) {
 }
 const nativeFrames=new NativeFrames();
 const publicRenders=new PublicRenders((window.__SSK_RENDER_REVISION__ || '')+'|scott-back-palm-r03|thumb-r13|'+STARTER_RENDER_REVISION,window.__SSK_PERF__?.nonce || '');
-let defaultVisual=null;
-const visualKey=()=>JSON.stringify([S.colors,S.materials,S.hand,S.size,S.webType,S.pad,S.bullet,S.flag,S.flagPosition,
-  S.thumbText,S.thumbNumber,S.pinkyText,S.circle,S.numberColor]);
+let defaultVisual=null, defaultPhoto=null;
+const photoKey=()=>JSON.stringify([S.colors,S.materials,S.hand,S.size,S.webType,S.pad,S.bullet,S.flag,S.flagPosition,
+  S.thumbNumber,S.circle,S.numberColor]);
+const visualKey=()=>photoKey()+JSON.stringify([S.thumbText,S.pinkyText,S.thumbFont,S.thumbMain,S.thumbOutline]);
 const nativeFrameKey=(view,renderer=R)=>view+'|'+!!renderer.flagImg+'|'+Object.keys(renderer.views[view]?.imgs || {}).length;
 const rememberPublic=(key,image)=>{
   const write=()=>publicRenders.write(key,image);
@@ -181,15 +182,15 @@ const rememberPublic=(key,image)=>{
 const sideFrameJobs=new Set();
 function prepareSideFrame(view) {
   if(!starterFlagsReady || S.webType!==NATIVE_WEB || !R.views[view]?.ready) return;
-  const signature=visualKey(),job=signature+'|'+view;
+  const signature=photoKey(),job=signature+'|'+view;
   if(sideFrameJobs.has(job)) return;
   sideFrameJobs.add(job);
   const work=async()=>{
     try {
-      if(visualKey()!==signature || S.view===view || S.step===3) return;
+      if(photoKey()!==signature || S.view===view || S.step===3) return;
       let data=R.views[view].DATA;
-      const saved=signature===defaultVisual ? await publicRenders.read('default:'+view,data.w,data.h) : null;
-      if(visualKey()!==signature || S.view===view || S.step===3) return;
+      const saved=signature===defaultPhoto ? await publicRenders.read('default:'+view,data.w,data.h) : null;
+      if(photoKey()!==signature || S.view===view || S.step===3) return;
       // A separate renderer cannot move the displayed glove or its picking map.
       const renderer=new GloveRenderer({ ...R.views.back,views:R.views });
       renderer._flags=R._flags;renderer.setView(view);
@@ -203,7 +204,7 @@ function prepareSideFrame(view) {
       if(saved) {nativeFrames.put(key,saved);return;}
       const canvas=document.createElement('canvas');canvas.width=data.w;canvas.height=data.h;
       const image=renderer.drawCached(canvas.getContext('2d'),layerState(data,map),S.bullet,null,hasFlag(),isLefty(),nativeFrames,key);
-      if(signature===defaultVisual && !Object.keys(R.views[view].assetErrors).length)
+      if(signature===defaultPhoto && !Object.keys(R.views[view].assetErrors).length)
         rememberPublic('default:'+view,image);
     } catch { /* Preparing an angle is optional; selection retains its normal path. */ }
     finally {sideFrameJobs.delete(job);}
@@ -404,8 +405,34 @@ function layerState(D = R ? R.DATA : DATA, map = viewLayerField()) {
     out[z.id] = S.colors[f] || DATA.palettes[z.group][0][0];
   }
   out.palm = S.colors.palm || '10';
-  out.thumbMark = {text:S.thumbNumber,circle:CIRCLE_COLORS.find(c=>c[0]===S.circle)?.[1],thread:DATA.palettes.embroidery.find(c=>c[0]===S.numberColor)?.[2]};
+  out.thumbMark = thumbMark(S);
   return out;
+}
+const threadHex = code => DATA.palettes.embroidery.find(colour => colour[0] === code)?.[2];
+const thumbMark = design => ({ text: design.thumbNumber,
+  circle: CIRCLE_COLORS.find(colour => colour[0] === design.circle)?.[1], thread: threadHex(design.numberColor) });
+const nameOnView = (design, view) => (view === 'thumb' ? design.thumbText : view === 'pinky' ? design.pinkyText : '')?.trim();
+const nameFontLoads = new Map();
+function loadNameFont(style) {
+  const face = style?.split(' ')[0];
+  if ((face !== 'Script' && face !== 'Brush') || !document.fonts) return;
+  if (!nameFontLoads.has(face)) {
+    const pending = document.fonts.load(`42px "SSK ${face}"`, 'AaŁ').then(() => {
+      if (S.thumbFont?.startsWith(face) && nameOnView(S, S.view)) draw();
+    }).catch(() => {});
+    nameFontLoads.set(face, pending);
+  }
+  return nameFontLoads.get(face);
+}
+function paintNamePreview(target, design, view, renderer) {
+  const text = nameOnView(design, view);
+  if (!text) return;
+  const panel = view === 'thumb' ? 'back2' : 'back9';
+  const leather = DATA.palettes.leather.find(colour => colour[0] === design.colors[panel])?.[2] || '#f2f0ea';
+  const [red, green, blue] = [1, 3, 5].map(i => parseInt(leather.slice(i, i + 2), 16));
+  const defaultThread = .2126 * red + .7152 * green + .0722 * blue > 140 ? '#292522' : '#f2f0ea';
+  renderer.drawNameEmbroidery(target, { text, style: design.thumbFont || 'Block',
+    main: threadHex(design.thumbMain) || defaultThread, accent: threadHex(design.thumbOutline) || '#292522' }, /^L/i.test(design.hand || ''));
 }
 // The order's reference: the form's answers, whatever view is on screen.
 const code = () => encodeV4(S, S.bullet == null ? null
@@ -720,11 +747,15 @@ function draw(target = ctx, highlight = S.step === 3) {
   const litIds = highlight ? litFields.map(f => viewFieldLayer()[f]).filter(Boolean) : [];
   const selected=litIds.length ? { id:litIds[0],ids:litIds,amount:0.16 } : null;
   if(target===ctx && !selected) {
-    const signature=visualKey();nativeFrames.select(signature);
+    const signature=photoKey();nativeFrames.select(signature);
     const image=R.drawCached(target,layerState(),S.bullet,null,hasFlag(),isLefty(),nativeFrames,nativeFrameKey(view));
-    if(signature===defaultVisual && !Object.keys(R.views[S.view]?.assetErrors || {}).length)
+    if(signature===defaultPhoto && !Object.keys(R.views[S.view]?.assetErrors || {}).length)
       rememberPublic('default:'+view,image);
   } else R.draw(target,layerState(),S.bullet,selected,hasFlag(),isLefty());
+  if (nameOnView(S, S.view)) {
+    loadNameFont(S.thumbFont);
+    paintNamePreview(target, S, S.view, R);
+  }
   if (target === ctx) {
     const state = layerState();
     const colours = R.DATA.zones
@@ -1677,6 +1708,11 @@ function renderLogos(b) {
 }
 
 /* ---------------------------------------------------- 6. personalisation */
+function previewNameStyle() {
+  const pinky = S.pinkyText.trim() && (S.view === 'pinky' || !S.thumbText.trim());
+  editView(pinky ? 'pinky' : 'thumb');
+  draw();
+}
 function renderPersonal(b) {
   if (S.personalCheck) {
     const box = el('div', 'field');
@@ -1692,11 +1728,11 @@ function renderPersonal(b) {
     ['assets/ref/thumb_circle.webp', t('thumbNumber')]
   ]));
   b.appendChild(textField(t('thumbText'), S.thumbText, 18,
-    v => { const changed = !!S.thumbText.trim() !== !!v.trim(); S.thumbText = v; return changed; }, false, 'text', null, 'thumb'));
+    v => { const changed = !!S.thumbText.trim() !== !!v.trim(); S.thumbText = v; editView('thumb'); draw(); return changed; }, false, 'text', null, 'thumb'));
   if (S.thumbText.trim() || S.pinkyText.trim()) {
     b.appendChild(cardField(t('thumbFont'), EMB_FONTS.map(f => ({
       id: f.id, label: f.id, img: f.img
-    })), S.thumbFont, v => { snapshot(); S.thumbFont = v; paint(); }, true));
+    })), S.thumbFont, v => { snapshot(); S.thumbFont = v; previewNameStyle(); paint(); }, true));
     b.appendChild(threadField('thumbMain', t('thumbMain')));
     if (/Outline|Shadow/.test(S.thumbFont || ''))
       b.appendChild(threadField('thumbOutline', t('thumbOutline')));
@@ -1709,14 +1745,14 @@ function renderPersonal(b) {
   b.appendChild(circleField);
   b.appendChild(choiceField(t('circle'), CIRCLE_COLORS.map(([n, hx]) => ({
     id: n, label: n, swatch: hx
-  })), S.circle, v => { snapshot(); S.circle = v; draw(); paint(); }, !!S.thumbNumber));
-  if (S.thumbNumber) b.appendChild(swatchGrid(t('numberColor'), DATA.palettes.embroidery.filter(c=>['10','20','25','35','39','50','60','70','80','90','95','48'].includes(c[0])), S.numberColor, v=>{snapshot();S.numberColor=v;draw();paint();},true,null));
+  })), S.circle, v => { snapshot(); S.circle = v; editView('thumb'); draw(); paint(); }, !!S.thumbNumber));
+  if (S.thumbNumber) b.appendChild(swatchGrid(t('numberColor'), DATA.palettes.embroidery.filter(c=>['10','20','25','35','39','50','60','70','80','90','95','48'].includes(c[0])), S.numberColor, v=>{snapshot();S.numberColor=v;editView('thumb');draw();paint();},true,null));
   // Pinky embroidery is not one of the 36 questions on SSK's form, but it is
   // orderable — Scott's own glove reads "Modern Pitching" there, and Pim has
   // confirmed it. Font and thread follow the thumb's; if the pinky can carry
   // its own, it needs its own two questions rather than sharing them.
   const pinky = textField(t('pinkyText'), S.pinkyText, 18,
-    v => { const changed = !!S.pinkyText.trim() !== !!v.trim(); S.pinkyText = v; return changed; }, false, 'text', null, 'pinky');
+    v => { const changed = !!S.pinkyText.trim() !== !!v.trim(); S.pinkyText = v; editView('pinky'); draw(); return changed; }, false, 'text', null, 'pinky');
   if (S.pinkyText.trim()) pinky.appendChild(el('p', 'note', t('pinkyHint')));
   b.appendChild(pinky);
   b.appendChild(cardField(t('flag'), FLAGS.map(f => ({
@@ -1756,7 +1792,7 @@ function refStrip(items) {
 }
 function threadField(key, label) {
   const pal = DATA.palettes.embroidery;
-  return swatchGrid(label, pal, S[key], v => { snapshot(); S[key] = v; paint(); }, requiredQuestions().some(q => q.id === key), null);
+  return swatchGrid(label, pal, S[key], v => { snapshot(); S[key] = v; previewNameStyle(); paint(); }, requiredQuestions().some(q => q.id === key), null);
 }
 
 /* -------------------------------------------------------------- 7. review */
@@ -1908,12 +1944,15 @@ async function renderDesignView(snapshot,view,renderer) {
     const D=renderer.DATA,map=view==='back'?LAYER_TO_FIELD:view==='palm'?{...PALM_FIELDS,stitching:'stitching'}:Object.fromEntries(D.zones.map(z=>[z.id,z.field]));
     renderer.setMaterials(Object.fromEntries(D.zones.map(z=>[z.id,snapshot.materials?.[map[z.id]]||'standard'])));
     const state=Object.fromEntries(D.zones.map(z=>[z.id,snapshot.colors[map[z.id]]||DATA.palettes[z.group][0][0]]));state.palm=snapshot.colors.palm||'10';
-    state.thumbMark={text:snapshot.thumbNumber,circle:CIRCLE_COLORS.find(c=>c[0]===snapshot.circle)?.[1],thread:DATA.palettes.embroidery.find(c=>c[0]===snapshot.numberColor)?.[2]};
+    state.thumbMark=thumbMark(snapshot);
+    if (nameOnView(snapshot, view)) await loadNameFont(snapshot.thumbFont);
     const canvas=document.createElement('canvas');canvas.width=D.w;canvas.height=D.h;
-    renderer.draw(canvas.getContext('2d'),state,snapshot.bullet,null,hasFlag(snapshot),/^L/.test(snapshot.hand));
+    const context = canvas.getContext('2d');
+    renderer.draw(context,state,snapshot.bullet,null,hasFlag(snapshot),/^L/.test(snapshot.hand));
+    paintNamePreview(context, snapshot, view, renderer);
     const notes=availability.note?[vt(availability.note)]:[];
     notes.push(snapshot.lang==='nl'?`Maat ${snapshot.size} wordt besteld; de afbeelding toont een representatieve maat.`:`Size ${snapshot.size} is ordered; this image shows a representative size.`);
-    if(snapshot.thumbText||snapshot.pinkyText)notes.push(snapshot.lang==='nl'?'Personalisatie wordt volgens de specificatie gemaakt en is niet op deze afbeelding getekend.':'Personalization follows the specification and is not drawn in this preview.');
+    if (nameOnView(snapshot, view)) notes.push(T[snapshot.lang].limPersonal);
     return {view,available:true,dataUrl:canvas.toDataURL('image/webp',.92),notes};
   }
 }
@@ -2056,6 +2095,9 @@ function textField(label, value, max, apply, required, type, clean, preferredVie
   i.required = !!required;
   i.onfocus = () => {
     if (preferredView && editView(preferredView)) { draw(); paint(false); }
+    if (preferredView && document.body.classList.contains('is-personalizing') && mobileColourLayout.matches) {
+      requestAnimationFrame(() => { if (document.activeElement === i) i.scrollIntoView({ block: 'nearest' }); });
+    }
   };
   i.oninput = () => {
     if (clean) {                       // show exactly what gets ordered
@@ -2067,9 +2109,15 @@ function textField(label, value, max, apply, required, type, clean, preferredVie
     const tx = textTx, v = i.value;
     clearTimeout(tx.timer);
     tx.apply = () => apply(v);
+    // Embroidery updates the canvas on each input, with the same undo group
+    // and debounced controls as the other fields.
+    if (preferredView) {
+      tx.rebuild = tx.apply() || tx.rebuild;
+      tx.apply = null;
+    }
     tx.timer = setTimeout(() => {
       if (textTx !== tx) return;
-      tx.rebuild = tx.apply() || tx.rebuild;
+      if (tx.apply) tx.rebuild = tx.apply() || tx.rebuild;
       tx.apply = null;
       // The field is still being typed in: a rebuild is only for fields that
       // appear or disappear with it (font, thread), and focus is restored.
@@ -2748,6 +2796,7 @@ function paint(rebuildBody = true) {
   document.documentElement.lang = L;
   document.body.classList.toggle('is-customizing', S.step >= 2 && S.step < REVIEW_STEP);
   document.body.classList.toggle('is-colour-editing', S.step === 3);
+  document.body.classList.toggle('is-personalizing', STEPS[S.step].key === 'personal');
   $('#sumx').setAttribute('aria-label', L === 'en' ? 'Close summary' : 'Sluiten');
   $('#steps').setAttribute('aria-label', L === 'en' ? 'Steps' : 'Stappen');
   const hadKey = focusKey(document.activeElement);
@@ -3017,6 +3066,7 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
   const shared = h ? cleanSharedState(decodeState(h)) : null;
   S.size = '11.75"'; S.webType = NATIVE_WEB; S.pad = 'None'; S.picked = {}; whiteBlank(S, DATA);
   defaultVisual=visualKey();
+  defaultPhoto=photoKey();
   window.__SSK_STARTER_KEY__ = starterKey();     // read by render_starters.mjs
   await loadShippedStarters();
   loadKept();
@@ -3055,7 +3105,7 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
     const w = WEBS.find(x => x.id === S.webType);
     if (!R.hasView(v) || !viewAvailability(v, w).ok || R.views[v]?.ready === false) return null;
     const cached = nativeFrames.get(nativeFrameKey(v === 'thumb' && thumbEstimatedViewOf(w) || v));
-    if (cached) return cached;
+    if (cached && !nameOnView(S, v)) return cached;
     const keep = S.view;
     try { const c = document.createElement('canvas'); S.view = v; draw(c.getContext('2d'), false); return c; }
     catch { return null; }
@@ -3128,7 +3178,7 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
   } else $('#stageturn').hidden = true;
   try { if (localStorage.getItem('ssk-turned')) $('#stageturn').hidden = true; } catch {}
 
-  if(visualKey()===defaultVisual && S.view==='back') {
+  if(photoKey()===defaultPhoto && S.view==='back') {
     let image=await publicRenders.read('default:back',DATA.w,DATA.h);
     // No cached frame on this device: the shipped picture of the blank glove
     // (render_starters.mjs) is the first frame, and the engine draws nothing
@@ -3142,7 +3192,7 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
         }
       } catch { image=null; }
     }
-    if(image) { nativeFrames.select(defaultVisual);nativeFrames.put(nativeFrameKey('back'),image); }
+    if(image) { nativeFrames.select(defaultPhoto);nativeFrames.put(nativeFrameKey('back'),image); }
   }
   draw(); paint();
   appStarted = true; stageState();
