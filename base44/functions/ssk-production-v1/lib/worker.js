@@ -69,7 +69,7 @@ export function createProductionWorker({store,ccv,buildPacket,files,mailer,onErr
    await finish({state:'sent',sent_at:stamp(),message_id:state.sent_parts.map(p=>p.message_id).join(','),provider:state.sent_parts[0]?.provider,error:null});
    return {status:'sent',orderId:order.id,messageId:state.sent_parts.map(p=>p.message_id).join(',')};
   } catch(error) {
-   onError({phase,name:error?.name||'Error',...(error?.name==='CompileError'?{codecError:String(error.message).slice(0,300)}:{}),frames:String(error?.stack||'').split('\n').slice(1,4).map(s=>s.replace(/\?[^ )]+/g,'?[redacted]'))});
+   onError({phase,name:error?.name||'Error',...(error?.verificationCheck?{verificationCheck:error.verificationCheck}:{}),...(error?.name==='CompileError'?{codecError:String(error.message).slice(0,300)}:{}),frames:String(error?.stack||'').split('\n').slice(1,4).map(s=>s.replace(/\?[^ )]+/g,'?[redacted]'))});
    // Once transmission might have happened, never turn an unknown outcome into
    // a retryable failure. An administrator must reconcile provider evidence.
    const status=sending||error.message==='production_partially_sent_order_changed'?'uncertain':'failed',code=safeError(error);

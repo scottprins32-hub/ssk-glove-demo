@@ -17,7 +17,7 @@ async function matchesSchedulerToken(received:string, expected:string|undefined)
 }
 Deno.serve(async request=>{
  const origin=request.headers.get('Origin'),allowed=new Set(['https://ssk-glove-configurator-da8db964.base44.app','https://base44.app']);
- const cors={'Vary':'Origin','Access-Control-Allow-Origin':origin&&allowed.has(origin)?origin:'null','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-App-Id','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-SSK-Production-Build':'order-mail-scheduler-r01'};
+ const cors={'Vary':'Origin','Access-Control-Allow-Origin':origin&&allowed.has(origin)?origin:'null','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-App-Id','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-SSK-Production-Build':'order-mail-scheduler-r02'};
  const json=(value:unknown,options:any={})=>Response.json(value,{...options,headers:{...cors,...(options.headers||{})}});
  if(origin&&!allowed.has(origin))return json({error:'origin_denied'},{status:403});
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});

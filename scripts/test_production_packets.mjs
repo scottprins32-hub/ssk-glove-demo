@@ -54,6 +54,20 @@ test('Resend uses fixed recipient, inline images, PDF/ZIP and idempotency',async
 test('SMTP enforces certificate verification and never sends to Japan or a customer',async()=>{let options,message;const m=createMailer({env:env({SSK_PRODUCTION_MAIL_PROVIDER:'smtp',SSK_SMTP_HOST:'mail.ssktest.invalid',SSK_SMTP_USER:'user',SSK_SMTP_PASSWORD:'fixture',SSK_PRODUCTION_FROM:'orders@sskeurope.com',SSK_PRODUCTION_MAIL_ENABLED:'true',SSK_SMTP_PORT:'587'}),smtpTransport:config=>{options=config;return {sendMail:async msg=>{message=msg;return {accepted:['info@sskeurope.com'],messageId:'m'};},close(){}};}});await m.send({subject:'Order',html:'<p>Original</p>',attachments:[]},'ssk:77:abcdef');assert.equal(options.requireTLS,true);assert.equal(options.tls.rejectUnauthorized,true);assert.equal(message.to,'info@sskeurope.com');assert.equal(message.cc,undefined);assert.equal(message.bcc,undefined);});
 test('production verification accepts an exact quantity without weakening checkout verification',async()=>{const d={id:'snapshot_0',design:design(),quote:{total:37495}};const memo=['Snapshot: '+d.id,...specification(d.design).map(([k,v])=>k+': '+v)].join('\n');let count=2;const ccv=createCcv({key:'fixture',secret:'fixture',fetcher:async url=>Response.json(url.endsWith('/orderrows/')?{items:[{order_id:77,product_id:896372573,count,price:374.95,total_price:374.95*count,discount:0,tax:21,memo},{order_id:77,product_id:1,count:1}]}:{id:77,reservationnumber:'SSK-'+d.id,currency:'EUR',order_row_taxes_included:true})});assert.equal((await ccv.order(77,d,{production:true})).verifiedRows[0].count,2);await assert.rejects(()=>ccv.order(77,d),/checkout_verification_failed/);for(const qty of [0,100,1.5]){count=qty;await assert.rejects(()=>ccv.order(77,d,{production:true}),/checkout_verification_failed/);}});
 test('partial multi-message delivery retries only the undelivered part',async()=>{let fail=true,attempts=[];const h=harness({build:()=>({subject:'order',html:'original',attachments:[],messages:[{subject:'part0',html:'0',attachments:[]},{subject:'part1',html:'1',attachments:[]}]}),send:async(packet,key)=>{attempts.push(packet.subject);if(packet.subject==='part1'&&fail)throw Object.assign(Error('mail_provider_rejected'),{safeToRetry:true});return {messageId:key,provider:'smtp'};}});assert.equal((await h.worker.process('snapshot_0')).status,'failed');assert.equal(h.data.get('snapshot_0').production_delivery.sent_parts.length,1);fail=false;assert.equal((await h.worker.process('snapshot_0')).status,'sent');assert.deepEqual(attempts,['part0','part1','part1']);});
+test('production postpones incomplete carts with removed rows and still verifies completed orders',async()=>{
+ const draft={id:'snapshot_0',design:design(),quote:{total:37495}};
+ const order={id:77,reservationnumber:'SSK-'+draft.id,currency:'EUR',order_row_taxes_included:true,is_completed:false};
+ let rowReads=0;
+ const ccv=createCcv({key:'fixture',secret:'fixture',fetcher:async url=>{
+  if(url.endsWith('/orderrows/')){rowReads++;return Response.json({items:[]});}
+  return Response.json(order);
+ }});
+ assert.equal((await ccv.order(77,draft,{production:true})).is_completed,false);
+ assert.equal(rowReads,0);
+ await assert.rejects(()=>ccv.order(77,draft),{message:'checkout_verification_failed',verificationCheck:'row_collection'});
+ order.is_completed=true;
+ await assert.rejects(()=>ccv.order(77,draft,{production:true}),{message:'checkout_verification_failed',verificationCheck:'row_collection'});
+});
 
 test('Base44 native mail uses the SSK recipient and only supported exact attachments',async()=>{
  let input;const mailer=createMailer({env:env({SSK_PRODUCTION_MAIL_PROVIDER:'base44',SSK_PRODUCTION_MAIL_ENABLED:'true'}),nativeSendEmail:async payload=>{input=payload;return {success:true,id:'native_receipt'};}});
