@@ -63,12 +63,12 @@ export function rememberSingle(item) {
   try{sessionStorage.setItem('ssk-single-retry',JSON.stringify({id:item.id,viewToken:item.viewToken}));}catch{}
 }
 export function singleRetryItems() {
-  const cart=loadCart();
+  const cart=loadCart(), candidates=cart.filter(i=>!i.parked);
   try{
     const last=JSON.parse(sessionStorage.getItem('ssk-single-retry')||'null');
-    if(last?.id&&last.viewToken&&!cart.some(i=>i.id===last.id))return [last,...cart];
+    if(last?.id&&last.viewToken&&!cart.some(i=>i.id===last.id))return [last,...candidates];
   }catch{}
-  return cart;
+  return candidates;
 }
 export function clearCart() {saveCart([]);}
 export function saveCheckoutKey(id,key) {try{sessionStorage.setItem('ssk-checkout:'+id,key);}catch{}}
