@@ -28,20 +28,14 @@ export const PADS = [
   { id: 'Finger Hood', en: 'Finger hood', nl: 'Vingerkap', img: F + 'finger_pad/Finger_Hood.jpg' }
 ];
 
-// The nine orderable webs. `render` is the slug of a back-view web insert in
-// glove-data.json; H-Web is the photographed calibration glove itself. Which
-// sides of the glove can actually show a web is decided in app.js
-// (viewAvailability): a side without a picture of the chosen web shows an
-// explicit notice, never an H-Web standing in for it.
-// SMS, Basket, Sasaki 1 and Sasaki 2 are on SSK's form but are not offered
-// here (Scott, 30 Sep 2026): there is no source to draw them from. See
-// WEB_REFERENCES.
+// The order form defines the eligible sizes for each web.
 export const NATIVE_WEB = 'H-Web';
 export const WEBS = [
   { id: 'Spiral I-Web', img: F + 'webs/Spiral_I_Web.png', sizes: ['11.5"', '11.75"'],
     render: 'spiral-i' },
   { id: 'Standard I-Web', img: F + 'webs/Standard_I_Web.jpg', sizes: ['11.5"', '11.75"'],
     render: 'standard-i' },
+  { id: 'SMS-Web', img: F + 'webs/SMS_Web.jpg', sizes: ['11.75"'], render: 'sms' },
   { id: 'SMK-Web', img: F + 'webs/SMK_Web.jpg', sizes: ['11.75"'],
     render: 'smk' },
   { id: 'H-Web', img: F + 'webs/H_Web.jpg', sizes: ['11.75"', '12"', '12.25"', '12.5"', '12.75"'] },
@@ -49,24 +43,16 @@ export const WEBS = [
     render: 'smlee' },
   { id: 'Modified Trapeze-Web', img: F + 'webs/Modified_Trapeze_Web.jpg', sizes: ['12"'],
     render: 'modified-trapeze' },
+  { id: 'Basket-Web', img: F + 'webs/Basket_Web.jpg', sizes: ['12"', '12.25"'], render: 'basket' },
   { id: 'Em Rocket-Web', img: F + 'webs/Em_Rocket_Web.jpg', sizes: ['12"'],
     render: 'em-rocket' },
+  { id: 'Sasaki 1-Web', img: F + 'webs/Sasaki_1_Web.jpg', sizes: ['12"'], render: 'sasaki-1' },
+  { id: 'Sasaki 2-Web', img: F + 'webs/Sasaki_2_Web.jpg', sizes: ['12"', '12.25"'], render: 'sasaki-2' },
   { id: 'Closed Diamond Net-Web', img: F + 'webs/Closed_Diamond_Net_Web.jpg', sizes: ['12.25"'],
     render: 'closed-diamond-net' },
   { id: 'Trapeze-Web', img: F + 'webs/Trapeze_Web.jpg', sizes: ['12.75"'],
     render: 'trapeze' }
 ];
-
-// Webs on SSK's form that cannot be ordered or drawn here yet. Shown as
-// pictures only (SSK's own form photographs), never as choices. Basket is
-// left out entirely until a source photograph arrives.
-export const WEB_REFERENCES = [
-  { id: 'SMS-Web', img: F + 'webs/SMS_Web.jpg' },
-  { id: 'Sasaki 1-Web', img: F + 'webs/Sasaki_1_Web.jpg' },
-  { id: 'Sasaki 2-Web', img: F + 'webs/Sasaki_2_Web.jpg' }
-];
-// Form webs a saved design may still carry from before they were withdrawn.
-export const WITHDRAWN_WEBS = ['SMS-Web', 'Basket-Web', 'Sasaki 1-Web', 'Sasaki 2-Web'];
 
 export const EMB_FONTS = [
   'Block', 'Script', 'Brush', 'Kanji',
@@ -93,12 +79,14 @@ export const FLAGS = [
   { id: 'Other Flag', en: 'Other flag', nl: 'Andere vlag', img: null, art: null }
 ].map(f => ({ ...f, img: f.img === undefined ? f.art : f.img }));
 
+export const THUMB_LOGOS = [
+  { id: 'Gold', en: 'Gold', nl: 'Goud', swatch: '#C6A055' },
+  { id: 'Silver', en: 'Silver', nl: 'Zilver', swatch: '#B9BCC1' }
+];
+
 export const CIRCLE_COLORS = [
   ['Black', '#17161A'], ['Navy', '#1D3A8F'], ['Yellow', '#E8B84C'],
-  ['Red', '#C8102E'], ['Blue', '#2145D6'], ['White', '#F2F0EA'],
-  ['Gold', '#C9A227'], ['Silver', '#C5C8CC'], ['Green', '#17633A'],
-  ['Purple', '#603487'], ['Orange', '#ED722A'], ['Pink', '#E79DB9'],
-  ['Grey', '#85858A'], ['Maroon', '#6B2639']
+  ['Red', '#C8102E'], ['Blue', '#2145D6'], ['White', '#F2F0EA']
 ];
 
 // Which palette a colour field is picked from. Binding, welting and laces are
@@ -180,7 +168,7 @@ export const COLOUR_ORDER = ['web', 'back1', 'back2', 'back3', 'back4', 'back5',
 export const T = {
   en: {
     builder: 'Custom glove builder', model: 'SSK Pro Custom',
-    skipToChoices: 'Skip to the choices', turnHint: 'Drag to turn',
+    skipToChoices: 'Skip to the choices', turnHint: 'Drag to turn', rotateHint: 'Turn your phone for more room.', partPicker: 'Part',
     parked: 'Glove %n is in your order. Build the next one from this design, or start blank.',
     whatsapp: 'Share on WhatsApp', turnClip: 'Turntable clip', clipBusy: 'Recording…', clipDone: 'Clip ready',
     clipFailed: 'No clip on this browser', shortcuts: 'Keyboard shortcuts', gotIt: 'Got it',
@@ -224,6 +212,8 @@ export const T = {
     lining: 'Lining', binding: 'Binding', welting: 'Welting', laces: 'Laces', belt: 'Belt',
     thumbLoops: 'Thumb loops', pinkyLoops: 'Pinky loops', stitching: 'Stitching',
     ringEmb: 'SSK logo on ring finger', bullet: 'Bullet logo (wrist)',
+    thumbLogo: 'Round S logo on the thumb',
+    thumbLogoHint: 'This logo is shown when the thumb circle has no number or initials.',
     thumbText: 'Thumb embroidery', thumbFont: 'Embroidery font', thumbMain: 'Main thread',
     pinkyText: 'Pinky embroidery',
     pinkyHint: 'Embroidered in the same font and thread as the thumb.',
@@ -288,11 +278,7 @@ export const T = {
     limView: 'Picture: %s view.',
     limWeb: 'Web ordered: %s. This picture shows the standard H-Web in its place.',
     limWebRef: 'Selected web reference (SSK order form picture)',
-    webRefTitle: 'Other SSK webs: pictures only',
-    webRefNote: 'Not available to order or preview here yet, so these cannot be selected.',
-    webRefBadge: 'Picture only: no preview yet',
-    webWithdrawn: 'Your saved design used the %s, which cannot be ordered here. Choose one of the available webs; the rest of your design is kept.',
-    limPersonal: 'Name embroidery follows the specification. The circle preview is indicative and is shown on the traced thumb view.',
+    limPersonal: 'The embroidery and thumb circle shown on the glove are indicative.',
     limOtherFlag: 'Other flag (%s) is not drawn on the picture.',
     limSize: 'Size %s is ordered as chosen; the picture is one representative glove size.',
     limBack8: 'Back 7 and Back 8 are separate colours; the Back and Pinky side views show them apart.',
@@ -314,7 +300,7 @@ export const T = {
   },
   nl: {
     builder: 'Handschoen samenstellen', model: 'SSK Pro Custom',
-    skipToChoices: 'Naar de keuzes', turnHint: 'Sleep om te draaien',
+    skipToChoices: 'Naar de keuzes', turnHint: 'Sleep om te draaien', rotateHint: 'Draai je telefoon voor meer ruimte.', partPicker: 'Onderdeel',
     parked: 'Handschoen %n staat in je bestelling. Bouw de volgende vanuit dit ontwerp, of begin blanco.',
     whatsapp: 'Deel via WhatsApp', turnClip: 'Draaiclip', clipBusy: 'Opnemen…', clipDone: 'Clip klaar',
     clipFailed: 'Geen clip in deze browser', shortcuts: 'Sneltoetsen', gotIt: 'Begrepen',
@@ -358,6 +344,8 @@ export const T = {
     lining: 'Voering', binding: 'Bies', welting: 'Welting', laces: 'Veters', belt: 'Riem',
     thumbLoops: 'Duimlussen', pinkyLoops: 'Pinklussen', stitching: 'Stiksel',
     ringEmb: 'SSK logo op ringvinger', bullet: 'Bullet logo (pols)',
+    thumbLogo: 'Rond S-logo op de duim',
+    thumbLogoHint: 'Dit logo is zichtbaar als je geen nummer of initialen invult bij Naam op de handschoen.',
     thumbText: 'Borduring duim', thumbFont: 'Letterstijl', thumbMain: 'Hoofdgaren',
     pinkyText: 'Borduring pink',
     pinkyHint: 'Wordt geborduurd in dezelfde letterstijl en garen als de duim.',
@@ -419,11 +407,7 @@ export const T = {
     limView: 'Afbeelding: %s.',
     limWeb: 'Besteld web: %s. Deze afbeelding toont op die plek het standaard H-web.',
     limWebRef: 'Referentie gekozen web (afbeelding uit SSK-bestelformulier)',
-    webRefTitle: 'Andere SSK-webs: alleen afbeelding',
-    webRefNote: 'Nog niet te bestellen of te bekijken hier, dus niet te kiezen.',
-    webRefBadge: 'Alleen afbeelding: nog geen voorbeeld',
-    webWithdrawn: 'Je opgeslagen ontwerp had het %s, dat hier niet te bestellen is. Kies een van de beschikbare webs; de rest van je ontwerp blijft bewaard.',
-    limPersonal: 'Naamborduring volgt de specificatie. De cirkelpreview is indicatief en staat op de getraceerde duimzijde.',
+    limPersonal: 'De borduring en duimcirkel op de handschoen zijn indicatief.',
     limOtherFlag: 'Andere vlag (%s) is niet op de afbeelding getekend.',
     limSize: 'Maat %s wordt besteld zoals gekozen; de afbeelding toont één representatieve maat.',
     limBack8: 'Back 7 en Back 8 zijn aparte kleuren; de achterkant en pinkzijde tonen ze apart.',

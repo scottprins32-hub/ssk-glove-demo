@@ -9,8 +9,8 @@ import { NativeFrames, PublicRenders } from './render-cache.js';
 import {loadCart,orderItemsFragment} from './commerce-client.js';
 import { starterRenderKey, STARTER_RENDER_REVISION } from './starter-cache.js';
 import { stageBackground } from './stage-background.js';
-import { encodeV4, decodeV4, isV4, encodeV3, decodeV3, isV3, decodeV2, decodeV1, isV2 } from './refcode.js';
-import { HANDS, SIZES, POSITIONS, PADS, WEBS, EMB_FONTS, FLAGS, CIRCLE_COLORS,
+import { encodeDesignCode, decodeV5, isV5, decodeV4, isV4, encodeV3, decodeV3, isV3, decodeV2, decodeV1, isV2 } from './refcode.js';
+import { HANDS, SIZES, POSITIONS, PADS, WEBS, EMB_FONTS, FLAGS, CIRCLE_COLORS, THUMB_LOGOS,
          OFFSTAGE, STARTERS, COLOUR_ORDER, NATIVE_WEB, PALETTE_OF,
          UNCONFIRMED_BULLETS, T } from './glove-catalog.js';
 import { addDesign } from './gallery-store.js';
@@ -153,7 +153,7 @@ const S = {
   lang: 'nl', step: 0, part: 'web', bullet: 7,
   view: 'back',
   colors: {}, materials: {}, hand: null, size: '11.75"', position: null, pad: null, webType: NATIVE_WEB,
-  thumbText: '', thumbFont: null, thumbMain: null, thumbOutline: null,
+  thumbText: '', thumbLogo: 'Silver', thumbFont: null, thumbMain: null, thumbOutline: null,
   thumbNumber: '', circle: null, numberColor: null, flag: null, flagPosition: 'index', flagOther: '',
   pinkyText: '',
   name: '', phone: '',
@@ -172,7 +172,7 @@ const nativeFrames=new NativeFrames();
 const publicRenders=new PublicRenders((window.__SSK_RENDER_REVISION__ || '')+'|scott-back-palm-r03|thumb-r13|'+STARTER_RENDER_REVISION,window.__SSK_PERF__?.nonce || '');
 let defaultVisual=null, defaultPhoto=null;
 const photoKey=()=>JSON.stringify([S.colors,S.materials,S.hand,S.size,S.webType,S.pad,S.bullet,S.flag,S.flagPosition,
-  S.thumbNumber,S.circle,S.numberColor]);
+  S.thumbNumber,S.circle,S.numberColor,S.thumbLogo,S.step===4&&!!S.thumbNumber]);
 const visualKey=()=>photoKey()+JSON.stringify([S.thumbText,S.pinkyText,S.thumbFont,S.thumbMain,S.thumbOutline]);
 const nativeFrameKey=(view,renderer=R)=>view+'|'+!!renderer.flagImg+'|'+Object.keys(renderer.views[view]?.imgs || {}).length;
 const rememberPublic=(key,image)=>{
@@ -328,6 +328,7 @@ function cleanState(o) {
     pad: byId(PADS, o.pad),
     webType: byId(WEBS, o.webType || o.withdrawnWeb),
     thumbFont: byId(EMB_FONTS, o.thumbFont),
+    thumbLogo: byId(THUMB_LOGOS, o.thumbLogo) || 'Silver',
     flag: byId(FLAGS, o.flag),
     flagPosition: o.flagPosition === 'middle' ? 'middle' : 'index',
     // Only meaningful with Other Flag; anywhere else it would be a stray name.
@@ -405,11 +406,11 @@ function layerState(D = R ? R.DATA : DATA, map = viewLayerField()) {
     out[z.id] = S.colors[f] || DATA.palettes[z.group][0][0];
   }
   out.palm = S.colors.palm || '10';
-  out.thumbMark = thumbMark(S);
+  out.thumbMark = thumbMark(S, S.step === 4);
   return out;
 }
 const threadHex = code => DATA.palettes.embroidery.find(colour => colour[0] === code)?.[2];
-const thumbMark = design => ({ text: design.thumbNumber,
+const thumbMark = (design, logoPreview = false) => ({ text: logoPreview ? '' : design.thumbNumber, logo: design.thumbLogo,
   circle: CIRCLE_COLORS.find(colour => colour[0] === design.circle)?.[1], thread: threadHex(design.numberColor) });
 const nameOnView = (design, view) => (view === 'thumb' ? design.thumbText : view === 'pinky' ? design.pinkyText : '')?.trim();
 const nameFontLoads = new Map();
@@ -435,7 +436,7 @@ function paintNamePreview(target, design, view, renderer) {
     main: threadHex(design.thumbMain) || defaultThread, accent: threadHex(design.thumbOutline) || '#292522' }, /^L/i.test(design.hand || ''));
 }
 // The order's reference: the form's answers, whatever view is on screen.
-const code = () => encodeV4(S, S.bullet == null ? null
+const code = () => encodeDesignCode(S, S.bullet == null ? null
   : (DATA.bullets[S.bullet] || {}).name ?? null);
 
 /* A pasted code, applied through the same validation as a restored draft, so
@@ -444,8 +445,9 @@ const code = () => encodeV4(S, S.bullet == null ? null
    only colours and the badge, so it leaves everything else as it was. A
    badge that is gone, or not orderable, comes back unanswered. */
 function applyPasted(text) {
-  const current = isV4(text) || isV3(text) || isV2(text);
-  const d = isV4(text) ? decodeV4(text) : isV3(text) ? decodeV3(text) : isV2(text) ? decodeV2(text) : decodeV1(text);
+  const modern = isV5(text) || isV4(text);
+  const current = modern || isV3(text) || isV2(text);
+  const d = isV5(text) ? decodeV5(text) : isV4(text) ? decodeV4(text) : isV3(text) ? decodeV3(text) : isV2(text) ? decodeV2(text) : decodeV1(text);
   if (!d) return 'bad';
   if (d.ambiguous) return 'ambiguous';
   const bi = d.bulletName == null ? -1
@@ -453,11 +455,12 @@ function applyPasted(text) {
   const next = { ...S, colors: current ? d.colors : { ...S.colors, ...d.colors },
                  bullet: bi < 0 ? null : bi };
   if (current) {
-    next.flagPosition = (isV4(text) || isV3(text)) ? d.flagPosition : 'index';
-    next.materials = isV4(text) ? cleanMaterials(d.materials) : {};
+    next.flagPosition = (modern || isV3(text)) ? d.flagPosition : 'index';
+    next.materials = modern ? cleanMaterials(d.materials) : {};
     for (const k of ['hand', 'size', 'pad', 'webType', 'flag', 'circle',
-                     'thumbFont', 'thumbMain', 'thumbOutline', 'numberColor'])
+                     'thumbFont', 'thumbMain', 'thumbOutline', 'numberColor', 'thumbLogo'])
       next[k] = d[k];
+    next.thumbLogo ||= 'Silver';
     // The code carries no free text, so the thumb and pinky wording and the
     // number belong to whoever had the page before: keeping them would put
     // another player's name on this order under this code's styling. They
@@ -1059,7 +1062,7 @@ function renderStart(b) {
     inp.removeAttribute('aria-invalid');
     draw(); paint();
     const notice = $('#body [role="status"]');
-    if (notice) notice.textContent = t((isV4(raw) || isV3(raw) || isV2(raw)) ? 'codeNoText' : 'legacyNotice');
+    if (notice) notice.textContent = t((isV5(raw) || isV4(raw) || isV3(raw) || isV2(raw)) ? 'codeNoText' : 'legacyNotice');
   };
   row.append(inp, go);
   f.append(row, feedback);
@@ -1685,6 +1688,10 @@ function swatchFamilies(field, note) {
 
 /* ------------------------------------------------------------- 5. logos */
 function renderLogos(b) {
+  const logo = choiceField(t('thumbLogo'), THUMB_LOGOS.map(option => ({ ...option, label: option[S.lang] })),
+    S.thumbLogo, value => { snapshot(); S.thumbLogo = value; editView('thumb'); draw(); paint(); }, null);
+  logo.appendChild(el('p', 'note', t('thumbLogoHint')));
+  b.appendChild(logo);
   const grid = el('div', 'cards');
   DATA.bullets.forEach((bl, i) => {
     if (UNCONFIRMED_BULLETS.includes(bl.name)) return;
@@ -1746,7 +1753,7 @@ function renderPersonal(b) {
   b.appendChild(choiceField(t('circle'), CIRCLE_COLORS.map(([n, hx]) => ({
     id: n, label: n, swatch: hx
   })), S.circle, v => { snapshot(); S.circle = v; editView('thumb'); draw(); paint(); }, !!S.thumbNumber));
-  if (S.thumbNumber) b.appendChild(swatchGrid(t('numberColor'), DATA.palettes.embroidery.filter(c=>['10','20','25','35','39','50','60','70','80','90','95','48'].includes(c[0])), S.numberColor, v=>{snapshot();S.numberColor=v;editView('thumb');draw();paint();},true,null));
+  if (S.thumbNumber) b.appendChild(swatchGrid(t('numberColor'), DATA.palettes.embroidery, S.numberColor, v=>{snapshot();S.numberColor=v;editView('thumb');draw();paint();},true,null));
   // Pinky embroidery is not one of the 36 questions on SSK's form, but it is
   // orderable — Scott's own glove reads "Modern Pitching" there, and Pim has
   // confirmed it. Font and thread follow the thumb's; if the pinky can carry
@@ -1967,7 +1974,7 @@ function hexOf(f) {
 }
 /* "still needed" only while it actually is; optional fields say so once. */
 function labelRow(label, required, satisfied) {
-  const tail = required
+  const tail = required === null ? '' : required
     ? (satisfied ? '' : `<span class="req">${t('required')}</span>`)
     : `<span class="opt">${t('optional')}</span>`;
   return el('span', 'field-lab', `${label} ${tail}`);
@@ -2158,6 +2165,7 @@ function specRows() {
   rows.push(['#', t('logos')]);
   push(t('bullet'), DATA.bullets[S.bullet] && DATA.bullets[S.bullet].name);
   push(t('ringEmb'), colName('ring_emb'));
+  if (!S.thumbNumber) push(t('thumbLogo'), THUMB_LOGOS.find(option => option.id === S.thumbLogo)?.[L]);
   rows.push(['#', t('personal')]);
   push(t('thumbText'), S.thumbText);
   push(t('pinkyText'), S.pinkyText);
@@ -2457,7 +2465,7 @@ let kept = null, compareOn = false, ghostRenderer = null, ghostKey = '';
 function loadKept() {   // after the catalogue is up: cleanState needs it
   try { const k = JSON.parse(localStorage.getItem(KEPT_KEY)); if (k && k.state) kept = { ...k, state: cleanState(k.state) || null }; if (kept && !kept.state) kept = null; } catch { kept = null; }
 }
-const keptCode = () => kept ? encodeV4(kept.state, kept.state.bullet == null ? null : (DATA.bullets[kept.state.bullet] || {}).name ?? null) : '';
+const keptCode = () => kept ? encodeDesignCode(kept.state, kept.state.bullet == null ? null : (DATA.bullets[kept.state.bullet] || {}).name ?? null) : '';
 function keepVersion() {
   if (flushText()) paint();
   const state = structuredClone(S); for (const k of PRIVATE) delete state[k];
@@ -2541,7 +2549,7 @@ function startOver() {
   snapshot();
   const keepers = { lang: S.lang, name: S.name, phone: S.phone };
   Object.assign(S, { step: 0, part: 'web', bullet: 7, view: 'back', colors: {}, materials: {}, hand: null, size: '11.75"',
-    pad: 'None', webType: NATIVE_WEB, thumbText: '', thumbFont: null, thumbMain: null, thumbOutline: null,
+    pad: 'None', webType: NATIVE_WEB, thumbText: '', thumbLogo: 'Silver', thumbFont: null, thumbMain: null, thumbOutline: null,
     thumbNumber: '', circle: null, numberColor: null, flag: null, flagPosition: 'index', flagOther: '', pinkyText: '',
     personalCheck: false, startId: STARTERS[0].id, picked: {} }, keepers);
   applyStarter(STARTERS[0], true); whiteBlank(S, DATA);   // exactly the glove the page opens with
@@ -2840,8 +2848,9 @@ function paint(rebuildBody = true) {
   state.textContent = open ? `${open} ${t('left')}` : t('done');
   state.classList.toggle('todo', open > 0);
 
-  // Entering or leaving Colours adds or removes the selection tint.
-  if (wasStep !== undefined && wasStep !== S.step && (wasStep === 3 || S.step === 3)) draw();
+  // Colour selection tint and the logo-only thumb preview belong to their steps.
+  const logoPreviewChanged = S.view === 'thumb' && S.thumbNumber && (wasStep === 4 || S.step === 4);
+  if (wasStep !== undefined && wasStep !== S.step && (wasStep === 3 || S.step === 3 || logoPreviewChanged)) draw();
   // A new step rises into place; a repaint of the same one stays put.
   if (wasStep !== S.step && S.step !== 3 && held) { held = null; interact?.hold(null); $('#stage').classList.remove('is-holding'); }
   if (wasStep !== S.step) {

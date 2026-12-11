@@ -2230,8 +2230,14 @@ export class GloveRenderer {
         // The source S has an intrinsic tilt; its left-hand target is calibrated separately.
         const angle = text ? (mirror?-1:1)*(b.artAngleDegrees||0) : (mirror ? b.sskLeftAngleDegrees ?? -(b.sskAngleDegrees||0) : b.sskAngleDegrees||0);
         ctx.translate(b.cx,b.cy);ctx.rotate(angle*Math.PI/180);ctx.translate(-b.cx,-b.cy);
-        if (!text) ctx.drawImage(this.imgs[b.asset],sx,sy,sw,sh,b.cx-b.radius,b.cy-b.radius,b.radius*2,b.radius*2);
-        else {
+        if (!text) {
+          if (mark.logo === 'Gold') {
+            const gold = this.goldThumbLogo(b);
+            ctx.drawImage(gold,b.cx-b.radius,b.cy-b.radius,b.radius*2,b.radius*2);
+          } else {
+            ctx.drawImage(this.imgs[b.asset],sx,sy,sw,sh,b.cx-b.radius,b.cy-b.radius,b.radius*2,b.radius*2);
+          }
+        } else {
           const colour = /^#[0-9a-f]{6}$/i.test(mark.circle || '') ? mark.circle : '#17161A';
           const thread = /^#[0-9a-f]{6}$/i.test(mark.thread || '') ? mark.thread : '#F2F0EA';
           ctx.fillStyle=colour;ctx.fillRect(b.cx-b.radius,b.cy-b.radius,b.radius*2,b.radius*2);
@@ -2451,6 +2457,31 @@ export class GloveRenderer {
     this.formLight?.(ctx, mirror);
     if (onTrace && this.imgs[swap.web]) this.seamShade?.(ctx, mirror, swap, null);
     if (D.tracedSeams && this.view === 'palm' && this.imgs.palm) this.fingerShade?.(ctx, mirror, shade(this.hex('palm', state), -.58));
+  }
+
+  goldThumbLogo(badge) {
+    const key = 'thumb-s-gold|' + badge.asset;
+    const cached = this.cache.get(key);
+    if (cached) return cached;
+    const [sx, sy, sw, sh] = badge.sourceBox;
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 2 * badge.radius;
+    const ctx = tile.getContext('2d');
+    ctx.drawImage(this.imgs[badge.asset], sx, sy, sw, sh, 0, 0, tile.width, tile.height);
+    const image = ctx.getImageData(0, 0, tile.width, tile.height);
+    const rgba = image.data;
+    // The bright stitched S and dark leather have separate ranges in the
+    // registered photo. Fade over the anti-aliased edge of the stitched face.
+    for (let i = 0; i < rgba.length; i += 4) {
+      const light = (.2126 * rgba[i] + .7152 * rgba[i+1] + .0722 * rgba[i+2]);
+      const coverage = Math.min(1, Math.max(0, (light - 73) / 58));
+      rgba[i] += coverage * (28 + .04 * light);
+      rgba[i+1] += coverage * (11 - .015 * light);
+      rgba[i+2] -= coverage * (.36 * light);
+    }
+    ctx.putImageData(image, 0, 0);
+    this.cache.set(key, tile);
+    return tile;
   }
 
   drawNameEmbroidery(ctx, name, mirror, thumbBounds = THUMB_EMBROIDERY_BOUNDS) {

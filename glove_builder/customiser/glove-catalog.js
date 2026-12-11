@@ -78,6 +78,11 @@ export const FLAGS = [
   { id: 'Other Flag', en: 'Other flag', nl: 'Andere vlag', img: null, art: null }
 ].map(f => ({ ...f, img: f.img === undefined ? f.art : f.img }));
 
+export const THUMB_LOGOS = [
+  { id: 'Gold', en: 'Gold', nl: 'Goud', swatch: '#C6A055' },
+  { id: 'Silver', en: 'Silver', nl: 'Zilver', swatch: '#B9BCC1' }
+];
+
 export const CIRCLE_COLORS = [
   ['Black', '#17161A'], ['Navy', '#1D3A8F'], ['Yellow', '#E8B84C'],
   ['Red', '#C8102E'], ['Blue', '#2145D6'], ['White', '#F2F0EA']
@@ -206,6 +211,8 @@ export const T = {
     lining: 'Lining', binding: 'Binding', welting: 'Welting', laces: 'Laces', belt: 'Belt',
     thumbLoops: 'Thumb loops', pinkyLoops: 'Pinky loops', stitching: 'Stitching',
     ringEmb: 'SSK logo on ring finger', bullet: 'Bullet logo (wrist)',
+    thumbLogo: 'Round S logo on the thumb',
+    thumbLogoHint: 'This logo is shown when the thumb circle has no number or initials.',
     thumbText: 'Thumb embroidery', thumbFont: 'Embroidery font', thumbMain: 'Main thread',
     pinkyText: 'Pinky embroidery',
     pinkyHint: 'Embroidered in the same font and thread as the thumb.',
@@ -336,6 +343,8 @@ export const T = {
     lining: 'Voering', binding: 'Bies', welting: 'Welting', laces: 'Veters', belt: 'Riem',
     thumbLoops: 'Duimlussen', pinkyLoops: 'Pinklussen', stitching: 'Stiksel',
     ringEmb: 'SSK logo op ringvinger', bullet: 'Bullet logo (pols)',
+    thumbLogo: 'Rond S-logo op de duim',
+    thumbLogoHint: 'Dit logo is zichtbaar als je geen nummer of initialen invult bij Naam op de handschoen.',
     thumbText: 'Borduring duim', thumbFont: 'Letterstijl', thumbMain: 'Hoofdgaren',
     pinkyText: 'Borduring pink',
     pinkyHint: 'Wordt geborduurd in dezelfde letterstijl en garen als de duim.',

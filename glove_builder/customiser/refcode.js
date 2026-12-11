@@ -230,10 +230,14 @@ export function decodeV1(code) {
 // V4 adds the permitted large-panel materials; earlier codes remain valid.
 const RC_MATERIAL_FIELDS = ["back1", "back2", "back3", "back4", "back5", "back6", "back7", "back8", "back9", "belt"];
 const RC_V4_SLOTS = [...RC_V3_SLOTS, ...RC_MATERIAL_FIELDS.map(k=>[k,['standard','snakeskin'],'material',4])];
-export function encodeV4(S, bulletName) {
+const RC_V5_SLOTS = [...RC_V4_SLOTS, ['thumbLogo', ['Gold', 'Silver'], 'scalar', 4]];
+export const encodeV4 = (state, bulletName) => encodeExtended(state, bulletName, RC_V4_SLOTS, 'SSK4');
+export const encodeDesignCode = (state, bulletName) => state.thumbLogo
+  ? encodeExtended(state, bulletName, RC_V5_SLOTS, 'SSK5') : encodeV4(state, bulletName);
+function encodeExtended(S, bulletName, slots, prefix) {
   S = { ...S, flagPosition: S.flagPosition === 'middle' ? 'middle' : 'index' };
   let n = 0n;
-  for (const [key, table, kind, cap] of RC_V4_SLOTS) {
+  for (const [key, table, kind, cap] of slots) {
     const v = kind === 'colour' ? (S.colors || {})[key]
       : kind === 'material' ? (S.materials?.[key] || 'standard')
       : key === 'bullet' ? bulletName : S[key];
@@ -243,13 +247,13 @@ export function encodeV4(S, bulletName) {
   let body = '';
   do { body = RC_ALPHA[Number(n % RC_B)] + body; n /= RC_B; } while (n > 0n);
   body += rcCheck(body);
-  return 'SSK4-' + body.match(/.{1,4}/g).join('-');
+  return prefix + '-' + body.match(/.{1,4}/g).join('-');
 }
 
-/** A code back into answers: {colors, hand, size, …, bulletName}, or null
-    when it is not a version-3 code or its check character is wrong. */
-export function decodeV4(code) {
-  const s = String(code).toUpperCase().trim().replace(/^#?SSK4-?/, '')
+export const decodeV4 = code => decodeExtended(code, RC_V4_SLOTS, /^#?SSK4-?/);
+export const decodeV5 = code => decodeExtended(code, RC_V5_SLOTS, /^#?SSK5-?/);
+function decodeExtended(code, slots, prefix) {
+  const s = String(code).toUpperCase().trim().replace(prefix, '')
     .replace(/[\s-]/g, '');
   if (s.length < 2 || [...s].some((ch) => RC_ALPHA.indexOf(ch) < 0)) return null;
   const body = s.slice(0, -1);
@@ -257,7 +261,7 @@ export function decodeV4(code) {
   let n = 0n;
   for (const ch of body) n = n * RC_B + BigInt(RC_ALPHA.indexOf(ch));
   const out = { colors: {}, materials: {} };
-  for (const [key, table, kind, cap] of [...RC_V4_SLOTS].reverse()) {
+  for (const [key, table, kind, cap] of [...slots].reverse()) {
     const r = BigInt(cap);
     const i = Number(n % r); n /= r;
     if (i > table.length) return null;      // a slot value no table holds
@@ -273,3 +277,4 @@ export function decodeV4(code) {
 
 export const isV4 = (code) => /^\s*#?SSK4-?/i.test(String(code));
 
+export const isV5 = (code) => /^\s*#?SSK5-?/i.test(String(code));
