@@ -35,6 +35,7 @@ export function createStore(entity,buckets,rateId) {
       }
       return false;
     },
+    reconcile:(draft,patch)=>entity.updateMany({id:draft.id,status:draft.status,updated_date:draft.updated_date},{$set:patch}),
     releaseRecovery:(id,orderId,status='ready')=>
       entity.updateMany({id,status:'submitting',ccv_order_id:orderId},{$set:{status}}),
     claim:async(id,status='draft',updatedDate,orderId)=>{

@@ -308,13 +308,18 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
         const d=await store.get(body.id);
         if(!d||!['submitting','uncertain','ready'].includes(d.status)) throw new CommerceError('reconciliation_not_allowed',409);
         const drafts=await bundleOf(d),order=await ccv.order(Number(body.orderId),one(drafts));
-        if(order.is_completed) {
-          for(const x of drafts)await store.update(x.id,{status:'ordered',ccv_order_id:order.id});
-          return {status:'ordered',paid:order.paid===true};
+        // A live claimant owns the handoff. A stranded claim may be reconciled
+        // once its bounded upstream calls have had time to finish.
+        const eligible=x=>['uncertain','ready'].includes(x.status)||
+          (x.status==='submitting'&&Date.parse(x.updated_date)<now().getTime()-10*60*1000);
+        if(!drafts.every(eligible))throw new CommerceError('reconciliation_not_allowed',409);
+        const status=order.is_completed||order.paid?'ordered':'ready';
+        const patch={status,ccv_order_id:order.id,...(status==='ready'?{checkout_url:safeCheckoutUrl(order.checkout_href)}:{})};
+        for(const x of drafts){
+          const result=await store.reconcile(x,patch);
+          if(result.updated!==1)throw new CommerceError('reconciliation_not_allowed',409);
         }
-        const {safeCheckoutUrl}=await import('../../glove_builder/customiser/commerce-contract.js');
-        for(const x of drafts)await store.update(x.id,{status:'ready',ccv_order_id:order.id,checkout_url:safeCheckoutUrl(order.checkout_href)});
-        return {status:'ready',paid:order.paid===true};
+        return {status,paid:order.paid===true};
       }
       default:throw new CommerceError('unknown_action');
     }
