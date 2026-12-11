@@ -208,13 +208,14 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
         if(!ccv.configured) throw new CommerceError('checkout_not_connected',503);
         await checkPrice();
         const claimed=[];
-        for(const d of drafts){if(await store.claim(d.id,d.status,d.updated_date))claimed.push(d.id);else break;}
+        for(const d of drafts){if(await store.claim(d.id,d.status,d.updated_date,d.ccv_order_id))claimed.push(d.id);else break;}
         if(claimed.length!==drafts.length) {
           // Another request holds one of them: give back ours and report.
           for(const id of claimed)await store.update(id,{status:drafts.find(d=>d.id===id).status}).catch(()=>{});
           drafts=await Promise.all(ids.map(id=>store.get(id)));
           if(drafts.every(d=>d.status==='ready'&&d.ccv_order_id===drafts[0].ccv_order_id&&sameBundle(d,ids))) {
-            const order=await ccv.order(drafts[0].ccv_order_id,one(drafts));
+            const order=await ccv.order(drafts[0].ccv_order_id,one(drafts),{inspectEmpty:recoverEmpty});
+            if(order.emptyBasket)throw new CommerceError('checkout_processing',409);
             if(order.is_completed||order.paid)throw new CommerceError('already_ordered',409);
             return {url:checkoutUrl(order,drafts[0].checkout_url)};
           }
@@ -223,7 +224,12 @@ export function createCommerce({store,ccv,requireAdmin,now=()=>new Date(),appUrl
         if(recoverEmpty){
           // Recheck after the exclusive claim, before any new CCV write.
           let current;
-          try {current=await ccv.order(lead.ccv_order_id,lead,{inspectEmpty:true});}
+          try {
+            const claimedDraft=await store.get(lead.id);
+            if(claimedDraft.status!=='submitting'||claimedDraft.ccv_order_id!==lead.ccv_order_id||
+              ['sending','sent','uncertain','cancelled'].includes(claimedDraft.production_delivery?.state))throw new CommerceError('checkout_needs_review',409);
+            current=await ccv.order(lead.ccv_order_id,lead,{inspectEmpty:true});
+          }
           catch(error){await store.update(lead.id,{status:'ready'});throw error;}
           if(!current.emptyBasket){
             const ordered=current.is_completed||current.paid;

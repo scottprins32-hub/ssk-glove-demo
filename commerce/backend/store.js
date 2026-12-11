@@ -34,11 +34,12 @@ export function createStore(entity,buckets,rateId) {
       }
       return false;
     },
-    claim:async(id,status='draft',updatedDate)=>{
-      if(!['draft','ready'].includes(status)||status==='ready'&&!updatedDate)return false;
-      const expected={id,status,...(updatedDate?{updated_date:updatedDate}:{})};
+    claim:async(id,status='draft',updatedDate,orderId)=>{
+      if(!['draft','ready'].includes(status)||status==='ready'&&(!Number.isSafeInteger(orderId)||orderId<1))return false;
+      // The mail worker can update timestamps on the very same unpaid basket.
+      const expected={id,status,...(status==='ready'?{ccv_order_id:orderId}:updatedDate?{updated_date:updatedDate}:{})};
       try{const result=await entity.updateMany(expected,{$set:{status:'submitting'}});return result.updated===1;}
-      catch(error){if(error.status===500){const row=await entity.get(id);if(row&&(row.status!==status||updatedDate&&row.updated_date!==updatedDate))return false;}throw error;}
+      catch(error){if(error.status===500){const row=await entity.get(id);if(row&&(Object.entries(expected).some(([key,value])=>row[key]!==value)))return false;}throw error;}
     }
   };
 }
