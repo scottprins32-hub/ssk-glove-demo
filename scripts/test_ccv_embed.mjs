@@ -62,3 +62,17 @@ test('internal iframe navigation keeps checkout addressed to SHOP when referrer 
  const messages=[],win={parent:{postMessage:(...args)=>messages.push(args)},document:{referrer:BUILDER+'/index.html'},location:{origin:BUILDER,ancestorOrigins:[SHOP]}};
  navigateCheckout(SHOP+'/website/index.php?Show=WebShopOneStepCheckout&OrderId=abc',win);assert.equal(messages[0][1],SHOP);
 });
+test('checkout on the branded storefront retains the exact CCV order key',()=>{
+ const branded='https://shop.sskeurope.com',messages=[];
+ const path='/website/index.php?Show=WebShopOneStepCheckout&OrderId=abc%2F123';
+ const win={parent:{postMessage:(...args)=>messages.push(args)},document:{referrer:BUILDER+'/index.html'},location:{origin:BUILDER,ancestorOrigins:[branded]}};
+ assert.equal(trustedEmbed(branded+'/',[branded],BUILDER),true);
+ navigateCheckout(SHOP+path,win);
+ assert.equal(messages[0][1],branded);
+ assert.equal(messages[0][0].url,branded+path);
+ const assigned=[];
+ const standalone={location:{assign:url=>assigned.push(url)},sessionStorage:{getItem:()=> 'branded'}};
+ standalone.parent=standalone;
+ navigateCheckout(SHOP+path,standalone);
+ assert.deepEqual(assigned,[branded+path]);
+});

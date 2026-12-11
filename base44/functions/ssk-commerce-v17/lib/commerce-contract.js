@@ -6,7 +6,7 @@ import {PRICE_CENTS,MATERIAL_FIELDS,quoteDesign,crocAll,normaliseMaterials} from
 export {PRICE_CENTS,MATERIAL_FIELDS,quoteDesign,crocAll,normaliseMaterials};
 
 export const SHOP = Object.freeze({origin:'https://sskeurope.ccvshop.nl',productId:896372573,
-  productUrl:'https://sskeurope.ccvshop.nl/SSK-Custom-Glove',productName:'SSK Custom Glove'});
+  brandedOrigin:'https://shop.sskeurope.com',productUrl:'https://sskeurope.ccvshop.nl/SSK-Custom-Glove',productName:'SSK Custom Glove'});
 export const VIEWS = ['back','palm','thumb','pinky'];
 export class CommerceError extends Error {
   constructor(code,status=400){super(code);this.code=code;this.status=status;}
@@ -92,6 +92,6 @@ export function validatePreviews(input) {
 }
 export function safeCheckoutUrl(value) {
   let url;try{url=new URL(value);}catch{throw new CommerceError('invalid_checkout_response',502);}
-  if(url.origin!==SHOP.origin||url.username||url.password) throw new CommerceError('invalid_checkout_response',502);
+  if(![SHOP.origin,SHOP.brandedOrigin].includes(url.origin)||url.username||url.password) throw new CommerceError('invalid_checkout_response',502);
   return url.href;
 }
