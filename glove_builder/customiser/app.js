@@ -91,6 +91,25 @@ const indexIsOnePiece = () => hasFlag() && S.flagPosition !== 'middle';
 const middleIsOnePiece = () => hasFlag() && S.flagPosition === 'middle';
 const colourPart = f => indexIsOnePiece() && f === 'back4' ? 'back3'
   : middleIsOnePiece() && f === 'back6' ? 'back5' : f;
+function confirmFlagChange(flag, position) {
+  if (!hasFlag({flag})) return true;
+  const middle = position === 'middle';
+  const [a,b] = middle ? ['back5','back6'] : ['back3','back4'];
+  const merge = S.lang === 'nl'
+    ? 'Voor de vlag vormen de twee delen één stuk leer.'
+    : 'The flag requires one continuous leather panel.';
+  const first = middle ? 'Back 5' : 'Back 3', second = middle ? 'Back 6' : 'Back 4';
+  const different = (S.colors[a] && S.colors[b] && S.colors[a] !== S.colors[b]) ||
+    S.materials?.[a] !== S.materials?.[b];
+  if (!different) return true;
+  const colour = S.colors[a] || S.colors[b] || '';
+  return window.confirm(merge+' '+(S.lang === 'nl'
+    ? first+' en '+second+' krijgen dezelfde kleur ('+colour+') en het leer van '+first+'. Doorgaan?'
+    : first+' and '+second+' will use the same colour ('+colour+') and the leather of '+first+'. Continue?'));
+}
+function fontLabel(value) {
+  return S.lang === 'nl' ? value?.replace('with Outline','met contour').replace('with Shadow','met schaduw') : value;
+}
 function coupleFlagPanels(s = S) {
   if (!hasFlag(s)) return;
   const [a, b] = s.flagPosition === 'middle' ? ['back5','back6'] : ['back3','back4'];
@@ -1739,7 +1758,7 @@ function renderPersonal(b) {
     v => { const changed = !!S.thumbText.trim() !== !!v.trim(); S.thumbText = v; editView('thumb'); draw(); return changed; }, false, 'text', null, 'thumb'));
   if (S.thumbText.trim() || S.pinkyText.trim()) {
     b.appendChild(cardField(t('thumbFont'), EMB_FONTS.map(f => ({
-      id: f.id, label: f.id, img: f.img
+      id: f.id, label: fontLabel(f.id), img: f.img
     })), S.thumbFont, v => { snapshot(); S.thumbFont = v; previewNameStyle(); paint(); }, true));
     b.appendChild(threadField('thumbMain', t('thumbMain')));
     if (/Outline|Shadow/.test(S.thumbFont || ''))
@@ -1766,6 +1785,7 @@ function renderPersonal(b) {
   b.appendChild(cardField(t('flag'), FLAGS.map(f => ({
     id: f.id, label: f[S.lang] || f.id, img: f.img
   })), S.flag, v => {
+    if (!confirmFlagChange(v,S.flagPosition)) { paint(); return; }
     snapshot(); S.flag = v;
     // one piece of leather now, so the two halves share a colour
     coupleFlagPanels();
@@ -1777,6 +1797,7 @@ function renderPersonal(b) {
   if (hasFlag()) b.appendChild(choiceField(t('flagPosition'), [
     { id: 'index', label: t('indexFinger') }, { id: 'middle', label: t('middleFinger') }
   ], S.flagPosition, v => {
+    if (!confirmFlagChange(S.flag,v)) { paint(); return; }
     snapshot(); S.flagPosition = v; coupleFlagPanels(); S.view = 'back'; draw(); paint();
   }, true));
   if (S.flag === 'Other Flag') {
@@ -2178,15 +2199,16 @@ function specRows() {
   rows.push(['#', t('personal')]);
   push(t('thumbText'), S.thumbText);
   push(t('pinkyText'), S.pinkyText);
-  push(t('thumbFont'), active('thumbFont') ? S.thumbFont : null);
+  push(t('thumbFont'), active('thumbFont') ? fontLabel(S.thumbFont) : null);
   push(t('thumbMain'), active('thumbMain') ? embName(S.thumbMain) : null);
   push(t('thumbOutline'), active('thumbOutline') ? embName(S.thumbOutline) : null);
   push(t('thumbNumber'), S.thumbNumber);
   push(t('circle'), active('circle') ? S.circle : null);
   push(t('numberColor'), active('numberColor') ? embName(S.numberColor) : null);
+  const flagLabel = FLAGS.find(f=>f.id===S.flag)?.[L] || S.flag;
   push(t('flag'), S.flag === 'Other Flag'
-    ? `${S.flag}: ${S.flagOther.trim() || '—'} (${t(S.flagOther.trim() ? 'flagPending' : 'flagOtherNeeded')})`
-    : S.flag);
+    ? `${flagLabel}: ${S.flagOther.trim() || '—'} (${t(S.flagOther.trim() ? 'flagPending' : 'flagOtherNeeded')})`
+    : flagLabel);
   if (hasFlag()) push(t('flagPosition'), t(S.flagPosition === 'middle' ? 'middleFinger' : 'indexFinger'));
   rows.push(['#', t('pricing')]);
   const price = priceBreakdown();
@@ -2704,8 +2726,9 @@ function coachMarks() {
     document.querySelectorAll('.is-coached').forEach(e => e.classList.remove('is-coached'));
     target.classList.add('is-coached');
   };
-  const done = () => { box.remove(); document.querySelectorAll('.is-coached').forEach(e => e.classList.remove('is-coached')); try { localStorage.setItem('ssk-coached', '1'); } catch {} };
+  const done = () => { document.removeEventListener('ssk-language', place); box.remove(); document.querySelectorAll('.is-coached').forEach(e => e.classList.remove('is-coached')); try { localStorage.setItem('ssk-coached', '1'); } catch {} };
   const next = () => { i++; if (i >= COACH.length) done(); else place(); };
+  document.addEventListener('ssk-language', place);
   btn.onclick = next;
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && box.isConnected) done(); });
   place();
@@ -2987,8 +3010,8 @@ $('#next').onclick = () => {
   }
   S.step++; paint();
 };
-$('#lang-nl').onclick = () => { S.lang = 'nl'; paint(); };
-$('#lang-en').onclick = () => { S.lang = 'en'; paint(); };
+$('#lang-nl').onclick = () => { S.lang = 'nl'; paint(); document.dispatchEvent(new Event('ssk-language')); };
+$('#lang-en').onclick = () => { S.lang = 'en'; paint(); document.dispatchEvent(new Event('ssk-language')); };
 $('#undo').onclick = () => {
   flushText();
   if (!undoStack.length) return;

@@ -13,6 +13,7 @@ export function displaySpecification(rows,lang='nl') {
     const material=key.endsWith(' material'),field=material?key.slice(0,-9):key;
     const label=labels[field]||t[field]||(/^back[1-9]$/.test(field)?'Back '+field.slice(4):field);
     let shown=value;
+    if(!en && key==='thumbFont' && typeof value==='string')shown=value.replace('with Outline','met contour').replace('with Shadow','met schaduw');
     const catalogue=key==='Throwing hand'?HANDS:key==='Finger protection'?PADS:key==='Flag'?FLAGS:key==='thumbLogo'?THUMB_LOGOS:null;
     if(catalogue){const choice=catalogue.find(c=>c.id===value);shown=choice?.[en?'en':'nl']||value;}
     if(key==='Flag position')shown=value==='middle'?t.middleFinger:t.indexFinger;
