@@ -62,5 +62,28 @@ def build(stage_assets=None):
     print(f'Pages package ready; {count} asset references checked; {len(versions)} content-versioned assets.')
 
 
+def route_public_demo():
+    """Only the GitHub Pages export. Existing designs and checkout sessions stay here."""
+    page = OUTPUT / 'index.html'
+    html = page.read_text()
+    marker = '<meta charset="utf-8">'
+    if html.count(marker) != 1:
+        raise ValueError('Missing demo header')
+    guard = """<script>
+if (location.hostname === 'scottprins32-hub.github.io' &&
+    /^\\/ssk-glove-demo\\/(?:index\\.html)?$/.test(location.pathname) &&
+    window.top === window.self && !location.hash && !location.search) {
+  try {
+    const saved = ['ssk-glove-v1', 'ssk-glove-kept-v1', 'ssk-cart-v1', 'ssk-gallery-v1'];
+    if (!saved.some(key => localStorage.getItem(key) !== null)) {
+      location.replace('https://sskeurope.com/ontwerp/handschoen/');
+    }
+  } catch { /* Storage unavailable: preserve access to the original configurator. */ }
+}
+</script>"""
+    page.write_text(html.replace(marker, marker + '\n' + guard))
+
+
 if __name__ == '__main__':
     build()
+    route_public_demo()
