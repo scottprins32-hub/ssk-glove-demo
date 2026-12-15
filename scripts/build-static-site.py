@@ -11,7 +11,8 @@ def publish_package(source, output):
     source, output = pathlib.Path(source).resolve(), pathlib.Path(output).resolve()
     if source == output or source in output.parents or output in source.parents:
         raise ValueError('Build source and output must be separate')
-    if not (source / 'index.html').is_file():
+    index = source / 'index.html'
+    if not index.is_file() or not index.read_bytes().strip():
         raise ValueError('Missing packaged index.html')
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.ssk-site-', dir=output.parent) as tmp:
@@ -20,6 +21,9 @@ def publish_package(source, output):
         if output.exists():
             shutil.rmtree(output)
         staging.rename(output)
+    # Check the uploader's final path, not only the intermediate package.
+    if (output / 'index.html').read_bytes() != index.read_bytes():
+        raise ValueError(f'Incomplete published index.html in {output}')
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()

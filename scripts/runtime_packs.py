@@ -61,5 +61,5 @@ console.log(JSON.stringify(groups));"""
     data=json.loads((root/'assets/glove-data.json').read_text())
     surfaces={data['assets'][key] for key in ['_hdLeather','_hdLace'] if key in data['assets']}
     groups={view:[name for name in names if name not in surfaces] for view,names in groups.items()}
-    groups['back'].extend(str(p.relative_to(root)) for p in (root/'assets/flags').glob('*.svg'))
+    groups['back'].extend(str(p.relative_to(root)) for p in sorted((root/'assets/flags').glob('*.svg')))
     return write_packs(root,groups)
