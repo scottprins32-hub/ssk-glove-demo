@@ -185,7 +185,7 @@
     "name": "Black/Gold",
     "art": "",
     "tint": "#A38350",
-    "thumb": "assets/thumbs/body-first-bullet_blackgold.webp",
+    "thumb": "assets/thumbs/level-r15-bullet_blackgold.webp",
     "material": "embroidered",
     "active": true,
     "asset": "bullet_blackgold",
@@ -203,7 +203,7 @@
       20,
       -12
     ],
-    "source": "assets/embroidered-body-first/black-gold.webp",
+    "source": "assets/hd-logos-r01/black-gold.webp",
     "hdArtwork": true,
     "artAngleDegrees": -16.379
   },
@@ -211,7 +211,7 @@
     "name": "Black/Pink",
     "art": "",
     "tint": "#E45F8E",
-    "thumb": "assets/thumbs/body-first-bullet_blackpink.webp",
+    "thumb": "assets/thumbs/level-r15-bullet_blackpink.webp",
     "material": "embroidered",
     "active": true,
     "asset": "bullet_blackpink",
@@ -229,7 +229,7 @@
       20,
       -12
     ],
-    "source": "assets/embroidered-body-first/black-pink.webp",
+    "source": "assets/hd-logos-r01/black-pink.webp",
     "hdArtwork": true,
     "artAngleDegrees": -15.099
   },
@@ -237,7 +237,7 @@
     "name": "Black/Purple",
     "art": "",
     "tint": "#533283",
-    "thumb": "assets/thumbs/body-first-bullet_blackpurple.webp",
+    "thumb": "assets/thumbs/level-r15-bullet_blackpurple.webp",
     "material": "embroidered",
     "active": true,
     "asset": "bullet_blackpurple",
@@ -255,7 +255,7 @@
       20,
       -12
     ],
-    "source": "assets/embroidered-body-first/black-purple.webp",
+    "source": "assets/hd-logos-r01/black-purple.webp",
     "hdArtwork": true,
     "artAngleDegrees": -3.784
   },
@@ -263,7 +263,7 @@
     "name": "Black/Silver",
     "art": "",
     "tint": "#9AA0A8",
-    "thumb": "assets/thumbs/body-first-bullet_blacksilver.webp",
+    "thumb": "assets/thumbs/level-r15-bullet_blacksilver.webp",
     "material": "embroidered",
     "active": true,
     "asset": "bullet_blacksilver",
@@ -281,7 +281,7 @@
       20,
       -12
     ],
-    "source": "assets/embroidered-body-first/black-silver.webp",
+    "source": "assets/hd-logos-r01/black-silver.webp",
     "hdArtwork": true,
     "artAngleDegrees": -13.83
   },

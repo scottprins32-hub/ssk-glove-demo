@@ -72,6 +72,10 @@ def build():
         name = badge['name']
         if badge['material'] != 'embroidered' or '/' not in name:
             continue
+        # Black/* labels use black outline thread, not a black centre.
+        # Keep the original HD artwork and matching picker thumbnail.
+        if name.startswith('Black/'):
+            continue
         original = Path('assets/hd-logos-r01') / Path(badge['source']).name
         target = Path('assets/embroidered-body-first') / original.name
         thumb = Path('assets/thumbs') / f"body-first-{badge['asset']}.webp"
