@@ -862,6 +862,8 @@ html[data-studio="dark"] .stage.is-landing::before { animation-name: podium-lift
 
 /* The merchant page supplies the brand header around the embedded builder. */
 html[data-embedded] .hdr-brand{display:none}html[data-embedded] .hdr{padding-block:8px}html[data-embedded] .hdr-tools{margin-right:auto}
+/* Saved designs live on this site, not inside the shop's embedded builder. */
+html[data-embedded] .hdr-compare{display:none}
 
 /* Keep the preview and the editing controls readable on short touch screens. */
 .rotate-tip { display: none; }
