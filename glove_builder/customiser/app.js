@@ -13,7 +13,7 @@ import { encodeDesignCode, decodeV5, isV5, decodeV4, isV4, encodeV3, decodeV3, i
 import { HANDS, SIZES, POSITIONS, PADS, WEBS, EMB_FONTS, FLAGS, CIRCLE_COLORS, THUMB_LOGOS,
          OFFSTAGE, STARTERS, COLOUR_ORDER, NATIVE_WEB, PALETTE_OF,
          UNCONFIRMED_BULLETS, fieldLabel, T } from './glove-catalog.js';
-import { addDesign } from './gallery-store.js';
+import { addDesign } from './gallery-store.js'; import { hasSavedDesigns, refreshCompareEntry } from './compare-entry.js';
 import { busyRegion } from './ssk-loading.js';
 import { initStage, downloadGloveImage } from './stage-interact.js'; import { chosenColour, markPicked, linkedFields, cleanPicked, whiteBlank } from './picked.js';
 
@@ -1824,9 +1824,8 @@ function saveToGalleryField() {
       thumb.getContext('2d').drawImage(full, 0, 0, thumb.width, thumb.height);
       addDesign({id: crypto.randomUUID(), name, refcode: code(), savedAt: new Date().toISOString(),
         thumb: thumb.toDataURL('image/jpeg', 0.78), state: encodeState(true)});
-      status.textContent = t('gallerySaved');
-      const gallery = el('a', 'btn btn-ghost', t('myDesigns'));
-      gallery.href = './gallery.html'; status.append(' ', gallery);
+      refreshCompareEntry(); status.textContent = t('gallerySaved');
+      const gallery = el('a','btn btn-ghost',t('myDesigns')); gallery.href = './gallery.html'; status.append(' ', gallery);
     } catch { status.textContent = t('gallerySaveFail'); }
     finally { saveBtn.disabled = false; }
 
@@ -2524,9 +2523,8 @@ function paintCompareControls() {
   box.textContent = '';
   const keepBtn = el('button', 'btn btn-ghost', t('keepVersion')); keepBtn.type = 'button'; keepBtn.onclick = keepVersion;
   // Two saved designs, side by side, live in the saved-designs view.
-  const saved = el('a', 'btn btn-ghost', t('compareSaved'));
-  saved.href = './gallery.html?compare=1';
-  box.append(keepBtn, saved);
+  box.append(keepBtn);
+  if (hasSavedDesigns()) { const saved = el('a','btn btn-ghost',t('compareSaved')); saved.href = './gallery.html?compare=1'; box.append(saved); }
   if (!kept) return;
   const cmp = el('button', 'btn btn-ghost', t('compareOn')); cmp.type = 'button';
   cmp.setAttribute('aria-pressed', String(compareOn));
