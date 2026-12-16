@@ -12,7 +12,7 @@ import { stageBackground } from './stage-background.js';
 import { encodeDesignCode, decodeV5, isV5, decodeV4, isV4, encodeV3, decodeV3, isV3, decodeV2, decodeV1, isV2 } from './refcode.js';
 import { HANDS, SIZES, POSITIONS, PADS, WEBS, EMB_FONTS, FLAGS, CIRCLE_COLORS, THUMB_LOGOS,
          OFFSTAGE, STARTERS, COLOUR_ORDER, NATIVE_WEB, PALETTE_OF,
-         UNCONFIRMED_BULLETS, T } from './glove-catalog.js';
+         UNCONFIRMED_BULLETS, fieldLabel, T } from './glove-catalog.js';
 import { addDesign } from './gallery-store.js';
 import { busyRegion } from './ssk-loading.js';
 import { initStage, downloadGloveImage } from './stage-interact.js'; import { chosenColour, markPicked, linkedFields, cleanPicked, whiteBlank } from './picked.js';
@@ -130,27 +130,6 @@ const PAD_PART = { 'Finger Pad': 'pad', 'Finger Hood': 'hood' };
    calibration glove is right-handed, so the preview flips for the other. */
 const isLefty = () => /^L/i.test(S.hand || '');
 
-/* label key in T for each colour field */
-const FIELD_LABEL = {
-  web: 'webColor', palm: 'palm', belt: 'belt', lining: 'lining',
-  binding: 'binding', welting: 'welting', laces: 'laces',
-  thumb_loops: 'thumbLoops', pinky_loops: 'pinkyLoops', stitching: 'stitching',
-  ring_emb: 'ringEmb', pad_color: 'padColor'
-};
-const BACK_NAMES = {
-  en: ['Thumb wingtip', 'Rest of thumb', 'Index, 1st part', 'Index, 2nd part',
-       'Middle, 1st part', 'Middle, 2nd part', 'Whole ring finger',
-       'Rest of pinky', 'Pinky wingtip'],
-  nl: ['Wingtip duim', 'Rest van de duim', 'Wijsvinger, 1e deel', 'Wijsvinger, 2e deel',
-       'Middelvinger, 1e deel', 'Middelvinger, 2e deel', 'Hele ringvinger',
-       'Rest van de pink', 'Wingtip pink']
-};
-const fieldLabel = (f, lang) => {
-  const m = /^back([1-9])$/.exec(f);
-  let s = m ? `Back ${m[1]} — ${BACK_NAMES[lang][+m[1] - 1]}`
-            : (T[lang][FIELD_LABEL[f]] || f);
-  return s;
-};
 /* 36 order-form questions. `req` mirrors the form's required flag. */
 const QUESTIONS = [
   ...COLOUR_ORDER.map(f => ({ id: 'c:' + f, req: f !== 'pad_color' })),
@@ -2544,7 +2523,10 @@ function paintCompareControls() {
   const box = $('#sumcompare'); if (!box) return;
   box.textContent = '';
   const keepBtn = el('button', 'btn btn-ghost', t('keepVersion')); keepBtn.type = 'button'; keepBtn.onclick = keepVersion;
-  box.appendChild(keepBtn);
+  // Two saved designs, side by side, live in the saved-designs view.
+  const saved = el('a', 'btn btn-ghost', t('compareSaved'));
+  saved.href = './gallery.html?compare=1';
+  box.append(keepBtn, saved);
   if (!kept) return;
   const cmp = el('button', 'btn btn-ghost', t('compareOn')); cmp.type = 'button';
   cmp.setAttribute('aria-pressed', String(compareOn));

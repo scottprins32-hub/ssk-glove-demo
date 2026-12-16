@@ -98,6 +98,29 @@ export const PALETTE_OF = f =>
   f === 'ring_emb' ? 'embroidery' :
   (f === 'binding' || f === 'welting' || f === 'laces') ? 'lace' : 'leather';
 
+/* What the form calls each colour field, and the names of the nine back
+   panels. Shared by the builder and the compare view, so a part is named the
+   same wherever a design is read. */
+const FIELD_LABEL = {
+  web: 'webColor', palm: 'palm', belt: 'belt', lining: 'lining',
+  binding: 'binding', welting: 'welting', laces: 'laces',
+  thumb_loops: 'thumbLoops', pinky_loops: 'pinkyLoops', stitching: 'stitching',
+  ring_emb: 'ringEmb', pad_color: 'padColor'
+};
+export const BACK_NAMES = {
+  en: ['Thumb wingtip', 'Rest of thumb', 'Index, 1st part', 'Index, 2nd part',
+       'Middle, 1st part', 'Middle, 2nd part', 'Whole ring finger',
+       'Rest of pinky', 'Pinky wingtip'],
+  nl: ['Wingtip duim', 'Rest van de duim', 'Wijsvinger, 1e deel', 'Wijsvinger, 2e deel',
+       'Middelvinger, 1e deel', 'Middelvinger, 2e deel', 'Hele ringvinger',
+       'Rest van de pink', 'Wingtip pink']
+};
+export const fieldLabel = (f, lang) => {
+  const m = /^back([1-9])$/.exec(f);
+  return m ? `Back ${m[1]} — ${BACK_NAMES[lang][+m[1] - 1]}`
+           : (T[lang][FIELD_LABEL[f]] || f);
+};
+
 // Fields the order form asks for that the back-view render cannot show.
 export const OFFSTAGE = {
   back1: { en: 'Wingtip — hidden behind the thumb on this view', nl: 'De wingtip zit in dit aanzicht achter de duim.' },
@@ -295,7 +318,18 @@ export const T = {
     galleryTitle: 'My saved designs',
     galleryEmpty: 'No saved designs yet. Build a glove and save it to see it here.',
     backToBuilder: 'Back to builder', openDesign: 'Open', deleteDesign: 'Delete',
-    confirmDelete: 'Delete this design?', savedOn: 'Saved on %s'
+    confirmDelete: 'Delete this design?', savedOn: 'Saved on %s',
+    compareMode: 'Compare', compareStop: 'Stop comparing',
+    comparePick: 'Choose', comparePicked: 'Chosen',
+    compareCount: '%s of 2 chosen', compareGo: 'Compare designs',
+    compareNeedTwo: 'Choose two designs to compare.',
+    compareTitle: 'Two designs side by side', compareBack: 'Back to my designs',
+    compareDiffLead: 'Marked rows differ between the two designs.',
+    compareColours: 'Colours', compareMaterials: 'Materials', comparePrice: 'Price',
+    compareDiff: 'Differs', compareUnreadable: 'This saved design could not be read.',
+    leatherFinish: 'Leather finish', crocPattern: 'Crocodile pattern',
+    standardLeather: 'Standard leather', notChosen: 'Not chosen',
+    compareSaved: 'Compare saved designs'
   },
   nl: {
     builder: 'Handschoen samenstellen', model: 'SSK Pro Custom',
@@ -424,6 +458,17 @@ export const T = {
     galleryTitle: 'Mijn opgeslagen ontwerpen',
     galleryEmpty: 'Nog geen opgeslagen ontwerpen. Stel een handschoen samen en sla hem op om hem hier te zien.',
     backToBuilder: 'Terug naar de builder', openDesign: 'Openen', deleteDesign: 'Verwijderen',
-    confirmDelete: 'Dit ontwerp verwijderen?', savedOn: 'Opgeslagen op %s'
+    confirmDelete: 'Dit ontwerp verwijderen?', savedOn: 'Opgeslagen op %s',
+    compareMode: 'Vergelijken', compareStop: 'Stop met vergelijken',
+    comparePick: 'Kies', comparePicked: 'Gekozen',
+    compareCount: '%s van 2 gekozen', compareGo: 'Vergelijk ontwerpen',
+    compareNeedTwo: 'Kies twee ontwerpen om te vergelijken.',
+    compareTitle: 'Twee ontwerpen naast elkaar', compareBack: 'Terug naar mijn ontwerpen',
+    compareDiffLead: 'Gemarkeerde regels verschillen tussen de twee ontwerpen.',
+    compareColours: 'Kleuren', compareMaterials: 'Materialen', comparePrice: 'Prijs',
+    compareDiff: 'Verschilt', compareUnreadable: 'Dit opgeslagen ontwerp kon niet worden gelezen.',
+    leatherFinish: 'Leersoort', crocPattern: 'Krokodilpatroon',
+    standardLeather: 'Normaal leer', notChosen: 'Niet gekozen',
+    compareSaved: 'Vergelijk opgeslagen ontwerpen'
   }
 };

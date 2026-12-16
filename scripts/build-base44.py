@@ -24,7 +24,7 @@ ENTRY_FILES = ('index.html', 'app.js', 'glove-engine.js', 'fitted-web.js', 'glov
                'commerce-catalog.js','commerce-pricing.js','commerce-contract.js','commerce-config.js',
                'commerce-client.js','commerce-ui.js','commerce-display.js','commerce-summary.js','commerce.css',
                'order.html','order.js','production.html','production.js','merchant.html','merchant.js','merchant-auth.bundle.js','factory.html','factory.js','ssk-account.html','ssk-account.js',
-               'gallery.html', 'gallery.js', 'gallery.css', 'gallery-store.js',
+               'gallery.html', 'gallery.js', 'gallery.css', 'gallery-store.js', 'design-compare.js',
                'ssk-loading.css', 'ssk-loading.js', '404.html',
                'performance.html', 'performance.js')
 # Badge thumbnails are picked from the registered options in dependencies().

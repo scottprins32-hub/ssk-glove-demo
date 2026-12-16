@@ -24,6 +24,7 @@
       <button id="lang-en" class="lang-btn" type="button">EN</button>
       <button id="lang-nl" class="lang-btn is-on" type="button">NL</button>
     </div>
+    <button id="compare-toggle" class="btn btn-ghost" type="button" aria-pressed="false" data-t="compareMode">Vergelijken</button>
     <a class="btn btn-ghost" href="index.html" data-t="backToBuilder">Terug naar de builder</a>
   </div>
 </header>
@@ -31,7 +32,15 @@
 <main class="gmain">
   <div id="gallery-grid" class="ggrid"></div>
   <div id="gallery-empty" class="gempty" hidden></div>
+  <section id="compare-view" class="cmp-wrap" hidden aria-live="polite"></section>
 </main>
+
+<div class="cmp-bar" id="compare-bar" hidden role="region" aria-label="Vergelijken">
+  <span id="compare-count" class="cmp-count"></span>
+  <span id="compare-hint" class="cmp-hint"></span>
+  <button id="compare-go" class="btn btn-primary" type="button" data-t="compareGo" disabled>Vergelijk ontwerpen</button>
+  <button id="compare-stop" class="btn btn-ghost" type="button" data-t="compareStop">Stop met vergelijken</button>
+</div>
 
 <script type="module" src="gallery.js"></script>
 </body>
