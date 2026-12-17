@@ -148,7 +148,7 @@ const QUESTIONS = [
 ];
 
 const S = {
-  extraArt:[], artwork:'', lang: 'nl', step: 0, part: 'web', bullet: 7,
+  placements:[], extraArt:[], artwork:'', lang: 'nl', step: 0, part: 'web', bullet: 7,
   view: 'back',
   colors: {}, materials: {}, hand: null, size: '11.75"', position: null, pad: null, webType: NATIVE_WEB,
   thumbText: '', thumbLogo: 'Silver', thumbFont: null, thumbMain: null, thumbOutline: null,
@@ -171,7 +171,7 @@ const publicRenders=new PublicRenders((window.__SSK_RENDER_REVISION__ || '')+'|s
 let defaultVisual=null, defaultPhoto=null;
 const photoKey=()=>JSON.stringify([S.colors,S.materials,S.hand,S.size,S.webType,S.pad,S.bullet,S.flag,S.flagPosition,
   S.thumbNumber,S.circle,S.numberColor,S.thumbLogo,S.step===4&&!!S.thumbNumber]);
-const visualKey=()=>photoKey()+JSON.stringify([S.thumbText,S.pinkyText,S.thumbFont,S.thumbMain,S.thumbOutline]);
+const visualKey=()=>photoKey()+JSON.stringify([S.thumbText,S.pinkyText,S.thumbFont,S.thumbMain,S.thumbOutline,S.artwork,S.extraArt,S.placements]);
 const nativeFrameKey=(view,renderer=R)=>view+'|'+!!renderer.flagImg+'|'+Object.keys(renderer.views[view]?.imgs || {}).length;
 const rememberPublic=(key,image)=>{
   const write=()=>publicRenders.write(key,image);
@@ -313,7 +313,7 @@ function cleanState(o) {
   }
 
   const clean = {
-    artwork:validArt(o.artwork),
+    placements:artPositions(o), artwork:validArt(o.artwork),
     extraArt:validArt(o.artwork)&&Array.isArray(o.extraArt)?o.extraArt.slice(0,2).map(validArt).filter(Boolean):[],
     lang: o.lang === 'en' ? 'en' : 'nl',
     part: COLOUR_ORDER.includes(o.part) ? o.part : 'web',
@@ -452,7 +452,7 @@ function applyPasted(text) {
   if (d.ambiguous) return 'ambiguous';
   const bi = d.bulletName == null ? -1
     : DATA.bullets.findIndex((b) => b.name === d.bulletName);
-  const next = { ...S, artwork:'',extraArt:[], colors: current ? d.colors : { ...S.colors, ...d.colors },
+  const next = { ...S, placements:[],artwork:'',extraArt:[], colors: current ? d.colors : { ...S.colors, ...d.colors },
                  bullet: bi < 0 ? null : bi };
   if (current) {
     next.flagPosition = (modern || isV3(text)) ? d.flagPosition : 'index';
@@ -533,13 +533,13 @@ async function openCopy(id){
  const design=cleanSharedState(raw);
  if(!design||(raw.artwork&&!design.artwork))throw Error('invalid');
  for(const k of PRIVATE)delete design[k];
- if(design.artwork)await checkArt(design.artwork);
+ if(design.artwork)await prepareArt(design.artwork).pending;
  if((raw.extraArt?.length||0)!==design.extraArt.length)throw Error('invalid');
- for(const a of design.extraArt)await checkArt(a);
+ for(const a of design.extraArt)await prepareArt(a).pending;
  return {design,id,expires:Date.parse(result.expires)};
 }
 function acceptCopy(copy){
- Object.assign(S,copy.design,{step:REVIEW_STEP});
+ Object.assign(S,copy.design,{step:REVIEW_STEP,view:copy.design.placements[0]?.view||copy.design.view});
  sharedCopy={id:copy.id,content:shareContent(),expires:copy.expires};
 }
 function validArt(v){
@@ -556,10 +556,149 @@ function shareNode(tag,value,cls){
  if(tag==='button')node.type='button';
  return node;
 }
+
+// Logo coordinates are fractions of the unmirrored, registered photo.
+// Keep artwork upright when switching hands. Never bake it into the shared render cache.
+const artViews=['back','thumb','pinky','palm'];
+const artLabels=()=>S.lang==='nl'?['Achterkant','Duim','Pink','Handpalm']:['Back','Thumb','Pinky','Palm'];
+const artList=d=>validArt(d.artwork)?[d.artwork,...(Array.isArray(d.extraArt)?d.extraArt.slice(0,2).map(validArt).filter(Boolean):[])]:[];
+const artDefault=(view,i=0)=>{
+ const [x,y,size,angle]={back:[.4,.51,.115,-7],thumb:[.445,.865,.145,-18],pinky:[.66,.645,.16,-14],palm:[.62,.49,.15,0]}[view];
+ return {view,x,y,size,angle,confirmed:false};
+};
+const artClamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+function artPositions(design){
+ return artList(design).map((_,i)=>{
+   const p=design.placements?.[i];
+   if(!p||!artViews.includes(p.view))return artDefault(artViews[i]);
+   const d=artDefault(p.view);d.confirmed=p.confirmed===true;
+   for(const [k,min,max] of [['x',0,1],['y',0,1],['size',.04,.38],['angle',-180,180]])
+    if(Number.isFinite(p[k]))d[k]=artClamp(p[k],min,max);
+   return d;
+ });
+}
+const artworkCache=new Map();
+function prepareArt(src){
+ if(!artworkCache.has(src)){
+  if(artworkCache.size>=9)artworkCache.delete(artworkCache.keys().next().value);
+  const a={};
+  a.pending=checkArt(src).then(img=>{
+   // Freeze animated images and bound the rendered bitmap, keeping the download unchanged.
+   const layer=document.createElement('canvas'),scale=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight));
+   layer.width=Math.max(1,Math.round(img.naturalWidth*scale));
+   layer.height=Math.max(1,Math.round(img.naturalHeight*scale));
+   layer.getContext('2d').drawImage(img,0,0,layer.width,layer.height);
+   a.img=layer;
+   return layer;
+  });
+  artworkCache.set(src,a);
+ }
+ return artworkCache.get(src);
+}
+function stampArt(g,img,p,left){
+ const {width:w,height:h}=g.canvas;
+ const factor=p.size*w/Math.max(img.width,img.height);
+ const dw=img.width*factor,dh=img.height*factor;
+ g.save();g.resetTransform();g.globalCompositeOperation='source-atop';
+ g.translate((left?1-p.x:p.x)*w,p.y*h);g.rotate((left?-1:1)*p.angle*Math.PI/180);
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ g.drawImage(img,-dw/2,-dh/2,dw,dh);g.restore();
+}
+function drawArtwork(g,design,view){
+ const files=artList(design);
+ artPositions(design).forEach((p,i)=>{
+  if(p.view!==view)return;
+  const entry=prepareArt(files[i]);
+  if(entry.img)stampArt(g,entry.img,p,/^L/.test(design.hand));
+  else if(g===ctx&&!entry.waiting){
+   entry.waiting=true;
+   entry.pending.then(()=>{if(artList(S).includes(files[i]))draw()}).catch(()=>{ $('#stagehint').textContent=trShare('Logo kon niet worden getoond','Could not display artwork') });
+  }
+ });
+}
+function editArtwork(idx,refresh){
+ const d=shareNode('dialog','','ssk-share ssk-place');
+ const source=structuredClone(S),positions=artPositions(source),files=artList(source);
+ const left=/^L/.test(source.hand),dir=left?-1:1;
+ let p={...positions[idx]},base,editorRenderer,images,version=0;
+ const title=shareNode('h2',trShare('Logo plaatsen','Place logo')+' '+(idx+1));
+ d.setAttribute('aria-label',title.textContent);
+ const cancel=shareNode('button','×','ssk-close');
+ cancel.setAttribute('aria-label',trShare('Annuleren','Cancel'));cancel.onclick=()=>d.close();
+ const side=shareNode('select');side.setAttribute('aria-label',trShare('Aanzicht','View'));
+ artViews.forEach((v,i)=>side.add(new Option(artLabels()[i],v)));side.value=p.view;
+ const cv=shareNode('canvas');cv.tabIndex=0;
+ cv.setAttribute('aria-label',trShare('Verplaats het logo met de pijltjestoetsen','Move the logo with the arrow keys'));
+ const g=cv.getContext('2d');
+ const note=shareNode('p');note.setAttribute('role','status');
+ const ok=shareNode('button',trShare('Plaatsing bewaren','Save placement'),'btn btn-primary');
+ const reset=shareNode('button',trShare('Herstel positie','Reset position'),'btn btn-ghost');
+ const sliders={};
+ function range(key,label,min,max){
+  const wrap=shareNode('label'),name=shareNode('span',label),v=shareNode('output');
+  const input=shareNode('input');input.type='range';input.min=min;input.max=max;input.step=1;input.dataset.art=key;
+  input.oninput=()=>{p[key]=key==='size'?+input.value/100:dir*input.value;render()};
+  sliders[key]={input,v};wrap.append(name,input,v);return wrap;
+ }
+ function render(){
+  if(!base)return;
+  g.clearRect(0,0,cv.width,cv.height);g.drawImage(base,0,0);
+  const x=(left?1-p.x:p.x)*cv.width,y=p.y*cv.height;
+  const center=g.getImageData(artClamp(Math.floor(x),0,cv.width-1),artClamp(Math.floor(y),0,cv.height-1),1,1).data[3];
+  positions.forEach((other,i)=>{const a=i===idx?p:other;if(a.view===p.view)stampArt(g,images[i],a,left)});
+  paintNamePreview(g, source, p.view, editorRenderer);
+  ok.disabled=center<100;
+  note.textContent=ok.disabled?trShare('Plaats het midden op de handschoen.','Place the centre on the glove.'):trShare('Sleep of tik om te plaatsen. Controleer de randen en het borduurwerk.','Drag or tap to place. Check the edges and embroidery.');
+  if(ok.disabled){g.strokeStyle='#c51431';g.lineWidth=5;g.beginPath();g.arc(x,y,15,0,Math.PI*2);g.stroke()}
+  const size=Math.round(p.size*100),angle=dir*p.angle;
+  sliders.size.input.value=size;sliders.size.v.textContent=size+'%';
+  sliders.angle.input.value=angle;sliders.angle.v.textContent=angle+'°';
+ }
+ async function loadSide(){
+  const rev=++version;
+  base=null;ok.disabled=true;cv.hidden=true;
+  note.textContent=trShare('Aanzicht laden…','Loading view…');
+  try{
+   const renderer=new GloveRenderer({...R.views.back,views:R.views});
+   const flag=flagArt();await renderer.preloadFlags(flag?[flag]:[]);
+   const decoded=await Promise.all(files.map(src=>prepareArt(src).pending));
+   if(rev!==version||!d.open)return;
+   const picture=await renderDesignView(source,p.view,renderer,true);
+   if(rev!==version||!d.open)return;
+   if(!picture.canvas)throw Error('angle');
+   base=picture.canvas;editorRenderer=renderer;images=decoded;
+   cv.width=base.width;cv.height=base.height;cv.hidden=false;render();
+  }catch{if(rev===version)note.textContent=trShare('Dit aanzicht is niet beschikbaar. Kies een andere kant.','This view is unavailable. Choose another side.')}
+ }
+ function move(e){
+  if(!base)return;
+  const rect=cv.getBoundingClientRect();
+  const x=artClamp((e.clientX-rect.left)/rect.width,0,1);
+  p.x=left?1-x:x;p.y=artClamp((e.clientY-rect.top)/rect.height,0,1);render();
+ }
+ cv.onpointerdown=e=>{if(e.isPrimary){cv.setPointerCapture(e.pointerId);move(e)}};
+ cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId))move(e)};
+ cv.onkeydown=e=>{
+  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!delta)return;
+  e.preventDefault();p.x=artClamp(p.x+dir*delta[0]*.005,0,1);p.y=artClamp(p.y+delta[1]*.005,0,1);render();
+ };
+ side.onchange=()=>{p=side.value===positions[idx].view?{...positions[idx]}:artDefault(side.value);loadSide()};
+ reset.onclick=()=>{p=artDefault(side.value);render()};
+ ok.onclick=()=>{
+  if(!base||ok.disabled||artList(S)[idx]!==files[idx])return;
+  snapshot();positions[idx]={...p,confirmed:true};S.placements=positions;editView(p.view);
+  d.close();save();draw();refresh();
+ };
+ d.onclose=()=>d.remove();d.addEventListener('keydown',e=>e.stopPropagation());
+ d.append(cancel,title,side,cv,note,range('size',trShare('Grootte','Size'),4,38),range('angle',trShare('Draaiing','Rotation'),-180,180),ok,reset);
+ document.body.append(d);d.showModal();loadSide();
+}
+
+
 function artworkField(host,refresh){
  const field=shareNode('div','','ssk-art');
  const title=shareNode('strong',trShare('Eigen logo of vlag','Your logo or flag'));
- const info=shareNode('p',trShare('Bijlage voor Pim. Bespreek plaatsing en prijs met hem. De bijlage wordt niet automatisch meebesteld.','Attachment for Pim. Ask him about placement and pricing. It is not included in the order.'));
+ const info=shareNode('p',trShare('Kies per afbeelding de plek op één aanzicht. De foto is een voorbeeld. Stem uitvoering en prijs af met Pim. Je bestelt het logo niet automatisch mee.','Position each image on one view. This is a preview. Confirm production and pricing with Pim. Logos are not included in the order.'));
  field.append(title,info);
  const list=[S.artwork,...S.extraArt].filter(Boolean);
  for(const [idx,image] of list.entries()){
@@ -567,8 +706,14 @@ function artworkField(host,refresh){
   const dl=shareNode('a',trShare('Download afbeelding','Download image'));dl.href=image;
   dl.download='SSK-logo-'+(idx+1)+'.'+image.split(';')[0].split('/')[1];
   const remove=shareNode('button',trShare('Verwijder','Remove'),'btn btn-ghost');
-  remove.onclick=()=>{snapshot();list.splice(idx,1);S.artwork=list[0]||'';S.extraArt=list.slice(1);save();refresh()};
-  field.append(img,dl,remove);
+  remove.onclick=()=>{snapshot();S.placements=artPositions(S);S.placements.splice(idx,1);list.splice(idx,1);S.artwork=list[0]||'';S.extraArt=list.slice(1);save();draw();refresh()};
+  const position=artPositions(S)[idx];
+  if(!position.confirmed)field.append(shareNode('small',trShare('Logo '+(idx+1)+' staat op een voorbeeldplek. Kies en bewaar de gewenste plaatsing.','Logo '+(idx+1)+' uses a suggested position. Choose and save its placement.')));
+  const edit=shareNode('button',trShare('Plaats logo','Place logo')+' '+(idx+1)+' · '+artLabels()[artViews.indexOf(position.view)],'btn btn-primary');
+  edit.classList.add('ssk-edit-art');edit.onclick=()=>editArtwork(idx,refresh);
+  const show=shareNode('button',trShare('Bekijk op handschoen','Show on glove'),'btn btn-ghost');
+  show.onclick=()=>{host.closest('dialog')?.close();editView(position.view);draw();paint(false)};
+  field.append(img,edit,show,dl,remove);
  }
  if(list.length<3){
   const input=shareNode('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.setAttribute('aria-label',title.textContent);
@@ -584,8 +729,11 @@ function artworkField(host,refresh){
      const type=bytes[0]===137&&bytes[1]===80?'png':bytes[0]===255&&bytes[1]===216?'jpeg':String.fromCharCode(...bytes.slice(8,12))==='WEBP'?'webp':'';
      if(!type||file.type!=='image/'+type)throw Error('type');
      const v='data:image/'+type+';base64,'+to64(bytes);
-     await checkArt(v);if(!input.isConnected)return;
-     snapshot();if(list.length)S.extraArt=[...S.extraArt,v];else S.artwork=v;save();refresh();
+     await prepareArt(v).pending;if(!input.isConnected)return;
+     snapshot();S.placements=artPositions(S);
+     const free=['back','pinky','thumb'].find(view=>!S.placements.some(p=>p.view===view))||'back';
+     if(list.length)S.extraArt=[...S.extraArt,v];else S.artwork=v;
+     S.placements.push(artDefault(free));editView(free);save();draw();refresh();
     }catch{if(generate)generate.disabled=false;input.value='';input.disabled=false;msg.textContent=trShare('Kies een geldige PNG, JPG of WebP tot 500 kB en 25 megapixels.','Choose a valid PNG, JPG or WebP up to 500 kB and 25 megapixels.')}
   };
   field.append(input,msg);
@@ -658,6 +806,16 @@ shareStyle.textContent=`
 .ssk-share .btn-ghost,.ssk-art .btn-ghost{color:#10213a;background:#fff;border:1px solid #bac7d5}
 .ssk-share .btn-primary{background:#bb1432;color:#fff}
 .ssk-share .ssk-message:empty{display:none}
+.ssk-place{width:min(490px,96vw);padding:18px 22px}
+.ssk-place canvas{display:block;max-height:38dvh;max-width:100%;margin:12px auto 4px;touch-action:none;cursor:crosshair;background:#e4e9ef;border-radius:6px}
+.ssk-place canvas[hidden]{display:none}
+.ssk-place select{width:100%;padding:8px;color:#10213a;background:#fff;border:1px solid #aebaca;font-size:16px}
+.ssk-place label{display:grid;grid-template-columns:70px minmax(0,1fr) 44px;align-items:center;gap:6px;font:14px system-ui;min-height:40px}
+.ssk-place input[type=range]{width:100%;accent-color:#bb1432;appearance:auto;padding:0;cursor:pointer}
+.ssk-place output{text-align:right;font-variant-numeric:tabular-nums}
+.ssk-art .btn{width:100%;margin:0;min-height:40px;white-space:normal}
+.ssk-place .btn[disabled]{opacity:.5}
+.ssk-place p{font-size:13px}
 `;
 document.head.append(shareStyle);
 
@@ -939,6 +1097,7 @@ function draw(target = ctx, highlight = S.step === 3) {
     if(signature===defaultPhoto && !Object.keys(R.views[S.view]?.assetErrors || {}).length)
       rememberPublic('default:'+view,image);
   } else R.draw(target,layerState(),S.bullet,selected,hasFlag(),isLefty());
+  drawArtwork(target,S,S.view);
   if (nameOnView(S, S.view)) {
     loadNameFont(S.thumbFont);
     paintNamePreview(target, S, S.view, R);
@@ -2134,7 +2293,7 @@ function renderReview(b) {
   const commerceHost=document.createElement('div');b.appendChild(commerceHost);
   import('./commerce-ui.js').then(({mountCommerce})=>{
     if(commerceHost.isConnected)mountCommerce(commerceHost,{lang:S.lang,complete:!open.length,missingAction:open.length?{label:reviewAction(open[0]),go:()=>answerReviewQuestion(open[0])}:null,
-      getDesign:()=>{const design=structuredClone(S);delete design.artwork;delete design.extraArt;return design},capture:captureOrderViews,onParked:parkedGlove,
+      getDesign:()=>{const design=structuredClone(S);delete design.artwork;delete design.extraArt;delete design.placements;return design},capture:()=>captureOrderViews(false),onParked:parkedGlove,
       onBusy:on=>busyOn(commerceHost.querySelector('.commerce-panel')||commerceHost).set(on)});
     reportPerformance();
   }).catch(()=>{commerceHost.textContent=S.lang==='nl'?'Bestelfunctie kon niet worden geladen. Probeer opnieuw.':'Ordering could not load. Please try again.';});
@@ -2151,15 +2310,16 @@ function renderReview(b) {
   b.appendChild(det);
 }
 
-async function captureOrderViews() {
+async function captureOrderViews(showArt=true) {
   const snapshot=structuredClone(S),previews=[];
+  if(!showArt){snapshot.artwork='';snapshot.extraArt=[];snapshot.placements=[]}
   const art=flagArt(),renderer=new GloveRenderer({...R.views.back,views:R.views});
   await renderer.preloadFlags(art?[art]:[]);
   for(const view of ['back','palm','thumb','pinky']) previews.push(await renderDesignView(snapshot,view,renderer));
   return previews;
 }
 /* One side of one design, drawn by its own renderer so the stage never moves. */
-async function renderDesignView(snapshot,view,renderer) {
+async function renderDesignView(snapshot,view,renderer,editor=false) {
   const web=WEBS.find(w=>w.id===snapshot.webType),art=(FLAGS.find(f=>f.id===snapshot.flag)||{}).art||null;
   {
     const bundle=R.views[view];
@@ -2184,6 +2344,9 @@ async function renderDesignView(snapshot,view,renderer) {
     const canvas=document.createElement('canvas');canvas.width=D.w;canvas.height=D.h;
     const context = canvas.getContext('2d');
     renderer.draw(context,state,snapshot.bullet,null,hasFlag(snapshot),/^L/.test(snapshot.hand));
+    if(editor)return {canvas};
+    await Promise.all(artList(snapshot).map(src=>prepareArt(src).pending));
+    drawArtwork(context,snapshot,view);
     paintNamePreview(context, snapshot, view, renderer);
     const notes=availability.note?[vt(availability.note)]:[];
     notes.push(snapshot.lang==='nl'?`Maat ${snapshot.size} wordt besteld; de afbeelding toont een representatieve maat.`:`Size ${snapshot.size} is ordered; this image shows a representative size.`);
@@ -2622,6 +2785,7 @@ async function cardBlob() {
 /* ---------------------------------------------------------------- sheet */
 let sheetReturnFocus;
 async function readyForExport() {
+  await Promise.all(artList(S).map(src=>prepareArt(src).pending));
   for (;;) {
     const selected = selectedAssets();
     try {
@@ -2780,7 +2944,7 @@ function parkedGlove(saved, items) {
 function startOver() {
   snapshot();
   const keepers = { lang: S.lang, name: S.name, phone: S.phone };
-  Object.assign(S, { artwork:'',extraArt:[], step: 0, part: 'web', bullet: 7, view: 'back', colors: {}, materials: {}, hand: null, size: '11.75"',
+  Object.assign(S, { placements:[],artwork:'',extraArt:[], step: 0, part: 'web', bullet: 7, view: 'back', colors: {}, materials: {}, hand: null, size: '11.75"',
     pad: 'None', webType: NATIVE_WEB, thumbText: '', thumbLogo: 'Silver', thumbFont: null, thumbMain: null, thumbOutline: null,
     thumbNumber: '', circle: null, numberColor: null, flag: null, flagPosition: 'index', flagOther: '', pinkyText: '',
     personalCheck: false, startId: STARTERS[0].id, picked: {} }, keepers);
@@ -3340,6 +3504,7 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
   const search = query.toString();
   if (h || search !== location.search.slice(1)) history.replaceState(null, '', location.pathname + (search ? '?' + search : ''));
 
+  await Promise.allSettled(artList(S).map(src=>prepareArt(src).pending));
   const cv = $('#glove');
   const VIEW_ORDER = ['back', 'thumb', 'palm', 'pinky'];
   const shownViews = () => VIEW_ORDER.filter(v => v === 'back' || R.hasView(v));
@@ -3351,7 +3516,7 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
     const w = WEBS.find(x => x.id === S.webType);
     if (!R.hasView(v) || !viewAvailability(v, w).ok || R.views[v]?.ready === false) return null;
     const cached = nativeFrames.get(nativeFrameKey(v === 'thumb' && thumbEstimatedViewOf(w) || v));
-    if (cached && !nameOnView(S, v)) return cached;
+    if (cached && !nameOnView(S, v) && !artPositions(S).some(p=>p.view===v)) return cached;
     const keep = S.view;
     try { const c = document.createElement('canvas'); S.view = v; draw(c.getContext('2d'), false); return c; }
     catch { return null; }
