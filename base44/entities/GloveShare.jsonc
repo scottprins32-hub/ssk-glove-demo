@@ -1,0 +1,47 @@
+{
+  "name": "GloveShare",
+  "type": "object",
+  "properties": {
+    "lookup": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "string",
+      "maxLength": 1000000
+    },
+    "bucket": {
+      "type": "string"
+    },
+    "expires_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "lookup",
+    "payload",
+    "bucket",
+    "expires_at"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
