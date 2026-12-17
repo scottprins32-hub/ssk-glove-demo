@@ -31,7 +31,7 @@ function layerMaterials(D=R.DATA, map=viewLayerField()) {
 const UNSET = '#C4C9D0';           // --gray-300: reads as 'not picked', not as a colour
 // Pim confirmed the flag surcharge through Scott on 7 October 2026.
 // Integer cents: all UI and order exports use this single calculation.
-const hasFlag = (s = S) => !!s.flag && s.flag !== 'None';
+const hasFlag = (s = S) => !!s.artwork || (!!s.flag && s.flag !== 'None');
 const priceBreakdown = (s = S) => quoteDesign(s);
 const money = cents => new Intl.NumberFormat(S.lang === 'nl' ? 'nl-NL' : 'en-IE',
   { style: 'currency', currency: 'EUR' }).format(cents / 100);
@@ -96,8 +96,8 @@ function confirmFlagChange(flag, position) {
   const middle = position === 'middle';
   const [a,b] = middle ? ['back5','back6'] : ['back3','back4'];
   const merge = S.lang === 'nl'
-    ? 'Voor de vlag vormen de twee delen één stuk leer.'
-    : 'The flag requires one continuous leather panel.';
+    ? 'Voor een vlag of logo vormen de twee delen één stuk leer.'
+    : 'A flag or logo requires one continuous leather panel.';
   const first = middle ? 'Back 5' : 'Back 3', second = middle ? 'Back 6' : 'Back 4';
   const different = (S.colors[a] && S.colors[b] && S.colors[a] !== S.colors[b]) ||
     S.materials?.[a] !== S.materials?.[b];
@@ -148,7 +148,7 @@ const QUESTIONS = [
 ];
 
 const S = {
-  placements:[], extraArt:[], artwork:'', lang: 'nl', step: 0, part: 'web', bullet: 7,
+  extraArt:[], artwork:'', lang: 'nl', step: 0, part: 'web', bullet: 7,
   view: 'back',
   colors: {}, materials: {}, hand: null, size: '11.75"', position: null, pad: null, webType: NATIVE_WEB,
   thumbText: '', thumbLogo: 'Silver', thumbFont: null, thumbMain: null, thumbOutline: null,
@@ -171,7 +171,7 @@ const publicRenders=new PublicRenders((window.__SSK_RENDER_REVISION__ || '')+'|s
 let defaultVisual=null, defaultPhoto=null;
 const photoKey=()=>JSON.stringify([S.colors,S.materials,S.hand,S.size,S.webType,S.pad,S.bullet,S.flag,S.flagPosition,
   S.thumbNumber,S.circle,S.numberColor,S.thumbLogo,S.step===4&&!!S.thumbNumber]);
-const visualKey=()=>photoKey()+JSON.stringify([S.thumbText,S.pinkyText,S.thumbFont,S.thumbMain,S.thumbOutline,S.artwork,S.extraArt,S.placements]);
+const visualKey=()=>photoKey()+JSON.stringify([S.thumbText,S.pinkyText,S.thumbFont,S.thumbMain,S.thumbOutline,S.artwork]);
 const nativeFrameKey=(view,renderer=R)=>view+'|'+!!renderer.flagImg+'|'+Object.keys(renderer.views[view]?.imgs || {}).length;
 const rememberPublic=(key,image)=>{
   const write=()=>publicRenders.write(key,image);
@@ -313,7 +313,7 @@ function cleanState(o) {
   }
 
   const clean = {
-    placements:artPositions(o), artwork:validArt(o.artwork),
+    artwork:validArt(o.artwork),
     extraArt:validArt(o.artwork)&&Array.isArray(o.extraArt)?o.extraArt.slice(0,2).map(validArt).filter(Boolean):[],
     lang: o.lang === 'en' ? 'en' : 'nl',
     part: COLOUR_ORDER.includes(o.part) ? o.part : 'web',
@@ -349,6 +349,7 @@ function cleanState(o) {
   // Only carry a starter through if it still exists; otherwise leave whatever
   // the page already set, rather than blanking the highlight to undefined.
   if (STARTERS.some((st) => st.id === o.startId)) clean.startId = o.startId;
+  if(clean.artwork){clean.flag='None';clean.flagOther=''}
   coupleFlagPanels(clean);
   return clean;
 }
@@ -452,7 +453,7 @@ function applyPasted(text) {
   if (d.ambiguous) return 'ambiguous';
   const bi = d.bulletName == null ? -1
     : DATA.bullets.findIndex((b) => b.name === d.bulletName);
-  const next = { ...S, placements:[],artwork:'',extraArt:[], colors: current ? d.colors : { ...S.colors, ...d.colors },
+  const next = { ...S, artwork:'',extraArt:[], colors: current ? d.colors : { ...S.colors, ...d.colors },
                  bullet: bi < 0 ? null : bi };
   if (current) {
     next.flagPosition = (modern || isV3(text)) ? d.flagPosition : 'index';
@@ -539,7 +540,7 @@ async function openCopy(id){
  return {design,id,expires:Date.parse(result.expires)};
 }
 function acceptCopy(copy){
- Object.assign(S,copy.design,{step:REVIEW_STEP,view:copy.design.placements[0]?.view||copy.design.view});
+ Object.assign(S,copy.design,{step:REVIEW_STEP,view:copy.design.artwork?'back':copy.design.view});
  sharedCopy={id:copy.id,content:shareContent(),expires:copy.expires};
 }
 function validArt(v){
@@ -556,27 +557,8 @@ function shareNode(tag,value,cls){
  if(tag==='button')node.type='button';
  return node;
 }
-
-// Logo coordinates are fractions of the unmirrored, registered photo.
-// Keep artwork upright when switching hands. Never bake it into the shared render cache.
-const artViews=['back','thumb','pinky','palm'];
-const artLabels=()=>S.lang==='nl'?['Achterkant','Duim','Pink','Handpalm']:['Back','Thumb','Pinky','Palm'];
-const artList=d=>validArt(d.artwork)?[d.artwork,...(Array.isArray(d.extraArt)?d.extraArt.slice(0,2).map(validArt).filter(Boolean):[])]:[];
-const artDefault=(view,i=0)=>{
- const [x,y,size,angle]={back:[.4,.51,.115,-7],thumb:[.445,.865,.145,-18],pinky:[.66,.645,.16,-14],palm:[.62,.49,.15,0]}[view];
- return {view,x,y,size,angle,confirmed:false};
-};
-const artClamp=(v,min,max)=>Math.min(max,Math.max(min,v));
-function artPositions(design){
- return artList(design).map((_,i)=>{
-   const p=design.placements?.[i];
-   if(!p||!artViews.includes(p.view))return artDefault(artViews[i]);
-   const d=artDefault(p.view);d.confirmed=p.confirmed===true;
-   for(const [k,min,max] of [['x',0,1],['y',0,1],['size',.04,.38],['angle',-180,180]])
-    if(Number.isFinite(p[k]))d[k]=artClamp(p[k],min,max);
-   return d;
- });
-}
+// A custom mark replaces the flag. The first file is the selected mark;
+// other shared files are references only. Never cache uploads in public frames.
 const artworkCache=new Map();
 function prepareArt(src){
  if(!artworkCache.has(src)){
@@ -595,129 +577,85 @@ function prepareArt(src){
  }
  return artworkCache.get(src);
 }
-function stampArt(g,img,p,left){
- const {width:w,height:h}=g.canvas;
- const factor=p.size*w/Math.max(img.width,img.height);
- const dw=img.width*factor,dh=img.height*factor;
- g.save();g.resetTransform();g.globalCompositeOperation='source-atop';
- g.translate((left?1-p.x:p.x)*w,p.y*h);g.rotate((left?-1:1)*p.angle*Math.PI/180);
- g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
- g.drawImage(img,-dw/2,-dh/2,dw,dh);g.restore();
-}
-function drawArtwork(g,design,view){
- const files=artList(design);
- artPositions(design).forEach((p,i)=>{
-  if(p.view!==view)return;
-  const entry=prepareArt(files[i]);
-  if(entry.img)stampArt(g,entry.img,p,/^L/.test(design.hand));
-  else if(g===ctx&&!entry.waiting){
-   entry.waiting=true;
-   entry.pending.then(()=>{if(artList(S).includes(files[i]))draw()}).catch(()=>{ $('#stagehint').textContent=trShare('Logo kon niet worden getoond','Could not display artwork') });
-  }
- });
-}
-function editArtwork(idx,refresh){
- const d=shareNode('dialog','','ssk-share ssk-place');
- const source=structuredClone(S),positions=artPositions(source),files=artList(source);
- const left=/^L/.test(source.hand),dir=left?-1:1;
- let p={...positions[idx]},base,editorRenderer,images,version=0;
- const title=shareNode('h2',trShare('Logo plaatsen','Place logo')+' '+(idx+1));
- d.setAttribute('aria-label',title.textContent);
- const cancel=shareNode('button','×','ssk-close');
- cancel.setAttribute('aria-label',trShare('Annuleren','Cancel'));cancel.onclick=()=>d.close();
- const side=shareNode('select');side.setAttribute('aria-label',trShare('Aanzicht','View'));
- artViews.forEach((v,i)=>side.add(new Option(artLabels()[i],v)));side.value=p.view;
- const cv=shareNode('canvas');cv.tabIndex=0;
- cv.setAttribute('aria-label',trShare('Verplaats het logo met de pijltjestoetsen','Move the logo with the arrow keys'));
- const g=cv.getContext('2d');
- const note=shareNode('p');note.setAttribute('role','status');
- const ok=shareNode('button',trShare('Plaatsing bewaren','Save placement'),'btn btn-primary');
- const reset=shareNode('button',trShare('Herstel positie','Reset position'),'btn btn-ghost');
- const sliders={};
- function range(key,label,min,max){
-  const wrap=shareNode('label'),name=shareNode('span',label),v=shareNode('output');
-  const input=shareNode('input');input.type='range';input.min=min;input.max=max;input.step=1;input.dataset.art=key;
-  input.oninput=()=>{p[key]=key==='size'?+input.value/100:dir*input.value;render()};
-  sliders[key]={input,v};wrap.append(name,input,v);return wrap;
- }
- function render(){
-  if(!base)return;
-  g.clearRect(0,0,cv.width,cv.height);g.drawImage(base,0,0);
-  const x=(left?1-p.x:p.x)*cv.width,y=p.y*cv.height;
-  const center=g.getImageData(artClamp(Math.floor(x),0,cv.width-1),artClamp(Math.floor(y),0,cv.height-1),1,1).data[3];
-  positions.forEach((other,i)=>{const a=i===idx?p:other;if(a.view===p.view)stampArt(g,images[i],a,left)});
-  paintNamePreview(g, source, p.view, editorRenderer);
-  ok.disabled=center<100;
-  note.textContent=ok.disabled?trShare('Plaats het midden op de handschoen.','Place the centre on the glove.'):trShare('Sleep of tik om te plaatsen. Controleer de randen en het borduurwerk.','Drag or tap to place. Check the edges and embroidery.');
-  if(ok.disabled){g.strokeStyle='#c51431';g.lineWidth=5;g.beginPath();g.arc(x,y,15,0,Math.PI*2);g.stroke()}
-  const size=Math.round(p.size*100),angle=dir*p.angle;
-  sliders.size.input.value=size;sliders.size.v.textContent=size+'%';
-  sliders.angle.input.value=angle;sliders.angle.v.textContent=angle+'°';
- }
- async function loadSide(){
-  const rev=++version;
-  base=null;ok.disabled=true;cv.hidden=true;
-  note.textContent=trShare('Aanzicht laden…','Loading view…');
-  try{
-   const renderer=new GloveRenderer({...R.views.back,views:R.views});
-   const flag=flagArt();await renderer.preloadFlags(flag?[flag]:[]);
-   const decoded=await Promise.all(files.map(src=>prepareArt(src).pending));
-   if(rev!==version||!d.open)return;
-   const picture=await renderDesignView(source,p.view,renderer,true);
-   if(rev!==version||!d.open)return;
-   if(!picture.canvas)throw Error('angle');
-   base=picture.canvas;editorRenderer=renderer;images=decoded;
-   cv.width=base.width;cv.height=base.height;cv.hidden=false;render();
-  }catch{if(rev===version)note.textContent=trShare('Dit aanzicht is niet beschikbaar. Kies een andere kant.','This view is unavailable. Choose another side.')}
- }
- function move(e){
-  if(!base)return;
-  const rect=cv.getBoundingClientRect();
-  const x=artClamp((e.clientX-rect.left)/rect.width,0,1);
-  p.x=left?1-x:x;p.y=artClamp((e.clientY-rect.top)/rect.height,0,1);render();
- }
- cv.onpointerdown=e=>{if(e.isPrimary){cv.setPointerCapture(e.pointerId);move(e)}};
- cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId))move(e)};
- cv.onkeydown=e=>{
-  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!delta)return;
-  e.preventDefault();p.x=artClamp(p.x+dir*delta[0]*.005,0,1);p.y=artClamp(p.y+delta[1]*.005,0,1);render();
- };
- side.onchange=()=>{p=side.value===positions[idx].view?{...positions[idx]}:artDefault(side.value);loadSide()};
- reset.onclick=()=>{p=artDefault(side.value);render()};
- ok.onclick=()=>{
-  if(!base||ok.disabled||artList(S)[idx]!==files[idx])return;
-  snapshot();positions[idx]={...p,confirmed:true};S.placements=positions;editView(p.view);
-  d.close();save();draw();refresh();
- };
- d.onclose=()=>d.remove();d.addEventListener('keydown',e=>e.stopPropagation());
- d.append(cancel,title,side,cv,note,range('size',trShare('Grootte','Size'),4,38),range('angle',trShare('Draaiing','Rotation'),-180,180),ok,reset);
- document.body.append(d);d.showModal();loadSide();
-}
 
+function drawMark(g,design,view,renderer){
+ if(view!=='back'||!design.artwork)return;
+ // Same measured mount, angle, hand convention and finger mask as drawFlag.
+ const m=renderer.flagMount();
+ if(!m)return;
+ const entry=prepareArt(design.artwork);
+ if(!entry.img){
+   if(g===ctx&&!entry.waiting){
+    entry.waiting=true;
+    const src=design.artwork;
+    entry.pending.then(()=>{if(S.artwork===src)draw()}).catch(()=>{$('#stagehint').textContent=trShare('Logo kon niet worden getoond','Could not display logo')});
+   }
+   return;
+ }
+ const img=entry.img,left=/^L/.test(design.hand);
+ const scale=Math.min(m.h/img.width,m.w/img.height);
+ const w=img.width*scale,h=img.height*scale;
+ const layer=document.createElement('canvas');
+ layer.width=g.canvas.width;layer.height=g.canvas.height;
+ const o=layer.getContext('2d');
+ o.save();o.translate(m.cx,m.cy);
+ o.rotate((left?-1:1)*m.angle+Math.PI/2);
+ o.imageSmoothingQuality='high';
+ o.drawImage(img,-w/2,-h/2,w,h);
+ o.restore();
+ o.globalCompositeOperation='destination-in';
+ o.drawImage(renderer.flagPanelMask(m.clip||['back3','back4','welt_index'],left),0,0);
+ g.save();g.resetTransform();
+ g.drawImage(layer,left?layer.width-2*m.cx:0,0);
+ g.restore();
+}
+const logoPlace=()=>trShare('Plaats van het logo','Logo placement');
+function useLogo(){
+ S.flag='None';S.flagOther='';S.view='back';coupleFlagPanels();
+}
+function logoChoice(refresh){
+ const choices=choiceField(logoPlace(),[
+  {id:'index',label:t('indexFinger')},{id:'middle',label:t('middleFinger')}
+ ],S.flagPosition,v=>{
+  if(!confirmFlagChange('custom',v))return;
+  snapshot();S.flagPosition=v;useLogo();save();draw();refresh();
+ },true);
+ choices.classList.add('ssk-finger');
+ return choices;
+}
 
 function artworkField(host,refresh){
  const field=shareNode('div','','ssk-art');
- const title=shareNode('strong',trShare('Eigen logo of vlag','Your logo or flag'));
- const info=shareNode('p',trShare('Kies per afbeelding de plek op één aanzicht. De foto is een voorbeeld. Stem uitvoering en prijs af met Pim. Je bestelt het logo niet automatisch mee.','Position each image on one view. This is a preview. Confirm production and pricing with Pim. Logos are not included in the order.'));
+ const title=shareNode('strong',trShare('Eigen logo in plaats van een vlag','Custom logo instead of a flag'));
+ const info=shareNode('p',trShare('Kies één logo op de wijsvinger of middelvinger. Een upload vervangt de vlag. Stem uitvoering en prijs af met Pim. Je bestelt het logo niet automatisch mee.','Choose one logo on the index or middle finger. An upload replaces the flag. Confirm production and pricing with Pim. Logos are not included in the order.'));
  field.append(title,info);
+ if(S.artwork){
+  field.append(logoChoice(refresh));
+  const show=shareNode('button',trShare('Bekijk op handschoen','Show on glove'),'btn btn-ghost');
+  show.onclick=()=>{host.closest('dialog')?.close();editView('back');draw();paint(false)};
+  field.append(show);
+ }
  const list=[S.artwork,...S.extraArt].filter(Boolean);
  for(const [idx,image] of list.entries()){
   const img=shareNode('img');img.src=image;img.alt=title.textContent;
   const dl=shareNode('a',trShare('Download afbeelding','Download image'));dl.href=image;
   dl.download='SSK-logo-'+(idx+1)+'.'+image.split(';')[0].split('/')[1];
   const remove=shareNode('button',trShare('Verwijder','Remove'),'btn btn-ghost');
-  remove.onclick=()=>{snapshot();S.placements=artPositions(S);S.placements.splice(idx,1);list.splice(idx,1);S.artwork=list[0]||'';S.extraArt=list.slice(1);save();draw();refresh()};
-  const position=artPositions(S)[idx];
-  if(!position.confirmed)field.append(shareNode('small',trShare('Logo '+(idx+1)+' staat op een voorbeeldplek. Kies en bewaar de gewenste plaatsing.','Logo '+(idx+1)+' uses a suggested position. Choose and save its placement.')));
-  const edit=shareNode('button',trShare('Plaats logo','Place logo')+' '+(idx+1)+' · '+artLabels()[artViews.indexOf(position.view)],'btn btn-primary');
-  edit.classList.add('ssk-edit-art');edit.onclick=()=>editArtwork(idx,refresh);
-  const show=shareNode('button',trShare('Bekijk op handschoen','Show on glove'),'btn btn-ghost');
-  show.onclick=()=>{host.closest('dialog')?.close();editView(position.view);draw();paint(false)};
-  field.append(img,edit,show,dl,remove);
+  remove.onclick=()=>{
+   snapshot();list.splice(idx,1);S.artwork=list[0]||'';S.extraArt=list.slice(1);save();draw();refresh();
+  };
+  if(idx===0)field.append(shareNode('strong',trShare('Op de handschoen','On the glove')));
+  else{
+   field.append(shareNode('small',trShare('Alternatief voor Pim','Alternative for Pim')));
+   const pick=shareNode('button',trShare('Gebruik dit logo','Use this logo'),'btn btn-ghost');
+   pick.onclick=()=>{snapshot();[list[0],list[idx]]=[list[idx],list[0]];S.artwork=list[0];S.extraArt=list.slice(1);useLogo();save();draw();refresh()};
+   field.append(pick);
+  }
+  field.append(img,dl,remove);
  }
  if(list.length<3){
   const input=shareNode('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.setAttribute('aria-label',title.textContent);
-  const msg=shareNode('small',trShare('Max. 3 afbeeldingen (PNG, JPG of WebP), samen 500 kB. Je deelt de originele bestanden inclusief metadata.','Up to 3 images (PNG, JPG or WebP), 500 kB combined. Original files include metadata.'));
+  const msg=shareNode('small',trShare('Een nieuwe upload wordt het actieve logo. Max. 3 afbeeldingen (PNG, JPG of WebP), samen 500 kB. Je deelt de originele bestanden inclusief metadata.','New uploads become the active logo. Up to 3 images (PNG, JPG or WebP), 500 kB combined. Original files include metadata.'));
   msg.setAttribute('role','status');
   input.onchange=async()=>{
     const file=input.files[0];if(!file)return;
@@ -730,10 +668,8 @@ function artworkField(host,refresh){
      if(!type||file.type!=='image/'+type)throw Error('type');
      const v='data:image/'+type+';base64,'+to64(bytes);
      await prepareArt(v).pending;if(!input.isConnected)return;
-     snapshot();S.placements=artPositions(S);
-     const free=['back','pinky','thumb'].find(view=>!S.placements.some(p=>p.view===view))||'back';
-     if(list.length)S.extraArt=[...S.extraArt,v];else S.artwork=v;
-     S.placements.push(artDefault(free));editView(free);save();draw();refresh();
+     if(!list.length&&!confirmFlagChange('custom',S.flagPosition)){input.disabled=false;input.value='';if(generate)generate.disabled=false;return}
+     snapshot();S.artwork=v;S.extraArt=list;useLogo();save();draw();refresh();
     }catch{if(generate)generate.disabled=false;input.value='';input.disabled=false;msg.textContent=trShare('Kies een geldige PNG, JPG of WebP tot 500 kB en 25 megapixels.','Choose a valid PNG, JPG or WebP up to 500 kB and 25 megapixels.')}
   };
   field.append(input,msg);
@@ -800,22 +736,17 @@ shareStyle.textContent=`
 .ssk-art{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:14px;margin:14px 0;background:#f1f5f9;color:#14263d;border-radius:7px;text-align:left;overflow-wrap:anywhere}
 .ssk-art img{width:100%;height:100px;object-fit:contain;background:#fff}
 .ssk-art a{color:inherit;text-decoration:underline}
+.ssk-art .btn{width:100%;margin:0;min-height:40px;white-space:normal}
+.ssk-art .ssk-finger{color:#10213a;margin:0}
+.ssk-art .ssk-finger .opts{display:flex;flex-wrap:wrap;gap:6px}
+.ssk-art .ssk-finger button{flex:1;min-height:42px;background:#fff;color:#10213a;border:1px solid #aebaca}
+.ssk-art .ssk-finger button.is-on{color:#fff;background:#132742;border-color:#132742}
 .ssk-art input{width:100%;min-width:0;font:14px system-ui}
 .ssk-art input::file-selector-button{padding:9px;border:1px solid #c1ccda;border-radius:4px;background:white;color:#14263d;cursor:pointer}
 .ssk-share #ssk-result{display:block;box-sizing:border-box;width:100%;padding:12px 2px;background:#0b1c34;color:white;text-align:center;letter-spacing:0;font:600 clamp(14px,4vw,19px) monospace;border:0;border-radius:5px;margin:12px 0 6px}
 .ssk-share .btn-ghost,.ssk-art .btn-ghost{color:#10213a;background:#fff;border:1px solid #bac7d5}
 .ssk-share .btn-primary{background:#bb1432;color:#fff}
 .ssk-share .ssk-message:empty{display:none}
-.ssk-place{width:min(490px,96vw);padding:18px 22px}
-.ssk-place canvas{display:block;max-height:38dvh;max-width:100%;margin:12px auto 4px;touch-action:none;cursor:crosshair;background:#e4e9ef;border-radius:6px}
-.ssk-place canvas[hidden]{display:none}
-.ssk-place select{width:100%;padding:8px;color:#10213a;background:#fff;border:1px solid #aebaca;font-size:16px}
-.ssk-place label{display:grid;grid-template-columns:70px minmax(0,1fr) 44px;align-items:center;gap:6px;font:14px system-ui;min-height:40px}
-.ssk-place input[type=range]{width:100%;accent-color:#bb1432;appearance:auto;padding:0;cursor:pointer}
-.ssk-place output{text-align:right;font-variant-numeric:tabular-nums}
-.ssk-art .btn{width:100%;margin:0;min-height:40px;white-space:normal}
-.ssk-place .btn[disabled]{opacity:.5}
-.ssk-place p{font-size:13px}
 `;
 document.head.append(shareStyle);
 
@@ -1097,7 +1028,7 @@ function draw(target = ctx, highlight = S.step === 3) {
     if(signature===defaultPhoto && !Object.keys(R.views[S.view]?.assetErrors || {}).length)
       rememberPublic('default:'+view,image);
   } else R.draw(target,layerState(),S.bullet,selected,hasFlag(),isLefty());
-  drawArtwork(target,S,S.view);
+  drawMark(target,S,S.view,R);
   if (nameOnView(S, S.view)) {
     loadNameFont(S.thumbFont);
     paintNamePreview(target, S, S.view, R);
@@ -1388,12 +1319,12 @@ function renderStart(b) {
       if(!cv.isConnected) return;
       if (!image) {
         image = document.createElement('canvas'); image.width = DATA.w; image.height = DATA.h;
-        const prev = { colors: S.colors, bullet:S.bullet, flag:S.flag,
+        const prev = { colors: S.colors, bullet:S.bullet, flag:S.flag, artwork:S.artwork,
           flagPosition:S.flagPosition, part:S.part, materials:S.materials };
         // applyStarter fills colours in place; never lend it the live object.
         S.colors = { ...S.colors };
         try {
-          applyStarter(st, true);
+          S.artwork='';applyStarter(st, true);
           starterR.setFlag(flagArt(), null, S.flagPosition);
           starterR.draw(image.getContext('2d'), layerState(starterR.DATA, LAYER_TO_FIELD),
             S.bullet, null, hasFlag(), isLefty());
@@ -1616,8 +1547,10 @@ function applyStarter(st, quiet) {
   }
   if (st.bullet != null) S.bullet = st.bullet;
   // a national build comes with its flag on; every other starter clears it
-  S.flag = st.flag || null;
-  S.flagPosition = st.flagPosition === 'middle' ? 'middle' : 'index';
+  if(!S.artwork){
+    S.flag = st.flag || null;
+    S.flagPosition = st.flagPosition === 'middle' ? 'middle' : 'index';
+  }
   coupleFlagPanels();
   // Reset the shared hood/pad colour with the colourway; a later manual
   // choice remains independent until another starter is selected.
@@ -2136,11 +2069,13 @@ function renderPersonal(b) {
     v => { const changed = !!S.pinkyText.trim() !== !!v.trim(); S.pinkyText = v; editView('pinky'); draw(); return changed; }, false, 'text', null, 'pinky');
   if (S.pinkyText.trim()) pinky.appendChild(el('p', 'note', t('pinkyHint')));
   b.appendChild(pinky);
-  b.appendChild(cardField(t('flag'), FLAGS.map(f => ({
+  artworkField(b,()=>paint());
+  b.appendChild(cardField(S.artwork?trShare('Logo vervangen door','Replace logo with'):t('flag'), FLAGS.map(f => ({
     id: f.id, label: f[S.lang] || f.id, img: f.img
-  })), S.flag, v => {
+  })), S.artwork?null:S.flag, v => {
+    if(S.artwork&&!window.confirm(trShare('Je verwijdert hiermee je geüploade afbeeldingen uit dit ontwerp. Doorgaan?','This removes your uploads from this design. Continue?')))return;
     if (!confirmFlagChange(v,S.flagPosition)) { paint(); return; }
-    snapshot(); S.flag = v;
+    snapshot(); S.artwork='';S.extraArt=[]; S.flag = v;
     // one piece of leather now, so the two halves share a colour
     coupleFlagPanels();
     if (hasFlag()) S.view = 'back';
@@ -2148,7 +2083,7 @@ function renderPersonal(b) {
     draw(); paint();
   }, false));
   b.appendChild(el('p', 'note', t('flagPriceNote').replace('%s', money(PRICE_CENTS.flag))));
-  if (hasFlag()) b.appendChild(choiceField(t('flagPosition'), [
+  if (!S.artwork&&hasFlag()) b.appendChild(choiceField(t('flagPosition'), [
     { id: 'index', label: t('indexFinger') }, { id: 'middle', label: t('middleFinger') }
   ], S.flagPosition, v => {
     if (!confirmFlagChange(S.flag,v)) { paint(); return; }
@@ -2293,7 +2228,7 @@ function renderReview(b) {
   const commerceHost=document.createElement('div');b.appendChild(commerceHost);
   import('./commerce-ui.js').then(({mountCommerce})=>{
     if(commerceHost.isConnected)mountCommerce(commerceHost,{lang:S.lang,complete:!open.length,missingAction:open.length?{label:reviewAction(open[0]),go:()=>answerReviewQuestion(open[0])}:null,
-      getDesign:()=>{const design=structuredClone(S);delete design.artwork;delete design.extraArt;delete design.placements;return design},capture:()=>captureOrderViews(false),onParked:parkedGlove,
+      getDesign:()=>{const design=structuredClone(S);delete design.artwork;delete design.extraArt;return design},capture:()=>captureOrderViews(false),onParked:parkedGlove,
       onBusy:on=>busyOn(commerceHost.querySelector('.commerce-panel')||commerceHost).set(on)});
     reportPerformance();
   }).catch(()=>{commerceHost.textContent=S.lang==='nl'?'Bestelfunctie kon niet worden geladen. Probeer opnieuw.':'Ordering could not load. Please try again.';});
@@ -2312,14 +2247,14 @@ function renderReview(b) {
 
 async function captureOrderViews(showArt=true) {
   const snapshot=structuredClone(S),previews=[];
-  if(!showArt){snapshot.artwork='';snapshot.extraArt=[];snapshot.placements=[]}
+  if(!showArt){snapshot.artwork='';snapshot.extraArt=[]}
   const art=flagArt(),renderer=new GloveRenderer({...R.views.back,views:R.views});
   await renderer.preloadFlags(art?[art]:[]);
   for(const view of ['back','palm','thumb','pinky']) previews.push(await renderDesignView(snapshot,view,renderer));
   return previews;
 }
 /* One side of one design, drawn by its own renderer so the stage never moves. */
-async function renderDesignView(snapshot,view,renderer,editor=false) {
+async function renderDesignView(snapshot,view,renderer) {
   const web=WEBS.find(w=>w.id===snapshot.webType),art=(FLAGS.find(f=>f.id===snapshot.flag)||{}).art||null;
   {
     const bundle=R.views[view];
@@ -2344,9 +2279,10 @@ async function renderDesignView(snapshot,view,renderer,editor=false) {
     const canvas=document.createElement('canvas');canvas.width=D.w;canvas.height=D.h;
     const context = canvas.getContext('2d');
     renderer.draw(context,state,snapshot.bullet,null,hasFlag(snapshot),/^L/.test(snapshot.hand));
-    if(editor)return {canvas};
-    await Promise.all(artList(snapshot).map(src=>prepareArt(src).pending));
-    drawArtwork(context,snapshot,view);
+    if(snapshot.artwork&&view==='back'){
+      await prepareArt(snapshot.artwork).pending;
+      drawMark(context,snapshot,view,renderer);
+    }
     paintNamePreview(context, snapshot, view, renderer);
     const notes=availability.note?[vt(availability.note)]:[];
     notes.push(snapshot.lang==='nl'?`Maat ${snapshot.size} wordt besteld; de afbeelding toont een representatieve maat.`:`Size ${snapshot.size} is ordered; this image shows a representative size.`);
@@ -2567,10 +2503,11 @@ function specRows() {
   push(t('circle'), active('circle') ? S.circle : null);
   push(t('numberColor'), active('numberColor') ? embName(S.numberColor) : null);
   const flagLabel = FLAGS.find(f=>f.id===S.flag)?.[L] || S.flag;
-  push(t('flag'), S.flag === 'Other Flag'
+  if(S.artwork)push(trShare('Eigen logo','Custom logo'),trShare('Voorbeeld voor Pim','Preview for Pim'));
+  else push(t('flag'), S.flag === 'Other Flag'
     ? `${flagLabel}: ${S.flagOther.trim() || '—'} (${t(S.flagOther.trim() ? 'flagPending' : 'flagOtherNeeded')})`
     : flagLabel);
-  if (hasFlag()) push(t('flagPosition'), t(S.flagPosition === 'middle' ? 'middleFinger' : 'indexFinger'));
+  if (hasFlag()) push(S.artwork?logoPlace():t('flagPosition'), t(S.flagPosition === 'middle' ? 'middleFinger' : 'indexFinger'));
   rows.push(['#', t('pricing')]);
   const price = priceBreakdown();
   push(t('baseGlove'), money(price.base));
@@ -2785,7 +2722,7 @@ async function cardBlob() {
 /* ---------------------------------------------------------------- sheet */
 let sheetReturnFocus;
 async function readyForExport() {
-  await Promise.all(artList(S).map(src=>prepareArt(src).pending));
+  if(S.artwork)await prepareArt(S.artwork).pending;
   for (;;) {
     const selected = selectedAssets();
     try {
@@ -2944,7 +2881,7 @@ function parkedGlove(saved, items) {
 function startOver() {
   snapshot();
   const keepers = { lang: S.lang, name: S.name, phone: S.phone };
-  Object.assign(S, { placements:[],artwork:'',extraArt:[], step: 0, part: 'web', bullet: 7, view: 'back', colors: {}, materials: {}, hand: null, size: '11.75"',
+  Object.assign(S, { artwork:'',extraArt:[], step: 0, part: 'web', bullet: 7, view: 'back', colors: {}, materials: {}, hand: null, size: '11.75"',
     pad: 'None', webType: NATIVE_WEB, thumbText: '', thumbLogo: 'Silver', thumbFont: null, thumbMain: null, thumbOutline: null,
     thumbNumber: '', circle: null, numberColor: null, flag: null, flagPosition: 'index', flagOther: '', pinkyText: '',
     personalCheck: false, startId: STARTERS[0].id, picked: {} }, keepers);
@@ -3504,7 +3441,7 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
   const search = query.toString();
   if (h || search !== location.search.slice(1)) history.replaceState(null, '', location.pathname + (search ? '?' + search : ''));
 
-  await Promise.allSettled(artList(S).map(src=>prepareArt(src).pending));
+  if(S.artwork)await Promise.allSettled([prepareArt(S.artwork).pending]);
   const cv = $('#glove');
   const VIEW_ORDER = ['back', 'thumb', 'palm', 'pinky'];
   const shownViews = () => VIEW_ORDER.filter(v => v === 'back' || R.hasView(v));
@@ -3516,7 +3453,7 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
     const w = WEBS.find(x => x.id === S.webType);
     if (!R.hasView(v) || !viewAvailability(v, w).ok || R.views[v]?.ready === false) return null;
     const cached = nativeFrames.get(nativeFrameKey(v === 'thumb' && thumbEstimatedViewOf(w) || v));
-    if (cached && !nameOnView(S, v) && !artPositions(S).some(p=>p.view===v)) return cached;
+    if (cached && !nameOnView(S, v) && !(S.artwork && v==='back')) return cached;
     const keep = S.view;
     try { const c = document.createElement('canvas'); S.view = v; draw(c.getContext('2d'), false); return c; }
     catch { return null; }
