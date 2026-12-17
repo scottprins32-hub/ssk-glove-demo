@@ -45,8 +45,12 @@ Activate the registered SSK recipient through the proper invitation/sign-in proc
 Read-only investigation of [run 49924401647](https://github.com/scottprins32-hub/ssk-glove-demo/actions/runs/49924401647):
 the HTTP request succeeded; the final jq assertion failed because the worker returned
 `{failed:1,awaiting_checkout:2}` while both mail flags were true. The old response/log
-did not include a phase or error category, so neither the specific failing row nor its
-root cause is established. The later [run 50020132874](https://github.com/scottprins32-hub/ssk-glove-demo/actions/runs/50020132874)
+did not include a phase or error category. A read-only query of Base44 production
+function logs for 22:45–22:48 UTC on 16 December located one error at 22:46:44.203 UTC:
+`phase=verify_order`, `name=Error`. The failure was during CCV order verification,
+before packet building or mail delivery. No verification check or upstream status was
+logged; the precise cause (e.g. transient CCV failure vs other verification error) and
+specific failing row remain unconfirmed. The later [run 50020132874](https://github.com/scottprins32-hub/ssk-glove-demo/actions/runs/50020132874)
 at 10:24 CET returned `{awaiting_checkout:3}` with both flags true. This is not a
 mail delivery confirmation; native configuration readiness is not an inbox check.
 
@@ -75,7 +79,9 @@ mail delivery confirmation; native configuration readiness is not an inbox check
 
 Offline checks: `node --test scripts/test_production_packets.mjs` (injects only
 fictional CCV/storage/SMTP/native/Resend dependencies and blocks default fetch).
-The suite checks the committed deploy copies against their canonical sources.
+All 40 tests passed; the suite checks the committed deploy copies against their canonical sources.
+The workflow shell also passed six offline mock-curl cases: awaiting checkout, failure,
+uncertain, exhausted, sent, and a request timeout without replay.
 Before deployment, verify the Base44 SDK's atomic nested-filter updateMany
 semantics on an isolated staging entity (including claim collisions and missing
 fields), then verify the exact storage/packet hash round trip in staging with
