@@ -148,7 +148,7 @@ const QUESTIONS = [
 ];
 
 const S = {
-  artwork:'', lang: 'nl', step: 0, part: 'web', bullet: 7,
+  extraArt:[], artwork:'', lang: 'nl', step: 0, part: 'web', bullet: 7,
   view: 'back',
   colors: {}, materials: {}, hand: null, size: '11.75"', position: null, pad: null, webType: NATIVE_WEB,
   thumbText: '', thumbLogo: 'Silver', thumbFont: null, thumbMain: null, thumbOutline: null,
@@ -314,6 +314,7 @@ function cleanState(o) {
 
   const clean = {
     artwork:validArt(o.artwork),
+    extraArt:validArt(o.artwork)&&Array.isArray(o.extraArt)?o.extraArt.slice(0,2).map(validArt).filter(Boolean):[],
     lang: o.lang === 'en' ? 'en' : 'nl',
     part: COLOUR_ORDER.includes(o.part) ? o.part : 'web',
     // A badge that no longer exists, or is switched off, becomes unanswered:
@@ -451,7 +452,7 @@ function applyPasted(text) {
   if (d.ambiguous) return 'ambiguous';
   const bi = d.bulletName == null ? -1
     : DATA.bullets.findIndex((b) => b.name === d.bulletName);
-  const next = { ...S, artwork:'', colors: current ? d.colors : { ...S.colors, ...d.colors },
+  const next = { ...S, artwork:'',extraArt:[], colors: current ? d.colors : { ...S.colors, ...d.colors },
                  bullet: bi < 0 ? null : bi };
   if (current) {
     next.flagPosition = (modern || isV3(text)) ? d.flagPosition : 'index';
@@ -505,6 +506,7 @@ async function exchange(id,body){
 let sharedCopy=null;
 function shareContent(){
  const value=cleanState(S);
+ delete value.view;delete value.part;
  delete value.name;delete value.phone;
  return JSON.stringify({...value,schemaVersion:1});
 }
@@ -532,6 +534,8 @@ async function openCopy(id){
  if(!design||(raw.artwork&&!design.artwork))throw Error('invalid');
  for(const k of PRIVATE)delete design[k];
  if(design.artwork)await checkArt(design.artwork);
+ if((raw.extraArt?.length||0)!==design.extraArt.length)throw Error('invalid');
+ for(const a of design.extraArt)await checkArt(a);
  return {design,id,expires:Date.parse(result.expires)};
 }
 function acceptCopy(copy){
@@ -557,29 +561,32 @@ function artworkField(host,refresh){
  const title=shareNode('strong',trShare('Eigen logo of vlag','Your logo or flag'));
  const info=shareNode('p',trShare('Bijlage voor Pim. Bespreek plaatsing en prijs met hem. De bijlage wordt niet automatisch meebesteld.','Attachment for Pim. Ask him about placement and pricing. It is not included in the order.'));
  field.append(title,info);
- if(S.artwork){
-  const img=shareNode('img');img.src=S.artwork;img.alt=title.textContent;
-  const dl=shareNode('a',trShare('Download afbeelding','Download image'));dl.href=S.artwork;
-  dl.download='SSK-logo.'+S.artwork.split(';')[0].split('/')[1];
+ const list=[S.artwork,...S.extraArt].filter(Boolean);
+ for(const [idx,image] of list.entries()){
+  const img=shareNode('img');img.src=image;img.alt=title.textContent;
+  const dl=shareNode('a',trShare('Download afbeelding','Download image'));dl.href=image;
+  dl.download='SSK-logo-'+(idx+1)+'.'+image.split(';')[0].split('/')[1];
   const remove=shareNode('button',trShare('Verwijder','Remove'),'btn btn-ghost');
-  remove.onclick=()=>{snapshot();S.artwork='';save();refresh()};
+  remove.onclick=()=>{snapshot();list.splice(idx,1);S.artwork=list[0]||'';S.extraArt=list.slice(1);save();refresh()};
   field.append(img,dl,remove);
- }else{
+ }
+ if(list.length<3){
   const input=shareNode('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.setAttribute('aria-label',title.textContent);
-  const msg=shareNode('small',trShare('PNG, JPG of WebP tot 500 kB. Deel alleen bestanden die je mag delen.','PNG, JPG or WebP up to 500 kB. Only use files you can share.'));
+  const msg=shareNode('small',trShare('Max. 3 afbeeldingen (PNG, JPG of WebP), samen 500 kB. Je deelt de originele bestanden inclusief metadata.','Up to 3 images (PNG, JPG or WebP), 500 kB combined. Original files include metadata.'));
   msg.setAttribute('role','status');
   input.onchange=async()=>{
     const file=input.files[0];if(!file)return;
     input.disabled=true;
+    const generate=$('#ssk-create');if(generate)generate.disabled=true;
     try{
-     if(file.size>500000)throw Error('size');
+     if(file.size+list.reduce((sum,v)=>sum+atob(v.split(',')[1]).length,0)>500000)throw Error('size');
      const bytes=new Uint8Array(await file.arrayBuffer());
      const type=bytes[0]===137&&bytes[1]===80?'png':bytes[0]===255&&bytes[1]===216?'jpeg':String.fromCharCode(...bytes.slice(8,12))==='WEBP'?'webp':'';
      if(!type||file.type!=='image/'+type)throw Error('type');
      const v='data:image/'+type+';base64,'+to64(bytes);
      await checkArt(v);if(!input.isConnected)return;
-     snapshot();S.artwork=v;save();refresh();
-    }catch{input.value='';input.disabled=false;msg.textContent=trShare('Kies een geldige PNG, JPG of WebP tot 500 kB en 25 megapixels.','Choose a valid PNG, JPG or WebP up to 500 kB and 25 megapixels.')}
+     snapshot();if(list.length)S.extraArt=[...S.extraArt,v];else S.artwork=v;save();refresh();
+    }catch{if(generate)generate.disabled=false;input.value='';input.disabled=false;msg.textContent=trShare('Kies een geldige PNG, JPG of WebP tot 500 kB en 25 megapixels.','Choose a valid PNG, JPG or WebP up to 500 kB and 25 megapixels.')}
   };
   field.append(input,msg);
  }
@@ -1074,6 +1081,57 @@ const shippedStarter = st => {
 const starterImages = new Map();
 let starterRenderer, starterObserver;
 const previewTask = callback => requestAnimationFrame(callback);
+let pendingPaste='';
+function openDesignField(){
+  const f = el('div', 'field hero-open');
+  f.appendChild(el('span', 'field-lab', t('open')));
+  const row = el('div', 'opts');
+  const inp = el('input'); inp.type = 'text'; inp.placeholder = t('paste');
+  inp.style.flex = '1 1 200px';
+  inp.setAttribute('aria-label', t('paste'));
+  const feedback = el('p', 'note'); feedback.setAttribute('role', 'status');
+  const go = el('button', 'btn btn-ghost', t('open')); go.type = 'button';
+  inp.maxLength=950000;
+  inp.value=pendingPaste;
+  inp.oninput=()=>{pendingPaste=inp.value};
+  inp.autocomplete='off';inp.autocapitalize='characters';inp.spellcheck=false;
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go.click()}});
+  go.onclick = async () => {
+    const raw = inp.value.trim();
+    const id=parseShare(raw);
+    if(id){
+      go.disabled=inp.disabled=true;
+      feedback.textContent=trShare('Ontwerp openen…','Opening design…');
+      try{
+        const copy=await openCopy(id);
+        if(!inp.isConnected)return;
+        pendingPaste='';snapshot();acceptCopy(copy);draw();paint();window.scrollTo(0,0);
+      }catch(e){feedback.textContent=shareError(e);inp.setAttribute('aria-invalid','true')}
+      finally{go.disabled=inp.disabled=false}
+      return;
+    }
+    const hash = raw.includes('#') ? raw.slice(raw.indexOf('#') + 1) : '';
+    const restored = hash ? cleanSharedState(decodeState(hash)) : null;
+    if (restored) {
+      pendingPaste=''; snapshot();
+      for (const k of PRIVATE) delete restored[k];
+      Object.assign(S, restored); draw(); paint(); return;
+    }
+    const r = hash ? 'bad' : applyPasted(raw);
+    if (r !== 'ok') {
+      inp.setAttribute('aria-invalid', 'true');
+      feedback.textContent = t(hash ? 'invalidDesign' : r === 'ambiguous' ? 'codeAmbiguous' : 'codeBad');
+      return;
+    }
+    pendingPaste='';inp.removeAttribute('aria-invalid');
+    draw(); paint();
+    const notice = $('#body [role="status"]');
+    if (notice) notice.textContent = t((isV5(raw) || isV4(raw) || isV3(raw) || isV2(raw)) ? 'codeNoText' : 'legacyNotice');
+  };
+  row.append(inp, go);
+  f.append(row, feedback);
+  return f;
+}
 function renderStart(b) {
   starterObserver?.disconnect();
   // Starter cards always show the back and never mutate the active view.
@@ -1098,6 +1156,10 @@ function renderStart(b) {
   more.type = 'button'; more.dataset.key = 'hero|more';
   more.onclick = () => document.getElementById('front-choose')?.scrollIntoView({ block: 'start', behavior: frontScroll() });
   const acts = el('div', 'hero-acts'); acts.append(start, more);
+  const jump=shareNode('button',trShare('Code openen','Open code'),'hero-more');
+  jump.id='open-design';
+  jump.onclick=()=>{const i=$('.hero-open input');i.focus({preventScroll:true});i.scrollIntoView({block:'center'})};
+  acts.append(jump);
   hero.appendChild(acts);
   b.appendChild(hero);
   // The front page: the start step reads as a website. Gloves to start from,
@@ -1213,50 +1275,7 @@ function renderStart(b) {
     pendingStarters.forEach(([cv]) => observer.observe(cv));
   });
 
-  const f = el('div', 'field hero-open');
-  f.appendChild(el('span', 'field-lab', t('open')));
-  const row = el('div', 'opts');
-  const inp = el('input'); inp.type = 'text'; inp.placeholder = t('paste');
-  inp.style.flex = '1 1 200px';
-  inp.setAttribute('aria-label', t('paste'));
-  const feedback = el('p', 'note'); feedback.setAttribute('role', 'status');
-  const go = el('button', 'btn btn-ghost', t('open')); go.type = 'button';
-  inp.maxLength=950000;
-  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go.click()}});
-  go.onclick = async () => {
-    const raw = inp.value.trim();
-    const id=parseShare(raw);
-    if(id){
-      go.disabled=inp.disabled=true;
-      feedback.textContent=trShare('Ontwerp openen…','Opening design…');
-      try{
-        const copy=await openCopy(id);
-        if(!inp.isConnected)return;
-        snapshot();acceptCopy(copy);draw();paint();window.scrollTo(0,0);
-      }catch(e){feedback.textContent=shareError(e);inp.setAttribute('aria-invalid','true')}
-      finally{go.disabled=inp.disabled=false}
-      return;
-    }
-    const hash = raw.includes('#') ? raw.slice(raw.indexOf('#') + 1) : '';
-    const restored = hash ? cleanSharedState(decodeState(hash)) : null;
-    if (restored) {
-      snapshot();
-      for (const k of PRIVATE) delete restored[k];
-      Object.assign(S, restored); draw(); paint(); return;
-    }
-    const r = hash ? 'bad' : applyPasted(raw);
-    if (r !== 'ok') {
-      inp.setAttribute('aria-invalid', 'true');
-      feedback.textContent = t(hash ? 'invalidDesign' : r === 'ambiguous' ? 'codeAmbiguous' : 'codeBad');
-      return;
-    }
-    inp.removeAttribute('aria-invalid');
-    draw(); paint();
-    const notice = $('#body [role="status"]');
-    if (notice) notice.textContent = t((isV5(raw) || isV4(raw) || isV3(raw) || isV2(raw)) ? 'codeNoText' : 'legacyNotice');
-  };
-  row.append(inp, go);
-  f.append(row, feedback);
+  const f = openDesignField();
   const end = frontSection('front-dark front-end', null, t('frontEndTitle'));
   const begin = el('button', 'btn btn-primary', `${t('heroStart')} →`);
   begin.type = 'button'; begin.dataset.key = 'front|start';
@@ -1449,6 +1468,9 @@ function applyStarter(st, quiet) {
 
 /* --------------------------------------------------------------- 2. fit */
 function renderFit(b) {
+  const panel=shareNode('details'); panel.style.marginBottom='12px';
+  const trigger=shareNode('summary',trShare('Code openen','Open code'),'btn btn-ghost');
+  panel.append(trigger,openDesignField());b.append(panel);
   b.appendChild(choiceField(t('hand'), HANDS.map(h => ({
     id: h.id, label: h[S.lang], sub: h.sub[S.lang]
   })), S.hand, v => { snapshot(); S.hand = v; draw(); paint(); }, true));
@@ -2112,7 +2134,7 @@ function renderReview(b) {
   const commerceHost=document.createElement('div');b.appendChild(commerceHost);
   import('./commerce-ui.js').then(({mountCommerce})=>{
     if(commerceHost.isConnected)mountCommerce(commerceHost,{lang:S.lang,complete:!open.length,missingAction:open.length?{label:reviewAction(open[0]),go:()=>answerReviewQuestion(open[0])}:null,
-      getDesign:()=>{const design=structuredClone(S);delete design.artwork;return design},capture:captureOrderViews,onParked:parkedGlove,
+      getDesign:()=>{const design=structuredClone(S);delete design.artwork;delete design.extraArt;return design},capture:captureOrderViews,onParked:parkedGlove,
       onBusy:on=>busyOn(commerceHost.querySelector('.commerce-panel')||commerceHost).set(on)});
     reportPerformance();
   }).catch(()=>{commerceHost.textContent=S.lang==='nl'?'Bestelfunctie kon niet worden geladen. Probeer opnieuw.':'Ordering could not load. Please try again.';});
@@ -2758,7 +2780,7 @@ function parkedGlove(saved, items) {
 function startOver() {
   snapshot();
   const keepers = { lang: S.lang, name: S.name, phone: S.phone };
-  Object.assign(S, { artwork:'', step: 0, part: 'web', bullet: 7, view: 'back', colors: {}, materials: {}, hand: null, size: '11.75"',
+  Object.assign(S, { artwork:'',extraArt:[], step: 0, part: 'web', bullet: 7, view: 'back', colors: {}, materials: {}, hand: null, size: '11.75"',
     pad: 'None', webType: NATIVE_WEB, thumbText: '', thumbLogo: 'Silver', thumbFont: null, thumbMain: null, thumbOutline: null,
     thumbNumber: '', circle: null, numberColor: null, flag: null, flagPosition: 'index', flagOther: '', pinkyText: '',
     personalCheck: false, startId: STARTERS[0].id, picked: {} }, keepers);
@@ -3074,6 +3096,8 @@ function paint(rebuildBody = true) {
     const keepPage = wasStep === S.step ? document.scrollingElement.scrollTop : null;
     // The front page scrolls as a whole, not inside the panel.
     const wrap = document.querySelector('.wrap'), keepWrap = wasStep === S.step ? wrap.scrollTop : 0;
+    const codeBox=b.querySelector('.hero-open input');
+    if(codeBox) pendingPaste=wasStep===S.step?codeBox.value:'';
     b.textContent = ''; st.render(b); b.scrollTop = keep; wrap.scrollTop = keepWrap;
     // The palette and the part pills are one tab stop each; the arrow keys
     // move inside them. Thirty swatches as thirty stops put the next step
@@ -3309,7 +3333,7 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
   // page) links past the front page: ?step=2 opens the fit step. Read once and
   // taken out of the address, so a reload stays where the visitor got to.
   const query = new URLSearchParams(location.search), entry = Number(query.get('step'));
-  if (query.has('step')) {
+  if (!incoming && query.has('step')) {
     if (Number.isInteger(entry) && entry >= 1 && entry <= STEPS.length) S.step = entry - 1;
     query.delete('step');
   }
@@ -3439,7 +3463,7 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
     starterFlagsReady = true;
     // Flag selection keeps its own decoded callback; only starter cards need
     // refreshing when the complete flag set becomes available.
-    if (S.step === 0) paint();
+    if (S.step === 0 && !pendingPaste && !document.activeElement?.closest('.hero-open')) paint();
   });
   // The selected back is decoded and drawn. Prepare angles while starter
   // cards render, at low network priority; a customer may switch immediately.
