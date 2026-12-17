@@ -24,9 +24,9 @@ Deno.serve(async req=>{
   const table=createClientFromRequest(req).asServiceRole.entities.GloveShare;
   const now=Date.now();
   if(body.action==='read'){
-    const [row]=await table.filter({lookup},'-created_date',1);
+    const rows=await table.filter({lookup},'-created_date',18);const row=rows[0];
     if(!row||!(Date.parse(row.expires_at)>now))return reply(404);
-    return reply(200,{payload:row.payload,expires:row.expires_at});
+    return reply(200,{payload:row.payload.startsWith('v1:')?rows.map(r=>r.payload).sort().map(s=>s.slice(6)).join(''):row.payload,expires:row.expires_at});
   }
   const payload=body.payload;
   if(body.action!=='save'||typeof payload!=='string'||payload.length<60||payload.length>limit||!/^[a-zA-Z0-9+/]+={0,2}$/.test(payload))return reply(400);
@@ -36,11 +36,16 @@ Deno.serve(async req=>{
   if((await table.filter({bucket},'-created_date',30,0,['id'])).length>=30)return reply(429);
   if((await table.filter({lookup},'-created_date',1,0,['id'])).length)return reply(409);
   const expires_at=new Date(now+90*86400000).toISOString();
-  await table.create({lookup,payload,bucket,expires_at});
+  const records=[];
+  for(let offset=0;offset<payload.length;offset+=60000){
+    const part=records.length;
+    records.push({lookup,payload:'v1:'+String(part).padStart(2,'0')+':'+payload.slice(offset,offset+60000),bucket:part?'part-'+bucket:bucket,expires_at});
+  }
+  for(let i=0;i<records.length;i+=4)await table.bulkCreate(records.slice(i,i+4));
   try{
-    const old=await table.filter({expires_at:{$lt:new Date(now).toISOString()}},'expires_at',3,0,['id','expires_at']);
+    const old=await table.filter({expires_at:{$lt:new Date(now).toISOString()}},'expires_at',18,0,['id','expires_at']);
     for(const r of old)if(Date.parse(r.expires_at)<now)await table.delete(r.id);
   }catch{}
   return reply(200,{expires:expires_at});
- }catch{return reply(503)}
+ }catch(e){return reply(503,{upstream:e?.status||e?.response?.status||0})}
 });
