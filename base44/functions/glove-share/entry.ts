@@ -2,7 +2,7 @@ import {createClientFromRequest} from 'npm:@base44/sdk@0.8.54';
 const APP='6acecad7d76f2c87da8db964';
 const host='https://ssk-glove-configurator-da8db964.base44.app';
 const allowed=new Set([host,'https://scottprins32-hub.github.io','https://sskeurope.com','https://www.sskeurope.com']);
-const limit=960000;
+const limit=915000;
 Deno.serve(async req=>{
  const origin=req.headers.get('Origin')||'';
  const headers={'Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Origin':allowed.has(origin)?origin:host,'Access-Control-Allow-Headers':'Content-Type, X-App-Id','Access-Control-Allow-Methods':'POST, OPTIONS'};
@@ -24,7 +24,7 @@ Deno.serve(async req=>{
   const table=createClientFromRequest(req).asServiceRole.entities.GloveShare;
   const now=Date.now();
   if(body.action==='read'){
-    const rows=await table.filter({lookup},'-created_date',18);const row=rows[0];
+    const rows=await table.filter({lookup},'-created_date',70);const row=rows[0];
     if(!row||!(Date.parse(row.expires_at)>now))return reply(404);
     return reply(200,{payload:row.payload.startsWith('v1:')?rows.map(r=>r.payload).sort().map(s=>s.slice(6)).join(''):row.payload,expires:row.expires_at});
   }
@@ -37,14 +37,14 @@ Deno.serve(async req=>{
   if((await table.filter({lookup},'-created_date',1,0,['id'])).length)return reply(409);
   const expires_at=new Date(now+90*86400000).toISOString();
   const records=[];
-  for(let offset=0;offset<payload.length;offset+=60000){
+  for(let offset=0;offset<payload.length;offset+=15000){
     const part=records.length;
-    records.push({lookup,payload:'v1:'+String(part).padStart(2,'0')+':'+payload.slice(offset,offset+60000),bucket:part?'part-'+bucket:bucket,expires_at});
+    records.push({lookup,payload:'v1:'+String(part).padStart(2,'0')+':'+payload.slice(offset,offset+15000),bucket:part?'part-'+bucket:bucket,expires_at});
   }
-  for(let i=0;i<records.length;i+=4)await table.bulkCreate(records.slice(i,i+4));
+  for(let i=0;i<records.length;i+=12)await table.bulkCreate(records.slice(i,i+12));
   try{
-    const old=await table.filter({expires_at:{$lt:new Date(now).toISOString()}},'expires_at',18,0,['id','expires_at']);
-    for(const r of old)if(Date.parse(r.expires_at)<now)await table.delete(r.id);
+    const old=await table.filter({expires_at:{$lt:new Date(now).toISOString()}},'expires_at',70,0,['id','expires_at']);
+    await Promise.all(old.filter(r=>Date.parse(r.expires_at)<now).slice(0,6).map(r=>table.delete(r.id)));
   }catch{}
   return reply(200,{expires:expires_at});
  }catch(e){return reply(503,{upstream:e?.status||e?.response?.status||0})}
