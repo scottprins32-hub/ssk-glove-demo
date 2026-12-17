@@ -39,3 +39,45 @@ Two initial issues found by independent review were corrected: ambiguous acknowl
 Live native preparation for existing order 28803 succeeded. Sending was refused with HTTP 422: the recipient is not a registered app user and this app has no verified custom domain. The legitimate role-user provision alone does not satisfy this provider requirement. No user verification state was fabricated and no provider restriction was bypassed. Native sending is OFF and the workflow remains inactive while the one-time mailbox activation is pending. No successful send or inbox receipt has been established.
 
 Activate the registered SSK recipient through the proper invitation/sign-in process, or configure a verified custom domain/SMTP sender. Only after an accepted live send, enable the sender flag and the workflow. Do not confuse app-user provisioning with successful recipient activation.
+
+## 17 December 2026 — proposed hardening (not deployed)
+
+Read-only investigation of [run 49924401647](https://github.com/scottprins32-hub/ssk-glove-demo/actions/runs/49924401647):
+the HTTP request succeeded; the final jq assertion failed because the worker returned
+`{failed:1,awaiting_checkout:2}` while both mail flags were true. The old response/log
+did not include a phase or error category, so neither the specific failing row nor its
+root cause is established. The later [run 50020132874](https://github.com/scottprins32-hub/ssk-glove-demo/actions/runs/50020132874)
+at 10:24 CET returned `{awaiting_checkout:3}` with both flags true. This is not a
+mail delivery confirmation; native configuration readiness is not an inbox check.
+
+- Scheduled results now include up to three structured, allowlisted diagnostics:
+  status, phase, error code, known CCV verification check, numeric HTTP status,
+  failure count and next attempt time (when applicable). No order IDs, private
+  URLs, provider response text or raw stack frames go into Actions logs.
+- Safe pre-send failures and explicit non-delivery use persistent backoff of
+  5, 15, 60 and 180 minutes (five attempts total). `retry_exhausted` is visible in
+  the admin list and fails the current workflow; it is excluded from further
+  automated processing. A later successful checkout check resets cart retry
+  history. Awaiting checkout remains a normal 15-minute deferral.
+- Compare-and-swap checks the revision, claim and state; stale claims are revoked.
+  The exact packet/signature, manifest and message index receipts are persisted
+  before/through transmission. A changed packet cannot silently reuse a stale
+  file pointer. After any potentially accepted send or lost receipt, stop and
+  reconcile — never resend on a timeout or unknown provider response. Existing
+  signatures/idempotency keys are unchanged. Existing saved packets without a
+  hash must match the authoritative manifest and are hashed before transmission.
+- The scheduler POST itself is never retried. A red Actions run is an alert,
+  not permission to resend the job. Inspect the private admin state first.
+  For `uncertain`, require provider/recipient evidence for **each** affected part
+  before any manual reconciliation. For `retry_exhausted`, investigate the reason
+  and confirm any partial receipts before an authorized, separately reviewed
+  reset. Never delete existing delivery records, claims or receipts to force mail.
+
+Offline checks: `node --test scripts/test_production_packets.mjs` (injects only
+fictional CCV/storage/SMTP/native/Resend dependencies and blocks default fetch).
+The suite checks the committed deploy copies against their canonical sources.
+Before deployment, verify the Base44 SDK's atomic nested-filter updateMany
+semantics on an isolated staging entity (including claim collisions and missing
+fields), then verify the exact storage/packet hash round trip in staging with
+outbound mail disabled. A shared production app or live CCV orders must not be
+used for this validation. Do not deploy merely because the fixture suite is green.

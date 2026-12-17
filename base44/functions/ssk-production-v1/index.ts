@@ -1,7 +1,7 @@
 import{createClientFromRequest}from'npm:@base44/sdk@0.8.59';
 import nodemailer from'npm:nodemailer@10.3.1';
 import{createCcv}from'./lib/ccv.js';
-import{createProductionWorker,productionBundle}from'./lib/worker.js';
+import{createProductionWorker,productionBundle,productionDiagnostic}from'./lib/worker.js';
 import{productionStore}from'./lib/production-store.js';
 import{createMailer}from'./lib/mailer.js';
 import{buildFactoryPacket}from'./lib/packet.bundle.js';
@@ -17,7 +17,7 @@ async function matchesSchedulerToken(received:string, expected:string|undefined)
 }
 Deno.serve(async request=>{
  const origin=request.headers.get('Origin'),allowed=new Set(['https://ssk-glove-configurator-da8db964.base44.app','https://base44.app']);
- const cors={'Vary':'Origin','Access-Control-Allow-Origin':origin&&allowed.has(origin)?origin:'null','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-App-Id','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-SSK-Production-Build':'order-mail-scheduler-r02'};
+ const cors={'Vary':'Origin','Access-Control-Allow-Origin':origin&&allowed.has(origin)?origin:'null','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-App-Id','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-SSK-Production-Build':'order-mail-scheduler-r03'};
  const json=(value:unknown,options:any={})=>Response.json(value,{...options,headers:{...cors,...(options.headers||{})}});
  if(origin&&!allowed.has(origin))return json({error:'origin_denied'},{status:403});
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
@@ -45,13 +45,15 @@ Deno.serve(async request=>{
   const bounded=async(p,ms)=>{let timer;try{return await Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('packet_storage_timeout')),ms);})]);}finally{clearTimeout(timer);}};
   const files={async save(name,data){const result=await bounded(client.asServiceRole.integrations.Core.UploadPrivateFile({file:new File([JSON.stringify(data)],name,{type:'application/json'})}),40000);if(typeof result.file_uri!=='string')throw Error('packet_storage_failed');return result.file_uri;},async read(uri){if(typeof uri!=='string'||!uri.startsWith('mp/private/'+APP_ID+'/'))throw Error('packet_storage_invalid');const result=await bounded(client.asServiceRole.integrations.Core.CreateFileSignedUrl({file_uri:uri,expires_in:300}),20000);const url=new URL(result.signed_url);if(url.protocol!=='https:'||url.origin!=='https://media.base44.com'||!url.pathname.startsWith('/files/private/'+APP_ID+'/'))throw Error('packet_storage_invalid');const response=await fetch(url.href,{headers:{Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('packet_storage_failed');const raw=await response.text();if(raw.length>120000000)throw Error('packet_storage_too_large');return JSON.parse(raw);}};
   const worker=createProductionWorker({store,ccv,buildPacket:async input=>{const packet=await buildFactoryPacket(input);return mailer.provider==='base44'?nativeDelivery(packet):packet;},files,mailer,onError:detail=>console.error('SSK production phase',JSON.stringify(detail))});
-  if(input.action==='list'){const offset=Number.isSafeInteger(input.offset)&&input.offset>=0&&input.offset<=10000?input.offset:0;const rows=await client.asServiceRole.entities.GloveOrderDraft.filter({status:{$in:['ready','ordered']},ccv_order_id:{$gt:0}},'-created_date',50,offset,['id','reference','ccv_order_id','bundle','production_delivery']);return json({orders:rows.filter(r=>productionBundle(r)[0]===r.id).map(r=>({id:r.id,reference:r.reference,orderId:r.ccv_order_id,designs:productionBundle(r).length,state:r.production_delivery?.state||'unchecked',orderNumber:r.production_delivery?.order_number||null,error:r.production_delivery?.error||null,packetReady:!!r.production_delivery?.file_uri})),nextOffset:rows.length===50?offset+50:null});}
+  if(input.action==='list'){const offset=Number.isSafeInteger(input.offset)&&input.offset>=0&&input.offset<=10000?input.offset:0;const rows=await client.asServiceRole.entities.GloveOrderDraft.filter({status:{$in:['ready','ordered']},ccv_order_id:{$gt:0}},'-created_date',50,offset,['id','reference','ccv_order_id','bundle','production_delivery']);return json({orders:rows.filter(r=>productionBundle(r)[0]===r.id).map(r=>({id:r.id,reference:r.reference,orderId:r.ccv_order_id,designs:productionBundle(r).length,state:r.production_delivery?.state||'unchecked',orderNumber:r.production_delivery?.order_number||null,error:r.production_delivery?.error||null,retryCount:r.production_delivery?.retry_count||0,nextAttemptAt:r.production_delivery?.next_attempt_at||null,diagnostic:r.production_delivery?.diagnostic||null,packetReady:!!r.production_delivery?.file_uri})),nextOffset:rows.length===50?offset+50:null});}
   if(input.action==='config')return json({provider:mailer.provider,mailConnected:mailer.ready,emailEnabled:mailer.enabled,recipient:mailer.recipient});
   if(input.action==='scan'){
    const results=await worker.scan();
    if(scheduled){
     const counts:Record<string,number>={};for(const row of results)counts[row.status]=(counts[row.status]||0)+1;
-    return json({counts,mailConnected:mailer.ready,emailEnabled:mailer.enabled});
+    // Public Actions logs must contain no IDs, order details or provider bodies.
+    const diagnostics=results.filter(row=>row.error).map(row=>({status:row.status,...productionDiagnostic(row.phase,{message:row.error,verificationCheck:row.verificationCheck,providerStatus:row.providerStatus,upstreamStatus:row.upstreamStatus}),...(Number.isInteger(row.retryCount)?{retryCount:row.retryCount}:{}),...(row.nextAttemptAt?{nextAttemptAt:row.nextAttemptAt}:{})}));
+    return json({counts,diagnostics,mailConnected:mailer.ready,emailEnabled:mailer.enabled});
    }
    return json({results,mailConnected:mailer.ready,emailEnabled:mailer.enabled});
   }
@@ -59,5 +61,5 @@ Deno.serve(async request=>{
   if(input.action==='send'&&input.confirmed===true&&/^[a-zA-Z0-9_-]{8,80}$/.test(input.id))return json(await worker.process(input.id));
   if(input.action==='packet'&&/^[a-zA-Z0-9_-]{8,80}$/.test(input.id)){const row=await store.get(input.id);if(!row.production_delivery?.file_uri)return json({error:'packet_not_prepared'},{status:404});return json(await files.read(row.production_delivery.file_uri));}
   return json({error:'invalid_action'},{status:400});
- }catch(error){console.error('SSK production error',JSON.stringify({name:error?.name,frames:String(error?.stack||'').split('\n').slice(1,3).map(s=>s.replace(/\?[^ )]+/g,'?[redacted]'))}));return json({error:(/^[a-z][a-z0-9_]{2,80}$/.test(error?.message||'')?error.message:'production_unavailable'),...(authenticated?{diagnostic:{name:error?.name,message:error?.name==='TypeError'?String(error.message).replace(/https?:\/\/[^\s)]+/g,'[storage-url]').slice(0,300):undefined,frames:String(error?.stack||'').split('\n').slice(1,3).map(s=>s.replace(/\?[^ )]+/g,'?[redacted]'))}}:{})},{status:503});}
+ }catch(error){const diagnostic=productionDiagnostic('claim',error);console.error('SSK production error',JSON.stringify(diagnostic));return json({error:diagnostic.error,...(authenticated?{diagnostic}:{})},{status:503});}
 });
