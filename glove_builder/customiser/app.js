@@ -148,7 +148,7 @@ const QUESTIONS = [
 ];
 
 const S = {
-  lang: 'nl', step: 0, part: 'web', bullet: 7,
+  artwork:'', lang: 'nl', step: 0, part: 'web', bullet: 7,
   view: 'back',
   colors: {}, materials: {}, hand: null, size: '11.75"', position: null, pad: null, webType: NATIVE_WEB,
   thumbText: '', thumbLogo: 'Silver', thumbFont: null, thumbMain: null, thumbOutline: null,
@@ -277,7 +277,7 @@ function encodeState(forLink = false) {
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 function decodeState(s) {
-  if (s.length > 16000) return null;
+  if (s.length > 950000) return null;
   try {
     const j = decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
     return JSON.parse(j);
@@ -313,6 +313,7 @@ function cleanState(o) {
   }
 
   const clean = {
+    artwork:validArt(o.artwork),
     lang: o.lang === 'en' ? 'en' : 'nl',
     part: COLOUR_ORDER.includes(o.part) ? o.part : 'web',
     // A badge that no longer exists, or is switched off, becomes unanswered:
@@ -450,7 +451,7 @@ function applyPasted(text) {
   if (d.ambiguous) return 'ambiguous';
   const bi = d.bulletName == null ? -1
     : DATA.bullets.findIndex((b) => b.name === d.bulletName);
-  const next = { ...S, colors: current ? d.colors : { ...S.colors, ...d.colors },
+  const next = { ...S, artwork:'', colors: current ? d.colors : { ...S.colors, ...d.colors },
                  bullet: bi < 0 ? null : bi };
   if (current) {
     next.flagPosition = (modern || isV3(text)) ? d.flagPosition : 'index';
@@ -477,7 +478,185 @@ function applyPasted(text) {
   S.part = colourPart(S.part);
   return 'ok';
 }
-const shareLink = () => location.origin + location.pathname + '#' + encodeState(true);
+
+// The key never travels to storage. Only holders of the random code can open it.
+const shareOrigin='https://ssk-glove-configurator-da8db964.base44.app/';
+const shareAPI='https://base44.app/api/apps/6acecad7d76f2c87da8db964/functions/glove-share';
+const glyphs='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const trShare=(nl,en)=>S.lang==='nl'?nl:en;
+const presentKey=x=>'SSKD-'+x.match(/.{4}/g).join('-');
+function parseShare(input){
+ const raw=input.trim().split('#').pop().replace(/[\s-]/g,'').toUpperCase();
+ if(!raw.startsWith('SSKD'))return null;
+ const x=raw.slice(4).replace(/O/g,'0').replace(/[IL]/g,'1');
+ return x.length===16&&[...x].every(c=>glyphs.includes(c))?presentKey(x):null;
+}
+const shareHash=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+const shareHex=async s=>Array.from(await shareHash(s),b=>b.toString(16).padStart(2,'0')).join('');
+const shareKey=async id=>crypto.subtle.importKey('raw',await shareHash('glove-key-1:'+id),'AES-GCM',false,['encrypt','decrypt']);
+const to64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)};
+async function exchange(id,body){
+ const lookup=await shareHex('glove-index-1:'+id);
+ const r=await fetch(shareAPI,{method:'POST',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(18000),
+ headers:{'Content-Type':'application/json'},body:JSON.stringify({lookup,...body})});
+ if(!r.ok)throw Object.assign(Error('share'),{status:r.status});
+ return r.json();
+}
+let sharedCopy=null;
+function shareContent(){
+ const value=cleanState(S);
+ delete value.name;delete value.phone;
+ return JSON.stringify({...value,schemaVersion:1});
+}
+function currentCopy(){
+ return sharedCopy&&sharedCopy.expires>Date.now()&&sharedCopy.content===shareContent()?sharedCopy:null;
+}
+async function createCopy(){
+ const cached=currentCopy();if(cached)return cached;
+ const content=shareContent();
+ const id=presentKey(Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>glyphs[b&31]).join(''));
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const sealed=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await shareKey(id),new TextEncoder().encode(content)));
+ const bytes=new Uint8Array(12+sealed.length);bytes.set(iv);bytes.set(sealed,12);
+ const result=await exchange(id,{action:'save',payload:to64(bytes)});
+ if(content!==shareContent()||!(Date.parse(result.expires)>Date.now()))throw Error('changed');
+ sharedCopy={id,content,expires:Date.parse(result.expires)};
+ return sharedCopy;
+}
+async function openCopy(id){
+ const result=await exchange(id,{action:'read'});
+ const bytes=Uint8Array.from(atob(result.payload),c=>c.charCodeAt(0));
+ const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},await shareKey(id),bytes.slice(12));
+ const raw=JSON.parse(new TextDecoder().decode(clear));
+ const design=cleanSharedState(raw);
+ if(!design||(raw.artwork&&!design.artwork))throw Error('invalid');
+ for(const k of PRIVATE)delete design[k];
+ if(design.artwork)await checkArt(design.artwork);
+ return {design,id,expires:Date.parse(result.expires)};
+}
+function acceptCopy(copy){
+ Object.assign(S,copy.design,{step:REVIEW_STEP});
+ sharedCopy={id:copy.id,content:shareContent(),expires:copy.expires};
+}
+function validArt(v){
+ return typeof v==='string'&&v.length<690000&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v)?v:'';
+}
+async function checkArt(v){
+ const img=new Image();img.src=v;await img.decode();
+ if(!img.naturalWidth||img.naturalWidth*img.naturalHeight>25000000)throw Error('size');
+ return img;
+}
+function shareNode(tag,value,cls){
+ const node=document.createElement(tag);if(cls)node.className=cls;
+ if(value)node.textContent=value;
+ if(tag==='button')node.type='button';
+ return node;
+}
+function artworkField(host,refresh){
+ const field=shareNode('div','','ssk-art');
+ const title=shareNode('strong',trShare('Eigen logo of vlag','Your logo or flag'));
+ const info=shareNode('p',trShare('Bijlage voor Pim. Bespreek plaatsing en prijs met hem. De bijlage wordt niet automatisch meebesteld.','Attachment for Pim. Ask him about placement and pricing. It is not included in the order.'));
+ field.append(title,info);
+ if(S.artwork){
+  const img=shareNode('img');img.src=S.artwork;img.alt=title.textContent;
+  const dl=shareNode('a',trShare('Download afbeelding','Download image'));dl.href=S.artwork;
+  dl.download='SSK-logo.'+S.artwork.split(';')[0].split('/')[1];
+  const remove=shareNode('button',trShare('Verwijder','Remove'),'btn btn-ghost');
+  remove.onclick=()=>{snapshot();S.artwork='';save();refresh()};
+  field.append(img,dl,remove);
+ }else{
+  const input=shareNode('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.setAttribute('aria-label',title.textContent);
+  const msg=shareNode('small',trShare('PNG, JPG of WebP tot 500 kB. Deel alleen bestanden die je mag delen.','PNG, JPG or WebP up to 500 kB. Only use files you can share.'));
+  msg.setAttribute('role','status');
+  input.onchange=async()=>{
+    const file=input.files[0];if(!file)return;
+    input.disabled=true;
+    try{
+     if(file.size>500000)throw Error('size');
+     const bytes=new Uint8Array(await file.arrayBuffer());
+     const type=bytes[0]===137&&bytes[1]===80?'png':bytes[0]===255&&bytes[1]===216?'jpeg':String.fromCharCode(...bytes.slice(8,12))==='WEBP'?'webp':'';
+     if(!type||file.type!=='image/'+type)throw Error('type');
+     const v='data:image/'+type+';base64,'+to64(bytes);
+     await checkArt(v);if(!input.isConnected)return;
+     snapshot();S.artwork=v;save();refresh();
+    }catch{input.value='';input.disabled=false;msg.textContent=trShare('Kies een geldige PNG, JPG of WebP tot 500 kB en 25 megapixels.','Choose a valid PNG, JPG or WebP up to 500 kB and 25 megapixels.')}
+  };
+  field.append(input,msg);
+ }
+ host.append(field);
+}
+
+const shareError=e=>e.status===404?trShare('Code niet gevonden of verlopen. Controleer de code.','Code not found or expired. Check your code.'):e.status===429?trShare('Te veel codes aangemaakt. Probeer het over een uur opnieuw.','Too many codes created. Try again in an hour.'):trShare('Delen lukt nu niet. Probeer het opnieuw.','Sharing is unavailable. Please try again.');
+function sharingDialog(after){
+ flushText();
+ const d=shareNode('dialog','','ssk-share');
+ d.setAttribute('aria-labelledby','ssk-share-title');
+ d.onclose=()=>{d.remove();paint()};
+ d.addEventListener('keydown',e=>e.stopPropagation());
+ const render=()=>{
+  d.replaceChildren();
+  const close=shareNode('button','×','ssk-close');
+  close.setAttribute('aria-label',trShare('Sluiten','Close'));close.onclick=()=>d.close();
+  const title=shareNode('h2',trShare('Ontwerp delen','Share design'));title.id='ssk-share-title';
+  const info=shareNode('p',trShare('Iedereen met de code ziet je handschoen, borduurwerk en bijlage. Je contactgegevens blijven privé. De code is 90 dagen geldig.','Anyone with the code can view your glove, embroidery and attachment. Contact details stay private. Codes are valid for 90 days.'));
+  d.append(close,title,info);
+  artworkField(d,render);
+  const msg=shareNode('p','','ssk-message');msg.setAttribute('role','status');
+  const copy=currentCopy();
+  if(!copy){
+   const make=shareNode('button',trShare('Maak deelcode','Create share code'),'btn btn-primary');
+   make.id='ssk-create';
+   make.onclick=async()=>{
+    for(const n of d.querySelectorAll('button:not(.ssk-close),input'))n.disabled=true;
+    msg.textContent=trShare('Ontwerp opslaan…','Saving design…');
+    try{await createCopy();if(d.open)render()}
+    catch(e){if(d.open){render();d.querySelector('.ssk-message').textContent=shareError(e)}}
+   };
+   d.append(make,msg);
+   if(!S.artwork){
+    const alt=shareNode('button',trShare('Lange link zonder online opslag','Long link without online storage'),'btn btn-ghost');
+    alt.onclick=e=>copyToClipboard(e,shareLink());d.append(alt);
+   }
+   return;
+  }
+  const link=shareOrigin+'#'+copy.id;
+  const field=shareNode('input');field.readOnly=true;field.value=copy.id;field.id='ssk-result';field.setAttribute('aria-label',trShare('Deelcode','Share code'));
+  field.onclick=()=>field.select();
+  const copyButton=(label,value,id)=>{
+    const b=shareNode('button',label,'btn '+(id==='ssk-code'?'btn-primary':'btn-ghost'));b.id=id;
+    b.onclick=async()=>{try{await navigator.clipboard.writeText(value);field.value=copy.id;msg.textContent=trShare('Gekopieerd','Copied')}
+    catch{field.value=value;field.focus();field.select();msg.textContent=trShare('Kopieer de geselecteerde tekst.','Copy the selected text.')}};
+    return b;
+  };
+  const date=new Date(copy.expires).toLocaleDateString(S.lang==='nl'?'nl-NL':'en-GB');
+  d.append(field,shareNode('small',trShare('Geldig tot ','Valid until ')+date),copyButton(trShare('Kopieer deelcode','Copy share code'),copy.id,'ssk-code'),copyButton(t('copyLink'),link,'ssk-link'),msg);
+  if(after){const next=shareNode('button',t('finish'),'btn btn-primary');next.onclick=()=>{d.close();after()};d.append(next)}
+ };
+ document.body.append(d);render();d.showModal();
+}
+const shareStyle=document.createElement('style');
+shareStyle.textContent=`
+.ssk-share{margin:auto;position:fixed;inset:0;box-sizing:border-box;width:min(440px,94vw);max-height:90dvh;overflow:auto;padding:26px 22px;background:#fff;color:#0b1c34;border:0;border-radius:12px;box-shadow:0 12px 60px #03173550;text-align:left}
+.ssk-share::backdrop{background:#031735aa}
+.ssk-share h2{margin:0 32px 12px 0;font-size:23px}
+.ssk-share p,.ssk-art p{margin:6px 0;font:normal 15px/1.45 system-ui;color:inherit}
+.ssk-share .btn{width:100%;margin-top:9px;white-space:normal;height:auto;min-height:44px}
+.ssk-share .ssk-close{position:absolute;right:9px;top:8px;width:42px;height:42px;font:28px/1 system-ui;color:#12243a;background:none;border:0;cursor:pointer}
+.ssk-art{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:14px;margin:14px 0;background:#f1f5f9;color:#14263d;border-radius:7px;text-align:left;overflow-wrap:anywhere}
+.ssk-art img{width:100%;height:100px;object-fit:contain;background:#fff}
+.ssk-art a{color:inherit;text-decoration:underline}
+.ssk-art input{width:100%;min-width:0;font:14px system-ui}
+.ssk-art input::file-selector-button{padding:9px;border:1px solid #c1ccda;border-radius:4px;background:white;color:#14263d;cursor:pointer}
+.ssk-share #ssk-result{display:block;box-sizing:border-box;width:100%;padding:12px 2px;background:#0b1c34;color:white;text-align:center;letter-spacing:0;font:600 clamp(14px,4vw,19px) monospace;border:0;border-radius:5px;margin:12px 0 6px}
+.ssk-share .btn-ghost,.ssk-art .btn-ghost{color:#10213a;background:#fff;border:1px solid #bac7d5}
+.ssk-share .btn-primary{background:#bb1432;color:#fff}
+.ssk-share .ssk-message:empty{display:none}
+`;
+document.head.append(shareStyle);
+
+
+const shareLink=()=>currentCopy()?shareOrigin+'#'+sharedCopy.id:location.origin+location.pathname+'#'+encodeState(true);
+
 
 /* ----------------------------------------------------------------- canvas */
 const flagArt = () => {
@@ -1042,8 +1221,22 @@ function renderStart(b) {
   inp.setAttribute('aria-label', t('paste'));
   const feedback = el('p', 'note'); feedback.setAttribute('role', 'status');
   const go = el('button', 'btn btn-ghost', t('open')); go.type = 'button';
-  go.onclick = () => {
+  inp.maxLength=950000;
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go.click()}});
+  go.onclick = async () => {
     const raw = inp.value.trim();
+    const id=parseShare(raw);
+    if(id){
+      go.disabled=inp.disabled=true;
+      feedback.textContent=trShare('Ontwerp openen…','Opening design…');
+      try{
+        const copy=await openCopy(id);
+        if(!inp.isConnected)return;
+        snapshot();acceptCopy(copy);draw();paint();window.scrollTo(0,0);
+      }catch(e){feedback.textContent=shareError(e);inp.setAttribute('aria-invalid','true')}
+      finally{go.disabled=inp.disabled=false}
+      return;
+    }
     const hash = raw.includes('#') ? raw.slice(raw.indexOf('#') + 1) : '';
     const restored = hash ? cleanSharedState(decodeState(hash)) : null;
     if (restored) {
@@ -1217,7 +1410,7 @@ function frontChoices() {
 
   const ref = el('div', 'choice-art choice-code');
   ref.appendChild(el('span', null, t('reference')));
-  ref.appendChild(el('code', null, code()));
+  ref.appendChild(el('code', null, 'SSKD-••••-••••-••••-••••'));
   tile(REVIEW_STEP, 'review', t('frontReview'), ref);
 
   sec.box.appendChild(tiles);
@@ -1687,6 +1880,7 @@ function swatchFamilies(field, note) {
 
 /* ------------------------------------------------------------- 5. logos */
 function renderLogos(b) {
+  artworkField(b,()=>paint());
   const logo = choiceField(t('thumbLogo'), THUMB_LOGOS.map(option => ({ ...option, label: option[S.lang] })),
     S.thumbLogo, value => { snapshot(); S.thumbLogo = value; editView('thumb'); draw(); paint(); }, null);
   logo.appendChild(el('p', 'note', t('thumbLogoHint')));
@@ -1907,6 +2101,10 @@ function reviewStrip() {
 function renderReview(b) {
   const open = requiredQuestions().filter(q => !answered(q));
   b.appendChild(reviewStrip());
+  const shareAction=shareNode('button',trShare('Deelcode en link','Share code and link'),'btn btn-primary');
+  shareAction.id='ssk-review-share';shareAction.onclick=()=>sharingDialog();
+  b.append(shareAction);
+  if(S.artwork)artworkField(b,()=>paint());
   if (open.length) b.appendChild(missingList(open));
   else b.appendChild(el('p', 'note note-ok', t('allSet')));
   if (S.flag === 'Other Flag' && S.flagOther.trim()) b.appendChild(el('p', 'note', t('flagPending')));
@@ -1914,7 +2112,7 @@ function renderReview(b) {
   const commerceHost=document.createElement('div');b.appendChild(commerceHost);
   import('./commerce-ui.js').then(({mountCommerce})=>{
     if(commerceHost.isConnected)mountCommerce(commerceHost,{lang:S.lang,complete:!open.length,missingAction:open.length?{label:reviewAction(open[0]),go:()=>answerReviewQuestion(open[0])}:null,
-      getDesign:()=>structuredClone(S),capture:captureOrderViews,onParked:parkedGlove,
+      getDesign:()=>{const design=structuredClone(S);delete design.artwork;return design},capture:captureOrderViews,onParked:parkedGlove,
       onBusy:on=>busyOn(commerceHost.querySelector('.commerce-panel')||commerceHost).set(on)});
     reportPerformance();
   }).catch(()=>{commerceHost.textContent=S.lang==='nl'?'Bestelfunctie kon niet worden geladen. Probeer opnieuw.':'Ordering could not load. Please try again.';});
@@ -2225,7 +2423,7 @@ const designStatus = () => [
 ].filter(Boolean).join(' ');
 function specText() {
   if (flushText()) paint();
-  const lines = [`SSK custom glove — ${t('reference')}: ${code()}`, designStatus(), '',
+  const lines = [`SSK custom glove — ${t('reference')}: ${currentCopy()?.id||code()}`, designStatus(), '',
     `[${t('limitsTitle')}]`, ...proofLimits().map(l => '- ' + l)];
   const w = WEBS.find(w => w.id === S.webType);
   // The offline bundle inlines w.img as a data: URI; never put raw bytes in text.
@@ -2298,7 +2496,7 @@ async function cardImage() {
     cx += 84;
   }
   // code plate
-  const codeText = code();
+  const codeText = currentCopy()?.id||code();
   g.font = '500 22px "IBM Plex Mono", monospace';
   const cw = Math.min(W - 144, g.measureText(codeText).width + 48), ch = 56, px = 72, py = 1352;
   g.strokeStyle = '#C8102E'; g.lineWidth = 3; g.setLineDash([10, 8]);
@@ -2344,7 +2542,7 @@ async function turnClip(ev) {
     const g = c.getContext('2d');
     const HOLD = 900, FLIP = 320, total = frames.length * (HOLD + FLIP);
     const band = { x: 60, y: 120, w: W - 120, h: 980 };
-    const plate = code();
+    const plate = currentCopy()?.id||code();
     const drawFrame = (img, scaleX, alpha) => {
       const k = Math.min(band.w / img.width, band.h / img.height), gw = img.width * k, gh = img.height * k;
       g.save(); g.globalAlpha = alpha; g.translate(W / 2, band.y + band.h / 2); g.scale(scaleX, 1);
@@ -2419,15 +2617,16 @@ async function readyForExport() {
 }
 async function openSheet() {
   if (flushText()) paint();
+  if(S.artwork&&!currentCopy()){sharingDialog(openSheet);return}
   if (!await readyForExport()) return;
   sheetReturnFocus = document.activeElement;
-  $('#sheetcode').textContent = code();
+  $('#sheetcode').textContent = currentCopy()?.id||code();
   // The card goes out through the phone's own share sheet where there is one.
   const ws = $('#webshare');
   ws.hidden = !(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] }));
   // WhatsApp gets the words and the link; the picture comes off the card.
   $('#whatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(
-    `${t('sendTitle')}\n${t('reference')}: ${code()}\n${money(priceBreakdown().total)}\n${shareLink()}`);
+    `${t('sendTitle')}\n${t('reference')}: ${currentCopy()?.id||code()}\n${money(priceBreakdown().total)}\n${shareLink()}`);
   $('#turnclip').hidden = !clipSupported();
   const host = $('#spechost');
   host.textContent = '';
@@ -2559,7 +2758,7 @@ function parkedGlove(saved, items) {
 function startOver() {
   snapshot();
   const keepers = { lang: S.lang, name: S.name, phone: S.phone };
-  Object.assign(S, { step: 0, part: 'web', bullet: 7, view: 'back', colors: {}, materials: {}, hand: null, size: '11.75"',
+  Object.assign(S, { artwork:'', step: 0, part: 'web', bullet: 7, view: 'back', colors: {}, materials: {}, hand: null, size: '11.75"',
     pad: 'None', webType: NATIVE_WEB, thumbText: '', thumbLogo: 'Silver', thumbFont: null, thumbMain: null, thumbOutline: null,
     thumbNumber: '', circle: null, numberColor: null, flag: null, flagPosition: 'index', flagOther: '', pinkyText: '',
     personalCheck: false, startId: STARTERS[0].id, picked: {} }, keepers);
@@ -2629,7 +2828,7 @@ $('#copy').onclick = ev => copyToClipboard(ev, specText());
 /* The only place a URL is ever written. Asked for, not imposed. */
 $('#copylink').onclick = ev => copyToClipboard(ev,
   shareLink());
-$('#share').onclick = ev => copyToClipboard(ev, shareLink());
+$('#share').onclick = () => sharingDialog();
 $('#download').onclick = () => {
   const url = URL.createObjectURL(new Blob([specText()], { type: 'text/plain;charset=utf-8' }));
   const a = el('a'); a.href = url; a.download = 'SSK-glove-design.txt';
@@ -2657,7 +2856,7 @@ $('#webshare').onclick = async ev => {
     let blob;
     try { blob = await cardBlob(); } finally { cardDone(); }
     const file = new File([blob], `SSK-${code()}.png`, { type: 'image/png' });
-    await navigator.share({ files: [file], title: t('sendTitle'), text: `${t('reference')}: ${code()}\n${shareLink()}` });
+    await navigator.share({ files: [file], title: t('sendTitle'), text: `${t('reference')}: ${currentCopy()?.id||code()}\n${shareLink()}` });
   } catch (e) { if (e?.name !== 'AbortError') copyToClipboard({ currentTarget: b }, shareLink()); }
 };
 
@@ -2730,17 +2929,13 @@ function togglePricePop(open) {
 $('#pricebtn').onclick = () => togglePricePop();
 /* The code, short: first and last group. A click copies the whole thing. */
 function paintCode() {
-  const full = code(), g = full.split('-');
-  $('#refcode').textContent = full;
-  $('#refshort').textContent = g.length > 3 ? `${g[0]}-${g[1]}…${g.at(-1)}` : full;
+  const b=$('#refbtn');
+  b.querySelector('.ref-lab').textContent=trShare('Deelcode','Share code');
+  b.title=trShare('Ontwerp delen','Share design');
+  $('#refcode').textContent = code();
+  $('#refshort').textContent = trShare('Maken / kopiëren','Create / copy');
 }
-$('#refbtn').onclick = async () => {
-  const b = $('#refbtn'), lab = b.querySelector('.ref-lab'), was = t('reference');
-  b.classList.add('is-full');
-  try { await navigator.clipboard.writeText(code()); lab.textContent = t('codeCopied'); b.classList.add('is-copied'); } catch {}
-  clearTimeout(paintCode.t);
-  paintCode.t = setTimeout(() => { b.classList.remove('is-full', 'is-copied'); lab.textContent = was; }, 2600);
-};
+$('#refbtn').onclick=()=>sharingDialog();
 /* The studio: a dark ground under the glove. Remembered on this device. */
 const studioDark = () => document.documentElement.dataset.studio === 'dark';
 function setStudio(dark) {
@@ -3085,7 +3280,11 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
   // Shared links open directly; a saved draft restores automatically so the
   // glove loads the visitor's own design without a prompt.
   const h = location.hash.slice(1);
-  const shared = h ? cleanSharedState(decodeState(h)) : null;
+  const incomingId=parseShare(h);
+  let incoming=null,shareProblem=null;
+  if(incomingId){try{incoming=await openCopy(incomingId)}catch(e){shareProblem=e}}
+  else if(/^SSKD-/i.test(h))shareProblem={status:404};
+  const shared = h&&!incomingId ? cleanSharedState(decodeState(h)) : null;
   S.size = '11.75"'; S.webType = NATIVE_WEB; S.pad = 'None'; S.picked = {}; whiteBlank(S, DATA);
   defaultVisual=visualKey();
   defaultPhoto=photoKey();
@@ -3093,7 +3292,8 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
   await loadShippedStarters();
   loadKept();
   const o = cleanState(shared);
-  if (o) Object.assign(S, o, { step: 0 });
+  if(incoming)acceptCopy(incoming);
+  else if (o) Object.assign(S, o, { step: 0 });
   else {
     const draft = cleanState(savedDraft);
     // First visit, nothing shared: the browser's language picks the start.
@@ -3218,6 +3418,7 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
   }
   draw(); paint();
   appStarted = true; stageState();
+  if(shareProblem)window.alert(shareError(shareProblem));
   setTimeout(coachMarks, 1600);
   // The pick map costs ten draws; take it in idle time so the first hover
   // over the glove does not pay for it.
