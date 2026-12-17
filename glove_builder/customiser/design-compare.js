@@ -15,7 +15,7 @@ export const money = (cents, lang) => new Intl.NumberFormat(
 /* The same base64 the builder writes into a share link, read back with the
    same guard rails: a stored design is input, not trusted data. */
 export function decodeDesign(hash) {
-  if (typeof hash !== 'string' || !hash || hash.length > 16000) return null;
+  if (typeof hash !== 'string' || !hash || hash.length > 950000) return null;
   try {
     const json = decodeURIComponent(escape(atob(hash.replace(/-/g, '+').replace(/_/g, '/'))));
     const state = JSON.parse(json);
