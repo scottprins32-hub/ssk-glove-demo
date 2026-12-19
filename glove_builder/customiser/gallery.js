@@ -60,7 +60,7 @@ function card(d) {
 
   const ref = document.createElement('p');
   ref.className = 'gcard-ref';
-  ref.textContent = d.refcode;
+  ref.textContent = t('galleryShareHint');
 
   const date = document.createElement('p');
   date.className = 'gcard-date';
@@ -69,9 +69,10 @@ function card(d) {
   const acts = document.createElement('div');
   acts.className = 'gcard-acts';
 
-  const open = document.createElement('a');
+  const open = document.createElement('button');
   open.className = 'btn btn-primary';
-  open.href = 'index.html#' + d.state;
+  open.type = 'button';
+  open.onclick = () => location.assign('index.html#' + d.state);
   open.textContent = t('openDesign');
 
   const del = document.createElement('button');

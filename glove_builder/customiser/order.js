@@ -1,12 +1,43 @@
 import {navigateCheckout} from './embed-context.js';
 import {api,errorMessage,readOrderItems,getCheckoutKey,saveCheckoutKey,orderItemsFragment,checkoutStorageAvailable,formatMoney,removeFromCart,TEST_MODE} from './commerce-client.js';
-import {SHOP,safeCheckoutUrl} from './commerce-contract.js';
+import {saveSnapshot} from './share-snapshot.js';
+import {SHOP,safeCheckoutUrl,validateDesign} from './commerce-contract.js';
 import {displayDraft,node} from './commerce-display.js';
 const status=document.querySelector('#status'),host=document.querySelector('#order-content');
 // Shared copies and multi-glove removal change only this document's fragment.
 // Reload the snapshot and capabilities instead of leaving the previous controls mounted.
 window.addEventListener('hashchange',()=>location.reload());
 const items=readOrderItems();
+// Share only one validated glove at a time. The order URL stays private.
+function sharePanel(raw,tr){
+  const panel=node('details'),notice=node('p',tr(
+    'Iedereen met de code ziet dit ontwerp en het borduurwerk. De code is 90 dagen geldig. Losse bijlagen zitten niet in de bestelling.',
+    'Anyone with the code can see this design and embroidery for 90 days. Separate attachments are not part of the order.'),'commerce-small');
+  const label=tr('Maak deelcode','Create share code'),button=node('button',label,'btn');
+  const field=node('input'),status=node('p',null,'commerce-small');
+  button.type='button';status.setAttribute('role','status');
+  field.readOnly=true;field.hidden=true;field.size=24;field.onclick=()=>field.select();
+  field.setAttribute('aria-label',tr('Deelcode','Share code'));
+  let copy;
+  button.onclick=async()=>{
+    status.textContent='';
+    if(copy?.expires>Date.now()){
+      try{await navigator.clipboard.writeText(copy.id);status.textContent=tr('Gekopieerd','Copied')}
+      catch{field.focus();field.select();status.textContent=tr('Kopieer de geselecteerde tekst.','Copy the selected text.')}
+      return;
+    }
+    button.disabled=true;field.hidden=true;
+    try{
+      const design=validateDesign(raw);
+      design.picked=Object.fromEntries(Object.keys(design.colors).map(key=>[key,true]));
+      copy=await saveSnapshot(JSON.stringify(design));
+      field.value=copy.id;field.hidden=false;button.textContent=tr('Kopieer deelcode','Copy share code');
+    }catch{button.textContent=label;status.textContent=tr('Deelcode maken mislukt. Probeer het opnieuw.','Unable to create share code. Please try again.')}
+    finally{button.disabled=false}
+  };
+  panel.append(node('summary',tr('Deel deze handschoen','Share this glove')),notice,field,button,status);
+  return panel;
+}
 async function start() {
   if(!items)throw Object.assign(Error(),{code:'design_not_found'});
   // Every glove in the order is its own saved snapshot with its own code.
@@ -25,6 +56,7 @@ async function start() {
   let aside;
   drafts.forEach((draft,index)=>{
     aside=displayDraft(draft,host,{index,count:drafts.length});
+    aside.append(sharePanel(draft.design,tr));
     {
       const drop=node('a',tr('Deze handschoen uit de bestelling halen','Remove this glove from the order'),'btn');
       const remaining=items.filter(i=>i.id!==draft.id);
@@ -40,9 +72,9 @@ async function start() {
   if(many){
     card=node('section',null,'commerce-card commerce-order');card.append(node('h2',tr('Je bestelling','Your order')));
     const lines=node('table',null,'commerce-order-lines');
-    drafts.forEach((d,i)=>{const row=node('tr');row.append(node('th',`${i+1}. ${d.reference}`),node('td',formatMoney(d.quote.total,lead.design.lang)));lines.append(row);});
+    drafts.forEach((d,i)=>{const row=node('tr');row.append(node('th',tr('Handschoen ','Glove ')+(i+1)),node('td',formatMoney(d.quote.total,lead.design.lang)));lines.append(row);});
     const sum=node('tr');sum.append(node('th',tr(`Totaal ${drafts.length} handschoenen, exclusief verzendkosten`,`Total for ${drafts.length} gloves, excluding shipping`)),node('td',formatMoney(drafts.reduce((n,d)=>n+d.quote.total,0),lead.design.lang)));lines.append(sum);
-    card.append(lines,node('p',tr('Elke handschoen gaat met zijn eigen ontwerpcode en specificatie mee naar de SSK-webshop, als aparte regel in één bestelling.','Each glove goes to the SSK webshop with its own design code and specification, as its own line in one order.'),'commerce-small'));
+    card.append(lines,node('p',tr('Elke handschoen gaat met zijn eigen specificatie mee naar de SSK-webshop, als aparte regel in één bestelling.','Each glove goes to the SSK webshop with its own specification, as its own line in one order.'),'commerce-small'));
     host.append(card);
   }
   const ownAll=()=>items.every(i=>getCheckoutKey(i.id));
@@ -51,9 +83,6 @@ async function start() {
   const help=node('p',tr('Hierna vul je in de SSK-webshop je adres in, kies je de bezorging en betaal je. Je ontwerp en personalisatie gaan automatisch mee.','Next, enter your address, choose delivery and pay in the SSK webshop. Your design and personalization are transferred automatically.'),'commerce-small');
   let completed=false;
   const returnLink=node('a',tr('Terug naar SSK Custom Glove','Return to SSK Custom Glove'),'btn');returnLink.href=SHOP.productUrl;returnLink.target='_top';
-  const share=node('button',tr('Ontwerplink kopiëren','Copy design link'),'btn');share.onclick=async()=>{
-    try{await navigator.clipboard.writeText(location.href);message.textContent=tr('De ontwerplink is gekopieerd.','Design link copied.');}catch{message.textContent=tr('Kopieer de volledige ontwerplink uit de adresbalk.','Copy the full design link from the address bar.');}
-  };
   const consent=node('label',null,'commerce-confirm'),check=node('input');check.type='checkbox';
   consent.append(check,document.createTextNode(many?tr(' Ik heb deze ontwerpen gecontroleerd en wil ermee verder naar de SSK-webshop.',' I checked these designs and want to continue to the SSK webshop.'):tr(' Ik heb dit ontwerp gecontroleerd en wil ermee verder naar de SSK-webshop.',' I checked this design and want to continue to the SSK webshop.')));
   function disable(code){button.disabled=true;message.textContent=errorMessage({code},lead.design.lang);}
@@ -88,7 +117,7 @@ async function start() {
   const refresh=node('button',tr('Bestelstatus controleren','Check order status'),'btn');refresh.disabled=!getCheckoutKey(lead.id)||!config.connected;
   refresh.onclick=async()=>{refresh.disabled=true;try{const result=await api('status',{id:lead.id,token:getCheckoutKey(lead.id)});if(['uncertain','submitting'].includes(result.status)){button.disabled=true;message.textContent=errorMessage({code:result.status==='uncertain'?'checkout_needs_review':'checkout_processing'},lead.design.lang);return;}completed=result.status==='ordered';button.disabled=completed||!config.connected||config.checkoutEnabled!==true||drafts.some(d=>d.design.flag==='Other Flag')||!checkoutStorageAvailable();message.textContent=completed?(result.paid?tr('Je bestelling is geplaatst en betaald. Je ontvangt de bevestiging van SSK.','Your order is placed and paid. SSK will send your confirmation.'):tr('Je bestelling is geplaatst. De betaling is nog niet bevestigd door SSK.','Your order is placed. Payment has not yet been confirmed by SSK.')):result.status==='ready'?tr('Je winkelwagen staat klaar. Je kunt verder om af te rekenen.','Your basket is ready. Continue to checkout.'):tr('Je ontwerp is opgeslagen. Je kunt verder naar afrekenen.','Your design is saved. You can continue to checkout.');if(completed){button.disabled=true;button.textContent=tr('Bestelling geplaatst','Order placed');consent.hidden=true;}}catch(error){message.textContent=errorMessage(error,lead.design.lang);}finally{refresh.disabled=false;}};
   const checkoutActions=node('div',null,'commerce-actions commerce-checkout-actions');checkoutActions.append(button);
-  const secondary=node('div',null,'commerce-actions commerce-secondary');secondary.append(refresh,share,returnLink);
+  const secondary=node('div',null,'commerce-actions commerce-secondary');secondary.append(refresh,returnLink);
   card.append(help,consent,checkoutActions,message,secondary);
 }
 start().catch(error=>{status.textContent=errorMessage(error);const back=node('a','Terug naar de ontwerper / Back to designer','btn');back.href='./index.html';host.hidden=false;host.replaceChildren(back);});

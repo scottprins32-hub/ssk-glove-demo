@@ -73,7 +73,7 @@ function column(design, state, other, { lang, data, fields }) {
   col.append(img, node('h3', 'cmp-name', design.name));
 
   const ref = node('p', 'cmp-ref');
-  ref.append(node('span', null, `${text(lang, 'reference')}: `), node('code', null, design.refcode));
+  ref.textContent = text(lang, 'galleryShareHint');
   col.append(ref, node('p', 'cmp-date', text(lang, 'savedOn').replace('%s', fmtDate(design.savedAt, lang))));
 
   if (!state) {
@@ -124,8 +124,9 @@ function column(design, state, other, { lang, data, fields }) {
   priceRow(text(lang, 'totalPrice'), price.total, price.total !== theirPrice.total, true);
   col.appendChild(dl);
 
-  const open = node('a', 'btn btn-ghost cmp-open', text(lang, 'openDesign'));
-  open.href = 'index.html#' + design.state;
+  const open = node('button', 'btn btn-ghost cmp-open', text(lang, 'openDesign'));
+  open.type = 'button';
+  open.onclick = () => location.assign('index.html#' + design.state);
   col.appendChild(open);
   return col;
 }

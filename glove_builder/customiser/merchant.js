@@ -12,7 +12,7 @@ async function call(action,input={}) {
  }catch(error){throw Object.assign(Error(),{code:error.code||error.response?.data?.error||'service_unavailable'});}
 }
 async function open(id){
- const draft=await call('admin-read',{id});history.replaceState(null,'','#'+id);const aside=displayDraft(draft,detail);
+ const draft=await call('admin-read',{id});history.replaceState(null,'','#'+id);const aside=displayDraft(draft,detail,{merchant:true});
  const delivery=node('button','Ontwerpkaarten bij CCV-bestelling zetten','btn btn-primary');delivery.type='button';
  delivery.onclick=async()=>{delivery.disabled=true;try{const result=await call('admin-deliver-designs',{id,confirmed:true});status.textContent='Ontwerpkaarten staan bij CCV-bestelling '+result.orderId+' onder interne notities.';for(const item of result.links){const link=node('a','Open ontwerpkaart: '+item.reference,'btn');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';aside.append(link);}}catch(e){status.textContent=errorMessage(e);}finally{delivery.disabled=false;}};
  const cards=await call('admin-production-links',{id}).catch(()=>null);

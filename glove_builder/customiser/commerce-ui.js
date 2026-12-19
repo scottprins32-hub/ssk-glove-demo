@@ -46,16 +46,18 @@ export function mountCommerce(host,{lang,complete,missingAction,capture,getDesig
     const ul=document.createElement('ul');ul.className='commerce-cart-list';
     cart.forEach((item,i)=>{
       const li=document.createElement('li');
-      const code=document.createElement('code');code.textContent=item.reference||item.id;
+      const label=document.createElement('span');label.textContent=tr('Handschoen ','Glove ')+(i+1);
       const price=document.createElement('span');price.textContent=formatMoney(item.total||0,lang);
       const rm=document.createElement('button');rm.type='button';rm.className='btn-link';rm.textContent=tr('Verwijder','Remove');
       rm.setAttribute('aria-label',tr(`Handschoen ${i+1} uit de bestelling halen`,`Remove glove ${i+1} from the order`));
       rm.onclick=()=>{removeFromCart(item.id);paintCart();};
-      li.append(document.createTextNode(`${i+1}. `),code,price,rm);ul.append(li);
+      li.append(label,price,rm);ul.append(li);
     });
     orderLink.hidden=false;orderLink.href='./order.html#'+orderItemsFragment(cart);
     orderLink.textContent=tr('Bestelling bekijken zonder deze handschoen','Review the order without this glove');
-    cartBox.append(h,ul);
+    const hint=document.createElement('p');hint.className='commerce-small';
+    hint.textContent=tr('Deel je ontwerp inclusief borduurwerk via ‘Deelcode en link’.','Use “Share code and link” to share your design including embroidery.');
+    cartBox.append(h,ul,hint);
   }
   async function save(resume=false) {
     if(busy||!complete)return null;
@@ -115,7 +117,7 @@ export function mountCommerce(host,{lang,complete,missingAction,capture,getDesig
     const saved=await save();if(!saved)return;
     try {
     const items=addToCart({...saved,parked:true});
-    status.textContent=tr(`Handschoen ${items.length} bewaard als ${saved.reference}. Bouw nu de volgende.`,`Glove ${items.length} saved as ${saved.reference}. Now build the next one.`);
+    status.textContent=tr(`Handschoen ${items.length} bewaard. Bouw nu de volgende.`,`Glove ${items.length} saved. Now build the next one.`);
     button.disabled=another.disabled=confirm.disabled=false;confirm.checked=false;paintCart();
     cachedSnapshot=null;
     if(onParked)onParked(saved,items);

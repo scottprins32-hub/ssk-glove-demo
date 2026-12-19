@@ -1,3 +1,4 @@
+import {shareOrigin,parseShare,to64,saveSnapshot,readSnapshot} from './share-snapshot.js';
 import './embed-context.js';
 /* SSK glove configurator — "Straight Line".
    Seven steps, one decision at a time, covering all 36 questions of SSK's
@@ -9,7 +10,7 @@ import { NativeFrames, PublicRenders } from './render-cache.js';
 import {loadCart,orderItemsFragment} from './commerce-client.js';
 import { starterRenderKey, STARTER_RENDER_REVISION } from './starter-cache.js';
 import { stageBackground } from './stage-background.js';
-import { encodeDesignCode, decodeV5, isV5, decodeV4, isV4, encodeV3, decodeV3, isV3, decodeV2, decodeV1, isV2 } from './refcode.js';
+import { decodeV5, isV5, decodeV4, isV4, decodeV3, isV3, decodeV2, decodeV1, isV2 } from './refcode.js';
 import { HANDS, SIZES, POSITIONS, PADS, WEBS, EMB_FONTS, FLAGS, CIRCLE_COLORS, THUMB_LOGOS,
          OFFSTAGE, STARTERS, COLOUR_ORDER, NATIVE_WEB, PALETTE_OF,
          UNCONFIRMED_BULLETS, fieldLabel, T } from './glove-catalog.js';
@@ -436,10 +437,6 @@ function paintNamePreview(target, design, view, renderer) {
   renderer.drawNameEmbroidery(target, { text, style: design.thumbFont || 'Block',
     main: threadHex(design.thumbMain) || defaultThread, accent: threadHex(design.thumbOutline) || '#292522' }, /^L/i.test(design.hand || ''));
 }
-// The order's reference: the form's answers, whatever view is on screen.
-const code = () => encodeDesignCode(S, S.bullet == null ? null
-  : (DATA.bullets[S.bullet] || {}).name ?? null);
-
 /* A pasted code, applied through the same validation as a restored draft, so
    it cannot produce an order the form itself would refuse. A version-2 code
    is a whole order and replaces every choice it covers; an old one carries
@@ -482,28 +479,7 @@ function applyPasted(text) {
 }
 
 // The key never travels to storage. Only holders of the random code can open it.
-const shareOrigin='https://ssk-glove-configurator-da8db964.base44.app/';
-const shareAPI='https://base44.app/api/apps/6acecad7d76f2c87da8db964/functions/glove-share';
-const glyphs='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const trShare=(nl,en)=>S.lang==='nl'?nl:en;
-const presentKey=x=>'SSKD-'+x.match(/.{4}/g).join('-');
-function parseShare(input){
- const raw=input.trim().split('#').pop().replace(/[\s-]/g,'').toUpperCase();
- if(!raw.startsWith('SSKD'))return null;
- const x=raw.slice(4).replace(/O/g,'0').replace(/[IL]/g,'1');
- return x.length===16&&[...x].every(c=>glyphs.includes(c))?presentKey(x):null;
-}
-const shareHash=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
-const shareHex=async s=>Array.from(await shareHash(s),b=>b.toString(16).padStart(2,'0')).join('');
-const shareKey=async id=>crypto.subtle.importKey('raw',await shareHash('glove-key-1:'+id),'AES-GCM',false,['encrypt','decrypt']);
-const to64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)};
-async function exchange(id,body){
- const lookup=await shareHex('glove-index-1:'+id);
- const r=await fetch(shareAPI,{method:'POST',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(18000),
- headers:{'Content-Type':'application/json'},body:JSON.stringify({lookup,...body})});
- if(!r.ok)throw Object.assign(Error('share'),{status:r.status});
- return r.json();
-}
 let sharedCopy=null;
 function shareContent(){
  const value=cleanState(S);
@@ -517,27 +493,20 @@ function currentCopy(){
 async function createCopy(){
  const cached=currentCopy();if(cached)return cached;
  const content=shareContent();
- const id=presentKey(Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>glyphs[b&31]).join(''));
- const iv=crypto.getRandomValues(new Uint8Array(12));
- const sealed=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await shareKey(id),new TextEncoder().encode(content)));
- const bytes=new Uint8Array(12+sealed.length);bytes.set(iv);bytes.set(sealed,12);
- const result=await exchange(id,{action:'save',payload:to64(bytes)});
- if(content!==shareContent()||!(Date.parse(result.expires)>Date.now()))throw Error('changed');
- sharedCopy={id,content,expires:Date.parse(result.expires)};
+ const copy=await saveSnapshot(content);
+ if(content!==shareContent())throw Error('changed');
+ sharedCopy=copy;
  return sharedCopy;
 }
 async function openCopy(id){
- const result=await exchange(id,{action:'read'});
- const bytes=Uint8Array.from(atob(result.payload),c=>c.charCodeAt(0));
- const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},await shareKey(id),bytes.slice(12));
- const raw=JSON.parse(new TextDecoder().decode(clear));
+ const {raw,expires}=await readSnapshot(id);
  const design=cleanSharedState(raw);
  if(!design||(raw.artwork&&!design.artwork))throw Error('invalid');
  for(const k of PRIVATE)delete design[k];
  if(design.artwork)await prepareArt(design.artwork).pending;
  if((raw.extraArt?.length||0)!==design.extraArt.length)throw Error('invalid');
  for(const a of design.extraArt)await prepareArt(a).pending;
- return {design,id,expires:Date.parse(result.expires)};
+ return {design,id,expires};
 }
 function acceptCopy(copy){
  Object.assign(S,copy.design,{step:REVIEW_STEP,view:copy.design.artwork?'back':copy.design.view});
@@ -678,7 +647,10 @@ function artworkField(host,refresh){
 }
 
 const shareError=e=>e.status===404?trShare('Code niet gevonden of verlopen. Controleer de code.','Code not found or expired. Check your code.'):e.status===429?trShare('Te veel codes aangemaakt. Probeer het over een uur opnieuw.','Too many codes created. Try again in an hour.'):trShare('Delen lukt nu niet. Probeer het opnieuw.','Sharing is unavailable. Please try again.');
-function sharingDialog(after){
+// A reference without the complete snapshot is never a share code.
+const shareReference = () => currentCopy()?.id || '';
+const exportLabel = () => shareReference() || trShare('Zonder deelcode','No share code');
+function sharingDialog(after, nextLabel){
  flushText();
  const d=shareNode('dialog','','ssk-share');
  d.setAttribute('aria-labelledby','ssk-share-title');
@@ -691,6 +663,9 @@ function sharingDialog(after){
   const title=shareNode('h2',trShare('Ontwerp delen','Share design'));title.id='ssk-share-title';
   const info=shareNode('p',trShare('Iedereen met de code ziet je handschoen, borduurwerk en bijlage. Je contactgegevens blijven privé. De code is 90 dagen geldig.','Anyone with the code can view your glove, embroidery and attachment. Contact details stay private. Codes are valid for 90 days.'));
   d.append(close,title,info);
+  const embroidery=[['thumbText',S.thumbText],['pinkyText',S.pinkyText],['thumbNumber',S.thumbNumber]];
+  for(const [key,value] of embroidery)if(value.trim())d.append(shareNode('p',t(key)+' · '+value.trim(),'ssk-included'));
+  if(!currentCopy())d.append(shareNode('p',trShare('Maak na een wijziging een nieuwe SSKD-deelcode. Een eerdere code opent de vorige versie.','Create a new SSKD share code after editing. Earlier codes open the previous version.')));
   artworkField(d,render);
   const msg=shareNode('p','','ssk-message');msg.setAttribute('role','status');
   const copy=currentCopy();
@@ -704,10 +679,6 @@ function sharingDialog(after){
     catch(e){if(d.open){render();d.querySelector('.ssk-message').textContent=shareError(e)}}
    };
    d.append(make,msg);
-   if(!S.artwork){
-    const alt=shareNode('button',trShare('Lange link zonder online opslag','Long link without online storage'),'btn btn-ghost');
-    alt.onclick=e=>copyToClipboard(e,shareLink());d.append(alt);
-   }
    return;
   }
   const link=shareOrigin+'#'+copy.id;
@@ -715,13 +686,13 @@ function sharingDialog(after){
   field.onclick=()=>field.select();
   const copyButton=(label,value,id)=>{
     const b=shareNode('button',label,'btn '+(id==='ssk-code'?'btn-primary':'btn-ghost'));b.id=id;
-    b.onclick=async()=>{try{await navigator.clipboard.writeText(value);field.value=copy.id;msg.textContent=trShare('Gekopieerd','Copied')}
+    b.onclick=async()=>{if(currentCopy()!==copy)return render();try{await navigator.clipboard.writeText(value);field.value=copy.id;msg.textContent=trShare('Gekopieerd','Copied')}
     catch{field.value=value;field.focus();field.select();msg.textContent=trShare('Kopieer de geselecteerde tekst.','Copy the selected text.')}};
     return b;
   };
   const date=new Date(copy.expires).toLocaleDateString(S.lang==='nl'?'nl-NL':'en-GB');
   d.append(field,shareNode('small',trShare('Geldig tot ','Valid until ')+date),copyButton(trShare('Kopieer deelcode','Copy share code'),copy.id,'ssk-code'),copyButton(t('copyLink'),link,'ssk-link'),msg);
-  if(after){const next=shareNode('button',t('finish'),'btn btn-primary');next.onclick=()=>{d.close();after()};d.append(next)}
+  if(after){const next=shareNode('button',nextLabel||t('finish'),'btn btn-primary');next.onclick=()=>{d.close();after()};d.append(next)}
  };
  document.body.append(d);render();d.showModal();
 }
@@ -733,6 +704,7 @@ shareStyle.textContent=`
 .ssk-share p,.ssk-art p{margin:6px 0;font:normal 15px/1.45 system-ui;color:inherit}
 .ssk-share .btn{width:100%;margin-top:9px;white-space:normal;height:auto;min-height:44px}
 .ssk-share .ssk-close{position:absolute;right:9px;top:8px;width:42px;height:42px;font:28px/1 system-ui;color:#12243a;background:none;border:0;cursor:pointer}
+.ssk-share .ssk-included{font-weight:600;overflow-wrap:anywhere}
 .ssk-art{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:14px;margin:14px 0;background:#f1f5f9;color:#14263d;border-radius:7px;text-align:left;overflow-wrap:anywhere}
 .ssk-art img{width:100%;height:100px;object-fit:contain;background:#fff}
 .ssk-art a{color:inherit;text-decoration:underline}
@@ -751,7 +723,7 @@ shareStyle.textContent=`
 document.head.append(shareStyle);
 
 
-const shareLink=()=>currentCopy()?shareOrigin+'#'+sharedCopy.id:location.origin+location.pathname+'#'+encodeState(true);
+const shareLink=()=>{const copy=currentCopy();return copy?shareOrigin+'#'+copy.id:''};
 
 
 /* ----------------------------------------------------------------- canvas */
@@ -1393,7 +1365,7 @@ Object.assign(T.en, {
     frontColours: '%p parts, each in its own colour: %l leather colours, %c lace colours and %s stitching colours. The back also comes in crocodile pattern.',
     frontLogos: '%n wrist logos to choose from.',
     frontPersonal: 'Your name on the thumb in %f lettering styles, a number, and a flag from %g countries on the index finger.',
-    frontReview: 'Your design saves itself in this browser. Share it as a link or as a design code.',
+    frontReview: 'Your design saves itself in this browser. Use a short SSKD code to share your glove, including text and number.',
     frontEndTitle: 'Ready to build yours?',
 });
 Object.assign(T.nl, {
@@ -1410,7 +1382,7 @@ Object.assign(T.nl, {
     frontColours: '%p onderdelen, elk in een eigen kleur: %l leerkleuren, %c veterkleuren en %s stikselkleuren. De achterkant kan ook in crocodile pattern.',
     frontLogos: "%n polslogo's om uit te kiezen.",
     frontPersonal: 'Je naam op de duim in %f letterstijlen, een nummer en een vlag van %g landen op de wijsvinger.',
-    frontReview: 'Je ontwerp wordt automatisch in deze browser bewaard. Deel het als link of als ontwerpcode.',
+    frontReview: 'Je ontwerp wordt automatisch in deze browser bewaard. Deel je handschoen inclusief tekst en nummer met een korte SSKD-code.',
     frontEndTitle: 'Klaar om de jouwe te bouwen?',
 });
 const frontScroll = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -2132,7 +2104,7 @@ function saveToGalleryField() {
       const full = proofImage(), thumb = document.createElement('canvas');
       thumb.width = 240; thumb.height = Math.max(1, Math.round(full.height * 240 / full.width));
       thumb.getContext('2d').drawImage(full, 0, 0, thumb.width, thumb.height);
-      addDesign({id: crypto.randomUUID(), name, refcode: code(), savedAt: new Date().toISOString(),
+      addDesign({id: crypto.randomUUID(), name, refcode: '', savedAt: new Date().toISOString(),
         thumb: thumb.toDataURL('image/jpeg', 0.78), state: encodeState(true)});
       refreshCompareEntry(); status.textContent = t('gallerySaved');
       const gallery = el('a','btn btn-ghost',t('myDesigns')); gallery.href = './gallery.html'; status.append(' ', gallery);
@@ -2236,7 +2208,7 @@ function renderReview(b) {
   b.appendChild(saveToGalleryField());
   const acts = el('div', 'review-acts'), go = el('button', 'btn btn-primary', t('finish')), png = el('button', 'btn btn-ghost', t('downloadImage'));
   go.type = 'button'; go.onclick = openSheet;
-  png.type = 'button'; png.onclick = () => downloadGloveImage({ draw, code, state: S, $, el, flushText, paint, readyForExport });
+  png.type = 'button'; png.onclick = () => downloadGloveImage({ draw, code:()=>shareReference()||'Custom', state: S, $, el, flushText, paint, readyForExport });
   acts.append(go, png); b.appendChild(acts);
   const lim = limitsBlock();
   const det = el('details', 'limits');
@@ -2545,7 +2517,7 @@ const designStatus = () => [
 ].filter(Boolean).join(' ');
 function specText() {
   if (flushText()) paint();
-  const lines = [`SSK custom glove — ${t('reference')}: ${currentCopy()?.id||code()}`, designStatus(), '',
+  const lines = [`SSK custom glove — ${t('reference')}: ${exportLabel()}`, designStatus(), '',
     `[${t('limitsTitle')}]`, ...proofLimits().map(l => '- ' + l)];
   const w = WEBS.find(w => w.id === S.webType);
   // The offline bundle inlines w.img as a data: URI; never put raw bytes in text.
@@ -2618,7 +2590,7 @@ async function cardImage() {
     cx += 84;
   }
   // code plate
-  const codeText = currentCopy()?.id||code();
+  const codeText = exportLabel();
   g.font = '500 22px "IBM Plex Mono", monospace';
   const cw = Math.min(W - 144, g.measureText(codeText).width + 48), ch = 56, px = 72, py = 1352;
   g.strokeStyle = '#C8102E'; g.lineWidth = 3; g.setLineDash([10, 8]);
@@ -2664,7 +2636,7 @@ async function turnClip(ev) {
     const g = c.getContext('2d');
     const HOLD = 900, FLIP = 320, total = frames.length * (HOLD + FLIP);
     const band = { x: 60, y: 120, w: W - 120, h: 980 };
-    const plate = currentCopy()?.id||code();
+    const plate = exportLabel();
     const drawFrame = (img, scaleX, alpha) => {
       const k = Math.min(band.w / img.width, band.h / img.height), gw = img.width * k, gh = img.height * k;
       g.save(); g.globalAlpha = alpha; g.translate(W / 2, band.y + band.h / 2); g.scale(scaleX, 1);
@@ -2740,16 +2712,16 @@ async function readyForExport() {
 }
 async function openSheet() {
   if (flushText()) paint();
-  if(S.artwork&&!currentCopy()){sharingDialog(openSheet);return}
+  if(!currentCopy()){sharingDialog(openSheet);return}
   if (!await readyForExport()) return;
   sheetReturnFocus = document.activeElement;
-  $('#sheetcode').textContent = currentCopy()?.id||code();
+  $('#sheetcode').textContent = exportLabel();
   // The card goes out through the phone's own share sheet where there is one.
   const ws = $('#webshare');
   ws.hidden = !(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] }));
   // WhatsApp gets the words and the link; the picture comes off the card.
   $('#whatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(
-    `${t('sendTitle')}\n${t('reference')}: ${currentCopy()?.id||code()}\n${money(priceBreakdown().total)}\n${shareLink()}`);
+    `${t('sendTitle')}\n${t('reference')}: ${exportLabel()}\n${money(priceBreakdown().total)}\n${shareLink()}`);
   $('#turnclip').hidden = !clipSupported();
   const host = $('#spechost');
   host.textContent = '';
@@ -2769,7 +2741,7 @@ async function openSheet() {
     const card = await cardImage();
     if (openSheet.n !== opened || $('#scrim').hidden) return;
     $('#shot').src = card.toDataURL('image/png');
-    $('#shot').alt = [t('sendTitle'), code()].join(' ');
+    $('#shot').alt = [t('sendTitle'), exportLabel()].join(' ');
   } finally { cardDone(); }
 }
 function closeSheet() {
@@ -2796,7 +2768,7 @@ let kept = null, compareOn = false, ghostRenderer = null, ghostKey = '';
 function loadKept() {   // after the catalogue is up: cleanState needs it
   try { const k = JSON.parse(localStorage.getItem(KEPT_KEY)); if (k && k.state) kept = { ...k, state: cleanState(k.state) || null }; if (kept && !kept.state) kept = null; } catch { kept = null; }
 }
-const keptCode = () => kept ? encodeDesignCode(kept.state, kept.state.bullet == null ? null : (DATA.bullets[kept.state.bullet] || {}).name ?? null) : '';
+
 function keepVersion() {
   if (flushText()) paint();
   const state = structuredClone(S); for (const k of PRIVATE) delete state[k];
@@ -2823,7 +2795,6 @@ async function paintCompare() {
   if (on && interact) interact.zoomReset(false);
   ghost.hidden = !on;
   if (!on) return;
-  $('#ghostcode').textContent = keptCode();
   const key = [S.view, JSON.stringify(kept.state), S.lang].join('|');
   if (key === ghostKey) return;
   ghostKey = key;
@@ -2854,7 +2825,7 @@ function paintCompareControls() {
   const back = el('button', 'btn btn-ghost', t('restoreKept')); back.type = 'button'; back.onclick = restoreKept;
   const clear = el('button', 'btn btn-ghost', t('clearKept')); clear.type = 'button'; clear.onclick = clearKept;
   const when = new Date(kept.when);
-  const info = el('span', 'sum-kept', `${keptCode()} · ${t('keptAt').replace('%s', isNaN(when) ? '—' : when.toLocaleString(S.lang === 'nl' ? 'nl-NL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' }))}`);
+  const info = el('span', 'sum-kept', `${t('keptAt').replace('%s', isNaN(when) ? '—' : when.toLocaleString(S.lang === 'nl' ? 'nl-NL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' }))}`);
   box.append(cmp, back, clear, info);
 }
 
@@ -2862,7 +2833,11 @@ function paintCompareControls() {
 /* The draft came back on its own. Say so once, with the way out. */
 function showResume() {
   const box = $('#resume'); if (!box) return;
-  $('#resumetext').innerHTML = `${t('resumed')} <span>· <code>${code()}</code></span>`;
+  const text=$('#resumetext');
+  text.textContent=t('resumed');
+  const share=shareNode('button',trShare('Deelcode en link','Share code and link'),'btn btn-ghost');
+  share.onclick=()=>{box.hidden=true;sharingDialog()};
+  text.append(' ',share);
   box.hidden = false;
   clearTimeout(showResume.t); showResume.t = setTimeout(() => { box.hidden = true; }, 12000);
 }
@@ -2873,7 +2848,7 @@ function parkedGlove(saved, items) {
   S.step = 0; S.personalCheck = false;
   draw(); paint();
   const box = $('#resume'); if (!box) return;
-  $('#resumetext').innerHTML = `${t('parked').replace('%n', items.length)} <span>· <code>${saved.reference}</code></span>`;
+  $('#resumetext').textContent = t('parked').replace('%n', items.length);
   box.hidden = false;
   clearTimeout(showResume.t); showResume.t = setTimeout(() => { box.hidden = true; }, 15000);
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2959,14 +2934,23 @@ $('#download').onclick = () => {
 };
 async function downloadImage(ev) {
   if (flushText()) paint();
+  const button=ev.currentTarget;
+  if(!currentCopy()){
+    const download=()=>downloadCard(button);
+    sharingDialog(download,t('downloadCard'));
+    return;
+  }
+  return downloadCard(button);
+}
+async function downloadCard(button) {
   // Busy where the button is: the sheet's row of buttons or the foot of the
   // summary. Up before the card's four full-size draws start (see openSheet).
-  const cardDone = await busyOn(ev.currentTarget.closest('.sheet-acts, .sum-foot')).beginBlocking();
+  const cardDone = await busyOn(button.closest('.sheet-acts, .sum-foot')).beginBlocking();
   try {
     if (!await readyForExport()) return;
     const blob = await cardBlob();
     const url = URL.createObjectURL(blob);
-    const a = el('a'); a.href = url; a.download = `SSK-${code()}.png`;
+    const a = el('a'); a.href = url; a.download = `SSK-${shareReference()||'Custom'}.png`;
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   } finally { cardDone(); }
 }
@@ -2978,8 +2962,8 @@ $('#webshare').onclick = async ev => {
     const cardDone = await busyOn(b.closest('.sheet-acts')).beginBlocking();
     let blob;
     try { blob = await cardBlob(); } finally { cardDone(); }
-    const file = new File([blob], `SSK-${code()}.png`, { type: 'image/png' });
-    await navigator.share({ files: [file], title: t('sendTitle'), text: `${t('reference')}: ${currentCopy()?.id||code()}\n${shareLink()}` });
+    const file = new File([blob], `SSK-${shareReference()||'Custom'}.png`, { type: 'image/png' });
+    await navigator.share({ files: [file], title: t('sendTitle'), text: `${t('reference')}: ${exportLabel()}\n${shareLink()}` });
   } catch (e) { if (e?.name !== 'AbortError') copyToClipboard({ currentTarget: b }, shareLink()); }
 };
 
@@ -3050,12 +3034,12 @@ function togglePricePop(open) {
   if (on) paintPricePop();
 }
 $('#pricebtn').onclick = () => togglePricePop();
-/* The code, short: first and last group. A click copies the whole thing. */
+/* Only expose a share ID for the exact saved version. */
 function paintCode() {
   const b=$('#refbtn');
   b.querySelector('.ref-lab').textContent=trShare('Deelcode','Share code');
   b.title=trShare('Ontwerp delen','Share design');
-  $('#refcode').textContent = code();
+  $('#refcode').textContent = shareReference();
   $('#refshort').textContent = trShare('Maken / kopiëren','Create / copy');
 }
 $('#refbtn').onclick=()=>sharingDialog();
@@ -3248,7 +3232,7 @@ function paint(rebuildBody = true) {
   $('#totalcount').textContent = countedQuestions().length;
   $('#barfill').style.width = (100 * d / countedQuestions().length) + '%';
   paintBarNext();
-  const body = $('#body'); body.dataset.code = code(); body.dataset.when = new Date().toLocaleDateString(S.lang === 'nl' ? 'nl-NL' : 'en-GB');
+  const body = $('#body'); body.dataset.code = exportLabel(); body.dataset.when = new Date().toLocaleDateString(S.lang === 'nl' ? 'nl-NL' : 'en-GB');
   $('#prev').disabled = S.step === 0;
   $('#next').textContent = S.step === STEPS.length - 1 ? reviewAction(requiredQuestions().find(q=>!answered(q)))
     : `${t(STEPS[S.step + 1].title)} →`;
