@@ -1497,7 +1497,6 @@
     "scott_back_palm_body": "assets/back-scott-trace-r18/palm-body.webp",
     "scott_back_back2_body": "assets/back-scott-trace-r18/back2-body.webp",
     "scott_back_back3_body": "assets/back-scott-trace-r18/back3-body.webp",
-    "scott_back_welting_body": "assets/back-scott-trace-r18/welting-body.webp",
     "fitted_back_cut": "assets/fitted-webs/back-cut.webp",
     "fitted_basket_back_image": "assets/fitted-webs/basket-back-insert.webp",
     "fitted_basket_back_roles": "assets/fitted-webs/basket-back-roles.webp",
@@ -3114,25 +3113,25 @@
       ],
       "back4": [
         404,
-        41,
-        545,
+        30,
+        549,
         789
       ],
       "scott_back_back4": [
         404,
-        41,
-        545,
+        30,
+        549,
         789
       ],
       "back3": [
         492,
-        33,
+        30,
         642,
         789
       ],
       "scott_back_back3": [
         492,
-        33,
+        30,
         642,
         789
       ],
@@ -3187,13 +3186,13 @@
       "welting": [
         200,
         29,
-        597,
+        563,
         816
       ],
       "scott_back_welting": [
         200,
         29,
-        597,
+        563,
         816
       ],
       "pinky_loops": [
@@ -3282,8 +3281,8 @@
       ],
       "scott_back_laces_body": [
         97,
-        45,
-        468,
+        13,
+        654,
         1021
       ],
       "scott_back_stitching_body": [
@@ -3306,15 +3305,9 @@
       ],
       "scott_back_back3_body": [
         492,
-        33,
+        30,
         642,
         789
-      ],
-      "scott_back_welting_body": [
-        200,
-        15,
-        631,
-        816
       ]
     },
     "zones": [
@@ -3587,9 +3580,9 @@
         }
       }
     },
-    "traceSha256": "7689c8a7aa63534ead448edada239cfd2a02d1cb8157fc0354de5eaa95f9ba06",
-    "traceSource": "outputs/back-lace-r18/trace-original.json",
-    "traceReport": "outputs/back-lace-r18/BUILD.json",
+    "traceSha256": "44627a9fcf66edb69cade5afdd83dec6230ae3ea6d2829a6682efa59e248b4d7",
+    "traceSource": "outputs/back-lace-r19/trace-original.json",
+    "traceReport": "outputs/back-lace-r19/BUILD.json",
     "embParts": [
       [
         174,
@@ -3629,7 +3622,6 @@
       "palm": "scott_back_palm_body",
       "back2": "scott_back_back2_body",
       "back3": "scott_back_back3_body",
-      "welting": "scott_back_welting_body",
       "laces": "scott_back_laces_body",
       "stitching": "scott_back_stitching_body"
     }

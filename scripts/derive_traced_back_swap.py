@@ -1,6 +1,6 @@
 """The traced back without its H-web, so every other web sits on the same body.
 
-Scott's back trace (outputs/back-lace-r18) names each contour. This compiles
+Scott's back trace (outputs/back-lace-r19) names each contour. This compiles
 the same polygons a second time with the H-web, its lacing and the knot left
 out: where they covered a panel, the panel's own polygon now owns the pixel,
 so the leather under the knot and under the web's foot is whole. Panels the
@@ -30,11 +30,12 @@ ROOT = Path(__file__).resolve().parents[1]; APP = ROOT / 'glove_builder/customis
 FIELDS = ['palm', 'back2', 'back78', 'back8', 'back6', 'back5', 'back4', 'back3', 'web', 'belt', 'lining', 'binding',
           'welting', 'pinky_loops', 'laces', 'embroidery', 'stitching']
 NS = {f: i + 1 for i, f in enumerate(FIELDS)}
+# Voortrace 12 is the lace across the index fingertip. Keep it with the finger.
 # H-web lacing and the calibration knot, by trace name. Two contours are both
 # called "Veters 12": the knot is the wide one, the other is body lacing by
 # the binding, so that name is settled by where the contour lies.
 WEB_LACES = {'Veters · voortrace 6', 'Veters · voortrace 7', 'Veters · voortrace 8', 'Veters · voortrace 9',
-             'Veters · voortrace 10', 'Veters · voortrace 11', 'Veters · voortrace 12',
+             'Veters · voortrace 10', 'Veters · voortrace 11',
              'Veters 9', 'Veters 10', 'Veters 11', 'Veters 13', 'Veters 16'}
 
 def role(s):
@@ -94,7 +95,7 @@ def build():
     for r, a in full.items():
         if r in have and not np.array_equal(a, have[r][:, :, 3]): sys.exit(f'{r}: this script no longer reads the trace as the compiler did')
     if not np.array_equal(threads(paths, full, full_cut, W, H)[:, :, 3], have['stitching'][:, :, 3]): sys.exit('stitching: thread rows differ from the compiled layer')
-    if sum(of_web(s) and s['cat'] == 'laces' for s in parts) != 13: sys.exit('expected 13 H-web lace contours')
+    if sum(of_web(s) and s['cat'] == 'laces' for s in parts) != 12: sys.exit('expected 12 H-web lace contours')
     body, body_cut, _ = ownership([s for s in parts if not of_web(s)], W, H)
     # What the H-web covered, and the photographed leather that lay under it.
     gone = Image.new('L', (W * SS, H * SS))
