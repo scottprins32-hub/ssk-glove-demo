@@ -2500,7 +2500,7 @@ function specRows() {
   push(t('thumbMain'), active('thumbMain') ? embName(S.thumbMain) : null);
   push(t('thumbOutline'), active('thumbOutline') ? embName(S.thumbOutline) : null);
   push(t('thumbNumber'), S.thumbNumber);
-  push(t('circle'), active('circle') ? S.circle : null);
+  push(t('circle'), S.circle);
   push(t('numberColor'), active('numberColor') ? embName(S.numberColor) : null);
   const flagLabel = FLAGS.find(f=>f.id===S.flag)?.[L] || S.flag;
   if(S.artwork)push(trShare('Eigen logo','Custom logo'),trShare('Voorbeeld voor Pim','Preview for Pim'));

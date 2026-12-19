@@ -2230,15 +2230,15 @@ export class GloveRenderer {
         // The source S has an intrinsic tilt; its left-hand target is calibrated separately.
         const angle = text ? (mirror?-1:1)*(b.artAngleDegrees||0) : (mirror ? b.sskLeftAngleDegrees ?? -(b.sskAngleDegrees||0) : b.sskAngleDegrees||0);
         ctx.translate(b.cx,b.cy);ctx.rotate(angle*Math.PI/180);ctx.translate(-b.cx,-b.cy);
+        const colour = /^#[0-9a-f]{6}$/i.test(mark.circle || '') ? mark.circle : '#17161A';
         if (!text) {
-          if (mark.logo === 'Gold') {
-            const gold = this.goldThumbLogo(b);
-            ctx.drawImage(gold,b.cx-b.radius,b.cy-b.radius,b.radius*2,b.radius*2);
+          if (mark.logo === 'Gold' || colour !== '#17161A') {
+            const tile = this.thumbLogoTile(b, colour, mark.logo === 'Gold');
+            ctx.drawImage(tile,b.cx-b.radius,b.cy-b.radius,b.radius*2,b.radius*2);
           } else {
             ctx.drawImage(this.imgs[b.asset],sx,sy,sw,sh,b.cx-b.radius,b.cy-b.radius,b.radius*2,b.radius*2);
           }
         } else {
-          const colour = /^#[0-9a-f]{6}$/i.test(mark.circle || '') ? mark.circle : '#17161A';
           const thread = /^#[0-9a-f]{6}$/i.test(mark.thread || '') ? mark.thread : '#F2F0EA';
           ctx.fillStyle=colour;ctx.fillRect(b.cx-b.radius,b.cy-b.radius,b.radius*2,b.radius*2);
           const tile=document.createElement('canvas');tile.width=tile.height=256;const t=tile.getContext('2d');
@@ -2459,8 +2459,8 @@ export class GloveRenderer {
     if (D.tracedSeams && this.view === 'palm' && this.imgs.palm) this.fingerShade?.(ctx, mirror, shade(this.hex('palm', state), -.58));
   }
 
-  goldThumbLogo(badge) {
-    const key = 'thumb-s-gold|' + badge.asset;
+  thumbLogoTile(badge, colour, gold) {
+    const key = ['thumb-s', badge.asset, colour, gold].join('|');
     const cached = this.cache.get(key);
     if (cached) return cached;
     const [sx, sy, sw, sh] = badge.sourceBox;
@@ -2470,14 +2470,26 @@ export class GloveRenderer {
     ctx.drawImage(this.imgs[badge.asset], sx, sy, sw, sh, 0, 0, tile.width, tile.height);
     const image = ctx.getImageData(0, 0, tile.width, tile.height);
     const rgba = image.data;
+    const base = colour === '#17161A' ? null : colour.slice(1).match(/../g).map(h => parseInt(h, 16));
     // The bright stitched S and dark leather have separate ranges in the
     // registered photo. Fade over the anti-aliased edge of the stitched face.
     for (let i = 0; i < rgba.length; i += 4) {
       const light = (.2126 * rgba[i] + .7152 * rgba[i+1] + .0722 * rgba[i+2]);
       const coverage = Math.min(1, Math.max(0, (light - 73) / 58));
-      rgba[i] += coverage * (28 + .04 * light);
-      rgba[i+1] += coverage * (11 - .015 * light);
-      rgba[i+2] -= coverage * (.36 * light);
+      if (base && coverage < 1) {
+        // Preserve the photographed leather grain around the metallic S.
+        // The black leather averages 37; cap highlights at the edge of the S.
+        const grain = (Math.min(55, light) - 37) * 0.75;
+        for (let channel = 0; channel < 3; channel++) {
+          const j = i + channel;
+          rgba[j] = coverage * rgba[j] + (1 - coverage) * (base[channel] + grain);
+        }
+      }
+      if (gold) {
+        rgba[i] += coverage * (28 + .04 * light);
+        rgba[i+1] += coverage * (11 - .015 * light);
+        rgba[i+2] -= coverage * (.36 * light);
+      }
     }
     ctx.putImageData(image, 0, 0);
     this.cache.set(key, tile);

@@ -125,7 +125,7 @@ export function sheetRow(g, o, no) {
     thumbMain: g.thumbText ? (g.thumbMain || '') : '',
     thumbOutline: g.thumbText && /Outline|Shadow/.test(font) ? (g.thumbOutline || '') : '',
     thumbNumber: g.thumbNumber || '',
-    circle: g.thumbNumber ? (g.circle || '') : '',
+    circle: g.circle || '',
     numberColor: g.thumbNumber ? (g.numberColor || '') : '',
     bulletEmb: '', bulletEmbColor: '',
     patternNote: '',

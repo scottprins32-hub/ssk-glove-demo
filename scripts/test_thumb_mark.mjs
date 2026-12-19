@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {sheetRow} from '../glove_builder/customiser/order-sheet.js';
+import {validateDesign as production} from '../base44/functions/ssk-production-v1/lib/commerce-contract.js';
 import {readFile} from 'node:fs/promises';
 import {CIRCLE_COLORS,COLOUR_ORDER,THUMB_LOGOS} from '../glove_builder/customiser/glove-catalog.js';
 import {encodeV4,decodeV4,encodeDesignCode,decodeV5} from '../glove_builder/customiser/refcode.js';
@@ -51,4 +53,25 @@ test('number and name accept the same complete embroidery palette',()=>{
 test('thumb badge source crop excludes transparent outlier pixels and uses one centre',()=>{
  const b=data.thumbBadge;assert.deepEqual(b.sourceBox,[143,118,982,982]);assert.equal(b.artAngleDegrees,-60);assert.equal(b.sskAngleDegrees,40);assert.equal(b.sskLeftAngleDegrees,-16);assert.equal(b.cx,390);assert.equal(b.cy,844);assert.ok(b.stitchRadius>b.radius);assert.equal(b.stitchRadius-b.radius,5);
  assert.equal(data.nativeHContour.traceSha256.length,64);
+});
+
+test('emptying initials keeps the S background through ordering and drops only the number thread',()=>{
+  for (const thumbLogo of ['Gold','Silver']) for (const [circle] of CIRCLE_COLORS) {
+    const raw={...fixture,thumbNumber:'',thumbLogo,circle};
+    const design=validateDesign(raw);
+    assert.deepEqual(design,hosted(raw));
+    assert.deepEqual(design,production(raw));
+    assert.equal(design.circle,circle);
+    assert.equal(design.numberColor,null);
+    assert.equal(decodeV5(encodeDesignCode(design,'Edge Gold')).circle,circle);
+    const rows=Object.fromEntries(specification(design));
+    assert.equal(rows.circle,circle);
+    assert.equal(rows.thumbLogo,thumbLogo);
+    assert.equal(rows.numberColor,undefined);
+    assert.equal(sheetRow(design,{},1).circle,circle);
+  }
+  for(const validate of [validateDesign,hosted,production]){
+    assert.equal(validate({...fixture,thumbNumber:'',circle:null}).circle,null);
+    assert.throws(()=>validate({...fixture,thumbNumber:'',circle:'Purple'}),/invalid_design_circle/);
+  }
 });

@@ -56,9 +56,13 @@ export function validateDesign(raw) {
     if(!member(out.thumbFont,EMB_FONTS)||!colour(out.thumbMain,'embroidery')) fail('invalid_design_personalization');
     if(/Outline|Shadow/.test(out.thumbFont)) { if(!colour(out.thumbOutline,'embroidery')) fail('invalid_design_personalization'); } else out.thumbOutline=null;
   } else Object.assign(out,{thumbFont:null,thumbMain:null,thumbOutline:null});
+  const validCircle=CIRCLE_COLORS.some(c=>c[0]===out.circle);
   if(out.thumbNumber) {
-    if(!/^[A-Z0-9]{1,2}$/.test(out.thumbNumber)||!CIRCLE_COLORS.some(c=>c[0]===out.circle)||!colour(out.numberColor,'embroidery')) fail('invalid_design_number');
-  } else Object.assign(out,{circle:null,numberColor:null});
+    if(!/^[A-Z0-9]{1,2}$/.test(out.thumbNumber)||!validCircle||!colour(out.numberColor,'embroidery')) fail('invalid_design_number');
+  } else {
+    if(out.circle!=null && !validCircle) fail('invalid_design_circle');
+    out.numberColor=null;
+  }
   if(flag==='Other Flag'&&!out.flagOther) fail('invalid_design_flag_other');
   if(raw.personalCheck===true) fail('personalization_confirmation_required');
   return out;

@@ -11,10 +11,11 @@ const draft=(i=0)=>({id:'snapshot_'+i,reference:'SSK-TEST-'+i,quantity:i+1,desig
 test('PDF, original-image ZIP and inline mail retain all designs and quantities',async()=>{const drafts=[draft(),draft(1)],packet=await buildFactoryPacket({order:{id:77,ordernumber_full:'28803'},drafts});assert.equal(packet.manifest.totalCustomGloves,3);assert.equal(packet.manifest.designs.length,2);const zip=unzipSync(packet.zipBytes);assert.equal(Object.keys(zip).filter(k=>k.endsWith('.png')).length,8);for(const bytes of Object.entries(zip).filter(([k])=>k.endsWith('.png')).map(([,v])=>v))assert.deepEqual(bytes,original);const manifest=JSON.parse(strFromU8(zip['order-specification.json']));assert.equal(manifest.designs[1].quantity,2);assert.equal(manifest.designs[0].design.name,undefined);assert.equal(manifest.designs[0].design.phone,undefined);assert.ok(!packet.html.includes('DO NOT EXPORT BUYER'));assert.equal(packet.attachments.filter(a=>a.content_id).length,8);const pdf=await PDFDocument.load(packet.pdfBytes);assert.equal(pdf.getPageCount(),5);});
 test('unavailable views are explicit and do not fabricate images',async()=>{const d=draft();d.previews=d.previews.map(p=>({...p,available:false}));const packet=await buildFactoryPacket({order:{id:77},drafts:[d]});assert.ok(packet.html.includes('No approved image supplied'));assert.equal(packet.attachments.length,2);assert.ok(packet.manifest.designs[0].previews.every(p=>!p.available));});
 test('round thumb logo finish is printed for SSK when the badge shows the S',async()=>{
- const gold=draft();gold.design.thumbLogo='Gold';
+ const gold=draft();gold.design.thumbLogo='Gold';gold.design.circle='Blue';
  const number=draft(1);Object.assign(number.design,{thumbLogo:'Silver',thumbNumber:'14',circle:'Navy',numberColor:'52'});
  const packet=await buildFactoryPacket({order:{id:77},drafts:[gold,number]});
  assert(packet.html.includes('Round S logo on the thumb'));
+ assert(packet.manifest.designs[0].specification.some(([field,value])=>field==='circle'&&value==='Blue'));
  assert(packet.manifest.designs[0].specification.some(([field,value])=>field==='thumbLogo'&&value==='Gold'));
  assert(!packet.manifest.designs[1].specification.some(([field])=>field==='thumbLogo'));
  assert(packet.manifest.designs[1].specification.some(([field,value])=>field==='numberColor'&&value==='52'));
