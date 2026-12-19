@@ -2503,7 +2503,7 @@ export class GloveRenderer {
     const mount = thumb
       ? thumbBounds
       : D.view === 'pinky' && D.w === 737 && D.h === 1100
-        ? { x: 141, y: 600, angle: 1.30, width: 235, height: 30 }
+        ? { x: 151, y: 534, angle: 1.30, width: 364, height: 62 }
         : null;
     if (!mount || !name.text) return;
     const { x, y, angle, width, height } = mount;
@@ -2522,7 +2522,7 @@ export class GloveRenderer {
     ctx.globalCompositeOperation = 'source-atop';
     const referenceSize = 42;
     ctx.font = font(referenceSize);
-    ctx.textAlign = thumb ? 'center' : 'start';
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     const metrics = ctx.measureText(name.text);
     const inkWidth = metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
@@ -2530,15 +2530,13 @@ export class GloveRenderer {
     const availableWidth = width - 10;
     const availableHeight = height - 6;
     if (inkHeight <= 0 || availableWidth <= 0 || availableHeight <= 0) { ctx.restore(); return; }
-    const scale = Math.min(thumb ? 3 : 1,
-      availableWidth / Math.max(1, thumb ? inkWidth : Math.max(inkWidth, metrics.width)),
+    const scale = Math.min(3,
+      availableWidth / Math.max(1, inkWidth),
       availableHeight / inkHeight);
     ctx.font = font(referenceSize * scale);
-    ctx.textAlign = 'center';
-    const measured = thumb ? ctx.measureText(name.text) : metrics;
-    const originScale = thumb ? 1 : scale;
-    const baseline = (measured.actualBoundingBoxAscent - measured.actualBoundingBoxDescent) * originScale / 2;
-    const centre = thumb ? (measured.actualBoundingBoxLeft - measured.actualBoundingBoxRight) / 2 : 0;
+    const measured = ctx.measureText(name.text);
+    const baseline = (measured.actualBoundingBoxAscent - measured.actualBoundingBoxDescent) / 2;
+    const centre = (measured.actualBoundingBoxLeft - measured.actualBoundingBoxRight) / 2;
     ctx.fillStyle = name.main;
     if (name.style.endsWith('Outline')) {
       ctx.lineWidth = 2.4;
