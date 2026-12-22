@@ -61,7 +61,7 @@ export function createCcv({key,secret,fetcher=fetch,now=()=>new Date()}) {
     if(!specificationLines(draft).every(line=>lines.includes(line)))return 'row_specification';
     return null;
   }
-  async function order(id,draftOrDrafts,{production=false}={}) {
+  async function order(id,draftOrDrafts,{production=false,inspectEmpty=false}={}) {
     if(!Number.isSafeInteger(id)||id<1) throw new CommerceError('invalid_order_id');
     const drafts=bundle(draftOrDrafts);
     const verified=verifyOrder(await request('GET',`/api/rest/v1/orders/${id}/`),drafts);
@@ -72,6 +72,10 @@ export function createCcv({key,secret,fetcher=fetch,now=()=>new Date()}) {
     // CCV's aggregate total_orderrow_price includes shop shipping. Verify the
     // actual product rows, leaving delivery costs to the shop's checkout.
     const rows=await request('GET',`/api/rest/v1/orders/${id}/orderrows/`);
+    // Only the explicit retry path can accept an empty, unpaid, identified cart.
+    if(inspectEmpty && verified.is_completed===false && verified.paid===false && Number(verified.status)!==8 &&
+       rows.start===0 && !rows.next && Array.isArray(rows.items) && rows.items.length===0)
+      return {...verified,emptyBasket:true};
     if(!Array.isArray(rows.items)||rows.items.length<drafts.length||rows.next)throw verificationError('row_collection');
     // every glove has exactly its own row, and every row belongs to a glove
     const verifiedRows=drafts.map(d=>rows.items.filter(row=>typeof row?.memo==='string'&&row.memo.includes(`Snapshot: ${d.id}`)));
@@ -83,7 +87,7 @@ export function createCcv({key,secret,fetcher=fetch,now=()=>new Date()}) {
     if(mismatch)throw verificationError(mismatch);
     return {...verified,verifiedRow:verifiedRows[0][0],verifiedRows:verifiedRows.map(list=>list[0]),allRows:rows.items};
   }
-  const prepared=verified=>({id:verified.id,url:safeCheckoutUrl(verified.checkout_href||verified.basket_href),
+  const prepared=verified=>({id:verified.id,url:safeCheckoutUrl(verified.checkout_href),
     ...(verified.basket_href?{basketUrl:safeCheckoutUrl(verified.basket_href)}:{})});
   // Never replace an existing CCV row collection: CCV has no compare-and-swap
   // for simultaneous shop-cart edits. Initial bundles use a single POST.
