@@ -32,7 +32,7 @@ http.createServer(async(req,res)=>{
    const checkoutItems=input.items||[{id:input.id}];
    const qaBasket=allowQaBasket&&input.action==='checkout'&&checkoutItems.length>0&&checkoutItems.length<=6&&checkoutItems.every(i=>qaDraftIds.has(i.id));
    if(!['config','create','copy','read','production-read','status'].includes(input.action)&&!qaBasket){res.writeHead(403);res.end('{"error":"preview_read_only_checkout"}');return;}
-   const upstream=await fetch('https://base44.app/api/apps/6acecad7d76f2c87da8db964/functions/ssk-commerce-v15',{method:'POST',headers:{'Content-Type':'application/json','X-App-Id':'6acecad7d76f2c87da8db964'},body});
+   const upstream=await fetch('https://base44.app/api/apps/6acecad7d76f2c87da8db964/functions/ssk-commerce-v17',{method:'POST',headers:{'Content-Type':'application/json','X-App-Id':'6acecad7d76f2c87da8db964'},body});
    const reply=await upstream.text();
    if(upstream.ok&&input.action==='create'&&input.design?.thumbText==='QA DO NOT FULFIL'){try{qaDraftIds.add(JSON.parse(reply).id);}catch{}}
    if(process.env.SSK_PREVIEW_QA_LOG&&(qaBasket||input.action==='create'&&input.design?.thumbText==='QA DO NOT FULFIL'))await appendFile(process.env.SSK_PREVIEW_QA_LOG,JSON.stringify({action:input.action,input,reply:JSON.parse(reply)})+'\n');
