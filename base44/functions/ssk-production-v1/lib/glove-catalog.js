@@ -99,6 +99,29 @@ export const PALETTE_OF = f =>
   f === 'ring_emb' ? 'embroidery' :
   (f === 'binding' || f === 'welting' || f === 'laces') ? 'lace' : 'leather';
 
+/* What the form calls each colour field, and the names of the nine back
+   panels. Shared by the builder and the compare view, so a part is named the
+   same wherever a design is read. */
+const FIELD_LABEL = {
+  web: 'webColor', palm: 'palm', belt: 'belt', lining: 'lining',
+  binding: 'binding', welting: 'welting', laces: 'laces',
+  thumb_loops: 'thumbLoops', pinky_loops: 'pinkyLoops', stitching: 'stitching',
+  ring_emb: 'ringEmb', pad_color: 'padColor'
+};
+export const BACK_NAMES = {
+  en: ['Thumb wingtip', 'Rest of thumb', 'Index, 1st part', 'Index, 2nd part',
+       'Middle, 1st part', 'Middle, 2nd part', 'Whole ring finger',
+       'Rest of pinky', 'Pinky wingtip'],
+  nl: ['Wingtip duim', 'Rest van de duim', 'Wijsvinger, 1e deel', 'Wijsvinger, 2e deel',
+       'Middelvinger, 1e deel', 'Middelvinger, 2e deel', 'Hele ringvinger',
+       'Rest van de pink', 'Wingtip pink']
+};
+export const fieldLabel = (f, lang) => {
+  const m = /^back([1-9])$/.exec(f);
+  return m ? `Back ${m[1]} — ${BACK_NAMES[lang][+m[1] - 1]}`
+           : (T[lang][FIELD_LABEL[f]] || f);
+};
+
 // Fields the order form asks for that the back-view render cannot show.
 export const OFFSTAGE = {
   back1: { en: 'Wingtip — hidden behind the thumb on this view', nl: 'De wingtip zit in dit aanzicht achter de duim.' },
@@ -231,19 +254,20 @@ export const T = {
     name: 'Your name', phone: 'Phone number',
     left: 'left', done: 'done', undo: 'Undo', redo: 'Redo', reset: 'Reset',
     compare: 'Compare', snapshot: 'Snapshot', clear: 'Clear', basePrice: 'From',
-    finish: 'Download or share', reference: 'Design code', copy: 'Copy specification',
+    finish: 'Download or share', reference: 'Share code', copy: 'Copy specification',
     copyLink: 'Copy link',
     copied: 'Copied', keep: 'Keep building', open: 'Open a saved design',
-    paste: 'Paste a design link or reference code', notShown: 'Not shown on this view',
+    paste: 'Paste an SSKD code, link or previous reference', notShown: 'Not shown on this view',
     askPim: 'Ask SSK Europe — not yet confirmed',
     codeBad: 'That is not a reference code, or it has a typo.',
-    codeNoText: 'Reference codes carry no names or numbers. Add the thumb and pinky embroidery and the thumb number again, or confirm there are none.',
+    galleryShareHint: 'Open the design and choose “Share design” for a code with embroidery.',
+    codeNoText: 'Use an SSKD share code for embroidery. This reference has no names or number. Add the thumb and pinky embroidery and the thumb number again, or confirm there are none.',
     personalOk: 'Personalisation is correct',
     personalCheck: 'Personalisation checked',
     codeAmbiguous: 'This older code can be read two ways, so it cannot be opened safely. Ask SSK Europe for the order.',
     zoom: 'Zoom', recent: 'Recent', allPanels: 'All back panels',
     pickPart: 'Click any part of the glove', required: 'Still needed',
-    sendTitle: 'Your SSK custom glove', sendLead: 'Share the full specification with SSK Europe to confirm availability and your order. The design code saves your options; the design link also keeps embroidery text and numbers. Saving does not place an order.',
+    sendTitle: 'Your SSK custom glove', sendLead: 'Share the full specification with SSK Europe to confirm availability and your order. The short SSKD code includes your thumb and pinky text and number. Saving does not place an order.',
     viewBack: 'Back', viewPalm: 'Palm', viewThumb: 'Thumb side', viewPinky: 'Pinky side',
     webNotOnThumb: 'This side was photographed with the standard H-Web. The hatched part is that web, not yours; your web is ordered as chosen.',
     thumbEstimated: 'Estimated view: this side is a generated render, not a photograph of an SSK glove. Your web and colours are ordered as chosen.',
@@ -296,7 +320,18 @@ export const T = {
     galleryTitle: 'My saved designs',
     galleryEmpty: 'No saved designs yet. Build a glove and save it to see it here.',
     backToBuilder: 'Back to builder', openDesign: 'Open', deleteDesign: 'Delete',
-    confirmDelete: 'Delete this design?', savedOn: 'Saved on %s'
+    confirmDelete: 'Delete this design?', savedOn: 'Saved on %s',
+    compareMode: 'Compare', compareStop: 'Stop comparing',
+    comparePick: 'Choose', comparePicked: 'Chosen',
+    compareCount: '%s of 2 chosen', compareGo: 'Compare designs',
+    compareNeedTwo: 'Choose two designs to compare.',
+    compareTitle: 'Two designs side by side', compareBack: 'Back to my designs',
+    compareDiffLead: 'Marked rows differ between the two designs.',
+    compareColours: 'Colours', compareMaterials: 'Materials', comparePrice: 'Price',
+    compareDiff: 'Differs', compareUnreadable: 'This saved design could not be read.',
+    leatherFinish: 'Leather finish', crocPattern: 'Crocodile pattern',
+    standardLeather: 'Standard leather', notChosen: 'Not chosen',
+    compareSaved: 'Compare saved designs'
   },
   nl: {
     builder: 'Handschoen samenstellen', model: 'SSK Pro Custom',
@@ -363,19 +398,20 @@ export const T = {
     name: 'Je naam', phone: 'Telefoonnummer',
     left: 'nog open', done: 'klaar', undo: 'Ongedaan', redo: 'Opnieuw', reset: 'Wissen',
     compare: 'Vergelijk', snapshot: 'Vastleggen', clear: 'Wissen', basePrice: 'Vanaf',
-    finish: 'Downloaden of delen', reference: 'Ontwerpcode', copy: 'Kopieer specificatie',
+    finish: 'Downloaden of delen', reference: 'Deelcode', copy: 'Kopieer specificatie',
     copied: 'Gekopieerd', keep: 'Verder bouwen', open: 'Bewaard ontwerp openen',
     copyLink: 'Kopieer link',
-    paste: 'Plak een ontwerplink of referentiecode', notShown: 'Niet zichtbaar op deze weergave',
+    paste: 'Plak een SSKD-code, link of oude referentie', notShown: 'Niet zichtbaar op deze weergave',
     askPim: 'Vraag SSK Europe — nog niet bevestigd',
     codeBad: 'Dit is geen referentiecode, of er zit een typfout in.',
-    codeNoText: 'Referentiecodes bevatten geen namen of nummers. Vul het borduurwerk op duim en pink en het duimnummer opnieuw in, of bevestig dat er geen is.',
+    galleryShareHint: 'Open het ontwerp en kies ‘Ontwerp delen’ voor een code met borduurwerk.',
+    codeNoText: 'Gebruik een SSKD-deelcode voor borduurwerk. Deze referentie bevat geen namen of nummer. Vul het borduurwerk op duim en pink en het duimnummer opnieuw in, of bevestig dat er geen is.',
     personalOk: 'Personalisatie klopt',
     personalCheck: 'Personalisatie gecontroleerd',
     codeAmbiguous: 'Deze oudere code is op twee manieren te lezen en kan daarom niet veilig worden geopend. Vraag SSK Europe om de bestelling.',
     zoom: 'Zoom', recent: 'Recent', allPanels: 'Alle achterpanelen',
     pickPart: 'Klik een onderdeel van de handschoen', required: 'Nog nodig',
-    sendTitle: 'Jouw SSK custom handschoen', sendLead: 'Deel de volledige specificatie met SSK Europe om beschikbaarheid en je bestelling te bevestigen. De ontwerpcode bewaart je keuzes; de ontwerplink bewaart ook borduurtekst en nummers. Opslaan plaatst geen bestelling.',
+    sendTitle: 'Jouw SSK custom handschoen', sendLead: 'Deel de volledige specificatie met SSK Europe om beschikbaarheid en je bestelling te bevestigen. De korte SSKD-code bevat ook je duimtekst, pinktekst en nummer. Opslaan plaatst geen bestelling.',
     viewBack: 'Achterkant', viewPalm: 'Palm', viewThumb: 'Duimzijde', viewPinky: 'Pinkzijde',
     webNotOnThumb: 'Deze kant is gefotografeerd met het standaard H-web. Het gearceerde deel is dat web, niet het jouwe; je web wordt besteld zoals gekozen.',
     thumbEstimated: 'Geschatte weergave: deze kant is een gegenereerde render, geen foto van een SSK-handschoen. Je web en kleuren worden besteld zoals gekozen.',
@@ -425,6 +461,17 @@ export const T = {
     galleryTitle: 'Mijn opgeslagen ontwerpen',
     galleryEmpty: 'Nog geen opgeslagen ontwerpen. Stel een handschoen samen en sla hem op om hem hier te zien.',
     backToBuilder: 'Terug naar de builder', openDesign: 'Openen', deleteDesign: 'Verwijderen',
-    confirmDelete: 'Dit ontwerp verwijderen?', savedOn: 'Opgeslagen op %s'
+    confirmDelete: 'Dit ontwerp verwijderen?', savedOn: 'Opgeslagen op %s',
+    compareMode: 'Vergelijken', compareStop: 'Stop met vergelijken',
+    comparePick: 'Kies', comparePicked: 'Gekozen',
+    compareCount: '%s van 2 gekozen', compareGo: 'Vergelijk ontwerpen',
+    compareNeedTwo: 'Kies twee ontwerpen om te vergelijken.',
+    compareTitle: 'Twee ontwerpen naast elkaar', compareBack: 'Terug naar mijn ontwerpen',
+    compareDiffLead: 'Gemarkeerde regels verschillen tussen de twee ontwerpen.',
+    compareColours: 'Kleuren', compareMaterials: 'Materialen', comparePrice: 'Prijs',
+    compareDiff: 'Verschilt', compareUnreadable: 'Dit opgeslagen ontwerp kon niet worden gelezen.',
+    leatherFinish: 'Leersoort', crocPattern: 'Krokodilpatroon',
+    standardLeather: 'Normaal leer', notChosen: 'Niet gekozen',
+    compareSaved: 'Vergelijk opgeslagen ontwerpen'
   }
 };

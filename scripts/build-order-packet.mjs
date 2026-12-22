@@ -1,6 +1,6 @@
 import{readFile,writeFile,mkdir}from'node:fs/promises';
 const root=new URL('../',import.meta.url),dir=new URL('commerce/production/',root),{build}=await import(new URL('node_modules/esbuild/lib/main.js',dir));
-const assets=[['fontBytes','vendor/NotoSans-Regular.ttf'],['webpWasmBytes','node_modules/@jsquash/webp/codec/dec/webp_dec.wasm']];
+const assets=[['fontBytes','vendor/NotoSans-Regular.ttf']];
 let source='// Generated; original font license is in vendor/.\n';for(const[name,path]of assets)source+='export const '+name+'=Uint8Array.from(atob('+JSON.stringify((await readFile(new URL(path,dir))).toString('base64'))+'),c=>c.charCodeAt(0));\n';await writeFile(new URL('packet-assets.js',dir),source);
 const target=new URL('base44/functions/ssk-production-v1/lib/',root);await mkdir(target,{recursive:true});
 await build({entryPoints:[new URL('packet.js',dir).pathname],outfile:new URL('packet.bundle.js',target).pathname,bundle:true,platform:'browser',format:'esm',target:'es2022',minify:true,legalComments:'eof'});

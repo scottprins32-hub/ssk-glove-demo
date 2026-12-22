@@ -4,9 +4,8 @@ const UPNG=typeof UPNGModule.decode==='function'?UPNGModule:UPNGModule.default;
 import fontkit from '@pdf-lib/fontkit';
 import {encode as pngEncode} from 'fast-png';
 import {zipSync,strToU8} from 'fflate';
-import decodeWebp,{init as initWebp} from '@jsquash/webp/decode.js';
 import {WebPDecoder} from './vendor/WebPDecoder.js';
-import {fontBytes,webpWasmBytes} from './packet-assets.js';
+import {fontBytes} from './packet-assets.js';
 import {specification} from '../../glove_builder/customiser/commerce-contract.js';
 import {displaySpecification} from '../../glove_builder/customiser/commerce-summary.js';
 const MAIL_LIMIT=35000000;
@@ -16,7 +15,6 @@ const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const safeName=s=>String(s).replace(/[^A-Za-z0-9_-]/g,'-').slice(0,85);
-let codec;
 async function decodeImage(dataUrl){
  const match=/^data:image\/(webp|png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl||'');if(!match)throw Error('packet_image_invalid');
  const bytes=unb64(match[2]);if(bytes.length>1500000)throw Error('packet_image_too_large');
@@ -28,8 +26,8 @@ async function decodeImage(dataUrl){
   else if(kind==='VP8L'){const bits=v.getUint32(21,true);width=1+(bits&16383);height=1+((bits>>>14)&16383);}
   else if(kind==='VP8 '){width=v.getUint16(26,true)&16383;height=v.getUint16(28,true)&16383;}
   if(!width||!height||width>4096||height>4096||width*height>8000000)throw Error('packet_image_dimensions');
-  if(!codec){if(typeof globalThis.ImageData==='undefined')globalThis.ImageData=class{constructor(data,width,height){this.data=data;this.width=width;this.height=height;}};codec=WebAssembly.compile(webpWasmBytes).then(async module=>{await initWebp(module);return true;}).catch(error=>{if(error?.name==='CompileError')return false;throw error;});}
-  if(await codec)rgba=await decodeWebp(bytes.buffer);else{const decoded=new WebPDecoder(bytes);rgba={width:Number(decoded.width[0]),height:Number(decoded.height[0]),data:new Uint8Array(decoded.getData())};}
+  // Base44 forbids compiling WebAssembly at run time and refuses a bundle that tries, so this is plain JavaScript.
+  const decoded=new WebPDecoder(bytes);rgba={width:Number(decoded.width[0]),height:Number(decoded.height[0]),data:new Uint8Array(decoded.getData())};
   if(rgba.width!==width||rgba.height!==height)throw Error('packet_image_dimensions');
   return {bytes,ext:match[1],png:pngEncode({width,height,data:new Uint8Array(rgba.data),channels:4}),rgba};
  }
