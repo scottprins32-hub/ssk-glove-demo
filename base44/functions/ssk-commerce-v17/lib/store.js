@@ -25,7 +25,8 @@ export function createStore(entity,buckets,rateId) {
       // One visitor first: without this a single script could use up the whole shop's hour.
       // Counted from their own saved designs, so it needs no counter row of its own.
       if(/^[a-f0-9]{64}$/.test(fingerprint)) {
-        const own=await entity.filter({client_hash:fingerprint},'-created_date',VISITOR_LIMIT,0,['id','created_date']);
+        // When this count cannot be read, an order still goes through on the shop-wide counter below.
+        const own=await entity.filter({client_hash:fingerprint},'-created_date',VISITOR_LIMIT,0,['id','created_date']).catch(()=>[]);
         if(own.filter(d=>String(d.created_date).slice(0,13)===hour).length>=VISITOR_LIMIT)return false;
       }
       // One pre-provisioned row: concurrent Base44 upsert is not unique.

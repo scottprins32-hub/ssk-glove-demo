@@ -162,7 +162,9 @@ test('one visitor cannot use up the hour of everybody else',async()=>{const save
  const entity={filter:async(q,_sort,n)=>saved.filter(d=>d.client_hash===q.client_hash).slice(-n)},store=createStore(entity,buckets,'singleton'),one='a'.repeat(64),two='b'.repeat(64);
  for(let i=0;i<VISITOR_LIMIT;i++){assert.equal(await store.reserveRate(one,hour),true);saved.push({client_hash:one,created_date:hour+':05:00'});}
  assert.equal(await store.reserveRate(one,hour),false);assert.equal(row.uses,VISITOR_LIMIT);assert.equal(await store.reserveRate(two,hour),true);
- assert.equal(await store.reserveRate(one,'2026-10-15T14').catch(()=>'rolled'),'rolled');});
+ row.key='2026-10-15T14';assert.equal(await store.reserveRate(one,'2026-10-15T14'),true);});
+test('an order goes through when the count of a visitor cannot be read',async()=>{const row={id:'singleton',key:'2026-10-15T13',uses:0},buckets={get:async()=>structuredClone(row),updateMany:async(_q,patch)=>{row.uses+=patch.$inc.uses;return {updated:1};}};
+ const store=createStore({filter:async()=>{throw Error('platform');}},buckets,'singleton');assert.equal(await store.reserveRate('a'.repeat(64),'2026-10-15T13'),true);assert.equal(row.uses,1);});
 test('deployed rate adapter rolls forward once and fails closed for stale hours or missing singleton',async()=>{const row={id:'singleton',key:'2026-10-15T13',uses:SHOP_LIMIT},store=rateAdapter(row);assert.equal(await store.reserveRate('x','2026-10-15T14'),true);assert.equal(row.uses,1);assert.equal(await store.reserveRate('x','2026-10-15T13'),false);assert.equal(row.uses,1);assert.equal(await rateAdapter(null).reserveRate('x','2026-10-15T14'),false);});
 test('completed cached orders cannot reopen checkout',async()=>{const h=harness({order:async()=>({is_completed:true,paid:true})}),d=await h.save();await h.run({action:'checkout',id:d.id,token:d.checkoutToken});await assert.rejects(()=>h.run({action:'checkout',id:d.id,token:d.checkoutToken}),/already_ordered/);assert.equal(h.posts,1);});
 test('private proof adapter preserves large exact images in bounded fields',async()=>{
