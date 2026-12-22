@@ -36,8 +36,9 @@ Deno.serve(async(request)=>{
     const service=createCommerce({store,ccv,requireAdmin,appUrl:'https://ssk-glove-configurator-da8db964.base44.app/',
       checkoutEnabled:Deno.env.get('CCV_LIVE_ORDERING_V15_ENABLED')==='true',
       acceptanceTestsEnabled:Deno.env.get('CCV_ACCEPTANCE_V15_TESTS_ENABLED')==='true'});
-    const ip=request.headers.get('x-forwarded-for')?.split(',')[0].trim()||'unknown';
-    const clientFingerprint=await tokenHash(APP_ID+'|'+ip);
+    // Cloudflare sets this one itself; the first x-forwarded-for entry can be made up by the visitor.
+    const ip=request.headers.get('cf-connecting-ip')?.trim()||request.headers.get('x-forwarded-for')?.split(',')[0].trim();
+    const clientFingerprint=ip?await tokenHash(APP_ID+'|'+ip):'unknown';
     return Response.json({...await service(body,{clientFingerprint}),apiRevision:'ccv-r03-01',apiBuild:'ccv-r04-13'},{headers:cors});
   } catch(error) {
     console.error('SSK commerce failure',error?.name,error?.status,error?.message);
