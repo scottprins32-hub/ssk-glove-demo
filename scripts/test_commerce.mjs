@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import {createHmac} from 'node:crypto';
 import { validateDesign, quoteDesign, validatePreviews, safeCheckoutUrl, specification, designCode } from '../glove_builder/customiser/commerce-contract.js';
@@ -236,11 +236,12 @@ test('service defaults fail closed with connected keys',async()=>{
  await assert.rejects(run({action:'admin-test-checkout',confirmed:true,purpose:'acceptance-test'}),/acceptance_tests_disabled/);
 });
 
-test('hosted credential namespace cannot arm cached legacy runtimes',async()=>{
- const index=await readFile(new URL('../base44/functions/ssk-commerce-v14/index.ts',import.meta.url),'utf8');
+test('the order function reads only its own credentials and no replaced version is left to deploy',async()=>{
+ const index=await readFile(new URL('../base44/functions/ssk-commerce-v17/index.ts',import.meta.url),'utf8');
  assert.match(index,/Deno\.env\.get\('CCV_SHOP_API_KEY'\)/);assert.match(index,/Deno\.env\.get\('CCV_SHOP_API_SECRET'\)/);
  assert.doesNotMatch(index,/Deno\.env\.get\('CCV_API_(KEY|SECRET)'\)/);
- assert.match(index,/checkoutEnabled:Deno\.env\.get\('CCV_LIVE_ORDERING_V14_ENABLED'\)==='true'/);
+ const deployed=(await readdir(new URL('../base44/functions/',import.meta.url))).filter(name=>name.startsWith('ssk-commerce-'));
+ assert.deepEqual(deployed,['ssk-commerce-v17']);
 });
 
 test('edge-compatible manual redirects never forward credentials or accept a redirected product',async()=>{

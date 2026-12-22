@@ -1,5 +1,7 @@
 # SSK Europe: configurator → CCV Shop
 
+> Since 22 December 2026 `ssk-commerce-v17` is the only order function. v14, v15 and v16 are removed from Base44 and from this repository; mentions of them below are history. v17 still reads the `CCV_LIVE_ORDERING_V15_ENABLED` and `CCV_ACCEPTANCE_V15_TESTS_ENABLED` settings: do not delete those.
+>
 > Live ordering was approved and activated on 4 November 2026. The current execution pin is `ssk-commerce-v15` / `ccv-r03-01`; see [current activation and rollback instructions](CCV-LIVE-2026-11-04.md). The v14 approval-pending details below describe the earlier setup, not the current activation state.
 
 ## Verified shop entry and return page
