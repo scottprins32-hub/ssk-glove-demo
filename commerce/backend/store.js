@@ -1,4 +1,8 @@
 // The entity APIs are injected, so admission tests exercise the deployed adapter.
+// New designs per hour: per visitor (a club on one Wi-Fi shares an address), and for the whole shop as the last safeguard.
+export const VISITOR_LIMIT=40,SHOP_LIMIT=1000;
+// Customers saving at the same moment retry the counter instead of being told to come back later.
+const ATTEMPTS=12,pause=n=>new Promise(done=>setTimeout(done,Math.random()*25*n));
 export function createStore(entity,buckets,rateId) {
   return {
     get:async id=>{try{return await entity.get(id);}catch(error){if(error.status===404)return null;throw error;}},
@@ -16,14 +20,22 @@ export function createStore(entity,buckets,rateId) {
     publicPreviews:async previews=>previews.map(p=>p.available
       ?{view:p.view,available:true,dataUrl:p.chunks.join(''),notes:p.notes}
       :{view:p.view,available:false,notes:p.notes||[]}),update:(id,data)=>entity.update(id,data),list:()=>entity.list('-created_date',100),
-    reserveRate:async(_fingerprint,hour)=>{
+    reserveRate:async(fingerprint,hour)=>{
+      // One visitor first: without this a single script could use up the whole shop's hour.
+      // Counted from their own saved designs, so it needs no counter row of its own.
+      if(/^[a-f0-9]{64}$/.test(fingerprint)) {
+        // When this count cannot be read, an order still goes through on the shop-wide counter below.
+        const own=await entity.filter({client_hash:fingerprint},'-created_date',VISITOR_LIMIT,0,['id','created_date']).catch(()=>[]);
+        if(own.filter(d=>String(d.created_date).slice(0,13)===hour).length>=VISITOR_LIMIT)return false;
+      }
       // One pre-provisioned row: concurrent Base44 upsert is not unique.
       // Reset only forward; an older in-flight request cannot reopen an hour.
-      for(let attempt=0;attempt<3;attempt++) {
+      for(let attempt=0;attempt<ATTEMPTS;attempt++) {
+        if(attempt>1)await pause(attempt);
         let row;try{row=await buckets.get(rateId);}catch(error){if(error.status===404)return false;throw error;}
         if(!row||row.key>hour&&row.key!=='initial-global')return false;
         if(row.key!==hour){try{await buckets.updateMany({id:rateId,key:row.key,uses:row.uses},{$set:{key:hour,uses:0}});}catch(error){if(error.status!==500)throw error;}continue;}
-        if(!Number.isInteger(row.uses)||row.uses>=100)return false;
+        if(!Number.isInteger(row.uses)||row.uses>=SHOP_LIMIT)return false;
         // Equality CAS avoids the platform's anonymous bulk-query operator error.
         try {
           const admitted=await buckets.updateMany({id:rateId,key:hour,uses:row.uses},{$inc:{uses:1}});
