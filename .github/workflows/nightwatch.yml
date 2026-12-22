@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   watch:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Playwright needs a release it supports; ubuntu-latest is newer
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -29,7 +29,7 @@ jobs:
         env: { NODE_PATH: '${{ runner.temp }}/pw/node_modules' }
         run: node scripts/nightwatch.mjs
       - name: Melding openen of sluiten
-        if: always() && steps.checks.outcome != 'skipped'
+        if: always()   # also when the set-up itself fails
         env:
           GH_TOKEN: ${{ github.token }}
           RESULT: ${{ steps.checks.outcome }}
