@@ -10,6 +10,7 @@ import { NativeFrames, PublicRenders } from './render-cache.js';
 import {loadCart,orderItemsFragment} from './commerce-client.js';
 import { starterRenderKey, STARTER_RENDER_REVISION } from './starter-cache.js';
 import { stageBackground } from './stage-background.js';
+import { mountPhotoMatch, photoTitle, photoLead } from './photo-match.js';
 import { decodeV5, isV5, decodeV4, isV4, decodeV3, isV3, decodeV2, decodeV1, isV2 } from './refcode.js';
 import { HANDS, SIZES, POSITIONS, PADS, WEBS, EMB_FONTS, FLAGS, CIRCLE_COLORS, THUMB_LOGOS,
          OFFSTAGE, STARTERS, COLOUR_ORDER, NATIVE_WEB, PALETTE_OF,
@@ -1228,6 +1229,9 @@ function renderStart(b) {
   // the positions, what there is to choose, then the way in.
   const startersSec = frontSection('front-starters', null, t('frontStartersTitle'), t('frontStartersLead'));
   b.appendChild(startersSec);
+  const photoSec = frontSection('front-photo', null, photoTitle(S.lang), photoLead(S.lang));
+  mountPhotoMatch(photoSec.box, { lang: S.lang, palettes: DATA.palettes, onApply: pickStarter });
+  b.appendChild(photoSec);
   if (mittReview) {
     const mittSec = frontSection('front-mitts', null, S.lang === 'nl' ? 'Mitts bekijken' : 'Preview mitts');
     b.appendChild(mittSec);

@@ -20,7 +20,7 @@ SOURCE = ROOT / '_site'
 OUTPUT = ROOT / '_base44'
 MANIFEST = ROOT / '_base44-manifest.json'
 ENTRY_FILES = ('index.html', 'app.js', 'glove-engine.js', 'fitted-web.js', 'glove-catalog.js', 'render-cache.js', 'starter-cache.js',
-               'embed-context.js', 'shop-embed.js', 'refcode.js', 'share-snapshot.js', 'stage-background.js', 'stage-interact.js', 'c3-thumb.js', 'picked.js', 'app.css', 'favicon.svg', 'ssk-logo.svg', '.nojekyll',
+               'embed-context.js', 'shop-embed.js', 'refcode.js', 'share-snapshot.js', 'stage-background.js', 'stage-interact.js', 'c3-thumb.js', 'picked.js', 'photo-match.js', 'catalog.json', 'app.css', 'favicon.svg', 'ssk-logo.svg', '.nojekyll',
                'commerce-catalog.js','commerce-pricing.js','commerce-contract.js','commerce-config.js',
                'commerce-client.js','commerce-ui.js','commerce-display.js','commerce-summary.js','commerce.css',
                'order.html','order.js','production.html','production.js','merchant.html','merchant.js','merchant-auth.bundle.js','factory.html','factory.js','ssk-account.html','ssk-account.js',

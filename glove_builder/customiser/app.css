@@ -1224,3 +1224,18 @@ html[data-front] .stage { overflow: hidden; }
   .is-personalizing .panel-body { scroll-padding-block: 7px; }
   .is-personalizing input[type="text"] { min-height: 44px; font-size: 16px; }
 }
+
+/* Make it like this photo: the picture on the left, the three colours it gives on the right. */
+.photo-match { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); margin-top: var(--space-3); }
+.photo-match .note:empty { display: none; }
+.photo-out { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-6); width: 100%; max-width: 860px; align-items: start; }
+.photo-out:empty { display: none; }
+.photo-img { display: block; max-height: 420px; object-fit: contain; cursor: crosshair; background: var(--gray-50); border: 1px solid var(--border-default); border-radius: var(--radius-md); width: auto; max-width: 100%; justify-self: center; }
+.photo-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+.photo-roles { display: grid; gap: var(--space-2); width: 100%; }
+.photo-role { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-3); text-align: left; background: var(--white); border: 1px solid var(--border-strong); border-radius: var(--radius-md); cursor: pointer; }
+.photo-role.is-on { border-color: var(--navy-900); box-shadow: inset 0 0 0 1px var(--navy-900); }
+.photo-role b, .photo-role small { display: block; }
+.photo-role small { color: var(--text-muted); font-size: var(--text-xs); }
+.photo-dot { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--chip-border); }
+@media (max-width: 600px) { .photo-out { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,44 @@
+name: Nachtwacht
+# Every night: do the website, the configurator and the way to the shop basket still work? Reads only.
+# A failure opens one issue (GitHub mails it); the next good night closes it.
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: nightwatch
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Browser klaarzetten
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Controles
+        id: checks
+        env: { NODE_PATH: '${{ runner.temp }}/pw/node_modules' }
+        run: node scripts/nightwatch.mjs
+      - name: Melding openen of sluiten
+        if: always() && steps.checks.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ steps.checks.outcome }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          test -f nightwatch-report.md || echo "De nachtwacht zelf is niet afgerond." > nightwatch-report.md
+          printf '\n[Bekijk de controle](%s)\n' "$RUN" >> nightwatch-report.md
+          open=$(gh issue list --search 'in:title "Nachtwacht: storing"' --state open --json number --jq '.[0].number // empty')
+          if [ "$RESULT" = success ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "$(cat nightwatch-report.md)"
+          elif [ -n "$open" ]; then gh issue comment "$open" --body-file nightwatch-report.md
+          else gh issue create --title 'Nachtwacht: storing' --body-file nightwatch-report.md; fi
