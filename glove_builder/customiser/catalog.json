@@ -1,0 +1,694 @@
+{
+ "schema": 1,
+ "price": {
+  "currency": "EUR",
+  "base": 374.95,
+  "flag": 5
+ },
+ "parts": 20,
+ "views": 4,
+ "hands": [
+  {
+   "id": "RHT",
+   "nl": "Rechtshandige werper",
+   "en": "Right handed thrower"
+  },
+  {
+   "id": "LHT",
+   "nl": "Linkshandige werper",
+   "en": "Left handed thrower"
+  }
+ ],
+ "sizes": [
+  "11.5\"",
+  "11.75\"",
+  "12\"",
+  "12.25\"",
+  "12.5\"",
+  "12.75\""
+ ],
+ "positions": [
+  {
+   "id": "infield",
+   "nl": "Binnenveld (2B / SS)",
+   "en": "Infield (2B / SS)",
+   "sizes": [
+    "11.5\"",
+    "11.75\""
+   ]
+  },
+  {
+   "id": "third",
+   "nl": "Derde honk / pitcher",
+   "en": "Third base / pitcher",
+   "sizes": [
+    "11.75\"",
+    "12\""
+   ]
+  },
+  {
+   "id": "outfield",
+   "nl": "Buitenveld",
+   "en": "Outfield",
+   "sizes": [
+    "12.5\"",
+    "12.75\""
+   ]
+  },
+  {
+   "id": "utility",
+   "nl": "Utility / weet ik nog niet",
+   "en": "Utility / not sure yet",
+   "sizes": [
+    "12\"",
+    "12.25\""
+   ]
+  }
+ ],
+ "pads": [
+  {
+   "id": "None",
+   "nl": "Geen",
+   "en": "None"
+  },
+  {
+   "id": "Finger Pad",
+   "nl": "Vingerpad",
+   "en": "Finger pad"
+  },
+  {
+   "id": "Finger Hood",
+   "nl": "Vingerkap",
+   "en": "Finger hood"
+  }
+ ],
+ "webs": [
+  {
+   "id": "Spiral I-Web",
+   "name": "Spiral I",
+   "slug": "spiral-i",
+   "sizes": [
+    "11.5\"",
+    "11.75\""
+   ]
+  },
+  {
+   "id": "Standard I-Web",
+   "name": "Standard I",
+   "slug": "standard-i",
+   "sizes": [
+    "11.5\"",
+    "11.75\""
+   ]
+  },
+  {
+   "id": "SMS-Web",
+   "name": "SMS",
+   "slug": "sms",
+   "sizes": [
+    "11.75\""
+   ]
+  },
+  {
+   "id": "SMK-Web",
+   "name": "SMK",
+   "slug": "smk",
+   "sizes": [
+    "11.75\""
+   ]
+  },
+  {
+   "id": "H-Web",
+   "name": "H",
+   "slug": "h",
+   "sizes": [
+    "11.75\"",
+    "12\"",
+    "12.25\"",
+    "12.5\"",
+    "12.75\""
+   ]
+  },
+  {
+   "id": "SMLEE-Web",
+   "name": "SMLEE",
+   "slug": "smlee",
+   "sizes": [
+    "11.75\""
+   ]
+  },
+  {
+   "id": "Modified Trapeze-Web",
+   "name": "Modified Trapeze",
+   "slug": "modified-trapeze",
+   "sizes": [
+    "12\""
+   ]
+  },
+  {
+   "id": "Basket-Web",
+   "name": "Basket",
+   "slug": "basket",
+   "sizes": [
+    "12\"",
+    "12.25\""
+   ]
+  },
+  {
+   "id": "Em Rocket-Web",
+   "name": "Em Rocket",
+   "slug": "em-rocket",
+   "sizes": [
+    "12\""
+   ]
+  },
+  {
+   "id": "Sasaki 1-Web",
+   "name": "Sasaki 1",
+   "slug": "sasaki-1",
+   "sizes": [
+    "12\""
+   ]
+  },
+  {
+   "id": "Sasaki 2-Web",
+   "name": "Sasaki 2",
+   "slug": "sasaki-2",
+   "sizes": [
+    "12\"",
+    "12.25\""
+   ]
+  },
+  {
+   "id": "Closed Diamond Net-Web",
+   "name": "Closed Diamond Net",
+   "slug": "closed-diamond-net",
+   "sizes": [
+    "12.25\""
+   ]
+  },
+  {
+   "id": "Trapeze-Web",
+   "name": "Trapeze",
+   "slug": "trapeze",
+   "sizes": [
+    "12.75\""
+   ]
+  }
+ ],
+ "colours": {
+  "leather": [
+   {
+    "code": "10",
+    "name": "White",
+    "hex": "#F2F0EA"
+   },
+   {
+    "code": "12",
+    "name": "Camel",
+    "hex": "#D9B97A"
+   },
+   {
+    "code": "20",
+    "name": "Cardinal",
+    "hex": "#A31E31"
+   },
+   {
+    "code": "25",
+    "name": "Pink",
+    "hex": "#B65B84"
+   },
+   {
+    "code": "32",
+    "name": "Red",
+    "hex": "#C8102E"
+   },
+   {
+    "code": "33",
+    "name": "Red Orange",
+    "hex": "#E03C31"
+   },
+   {
+    "code": "35",
+    "name": "Orange",
+    "hex": "#F05A28"
+   },
+   {
+    "code": "37",
+    "name": "Pumpkin",
+    "hex": "#F2A900"
+   },
+   {
+    "code": "40",
+    "name": "Chocolate",
+    "hex": "#6E5248"
+   },
+   {
+    "code": "41",
+    "name": "Orange Tan",
+    "hex": "#E8A33D"
+   },
+   {
+    "code": "43",
+    "name": "Cork Tan",
+    "hex": "#D78F3C"
+   },
+   {
+    "code": "44",
+    "name": "Tan",
+    "hex": "#C98C3F"
+   },
+   {
+    "code": "45",
+    "name": "Yellow Tan",
+    "hex": "#E8B84C"
+   },
+   {
+    "code": "46",
+    "name": "Brown",
+    "hex": "#6B3B25"
+   },
+   {
+    "code": "48",
+    "name": "Maroon",
+    "hex": "#7B2A2F"
+   },
+   {
+    "code": "49",
+    "name": "Salmon",
+    "hex": "#D6967C"
+   },
+   {
+    "code": "50",
+    "name": "Kelly Green",
+    "hex": "#279B48"
+   },
+   {
+    "code": "51",
+    "name": "Forest Green",
+    "hex": "#1C4E2C"
+   },
+   {
+    "code": "52",
+    "name": "Mint",
+    "hex": "#76B49A"
+   },
+   {
+    "code": "55",
+    "name": "Turquoise",
+    "hex": "#16C0DE"
+   },
+   {
+    "code": "60",
+    "name": "Royal",
+    "hex": "#2145D6"
+   },
+   {
+    "code": "65",
+    "name": "Columbia",
+    "hex": "#78A4B8"
+   },
+   {
+    "code": "70",
+    "name": "Navy",
+    "hex": "#2A304A"
+   },
+   {
+    "code": "71",
+    "name": "Dark Navy",
+    "hex": "#131C3E"
+   },
+   {
+    "code": "75",
+    "name": "Electric Blue",
+    "hex": "#0AB5C8"
+   },
+   {
+    "code": "80",
+    "name": "Purple",
+    "hex": "#7F3C88"
+   },
+   {
+    "code": "90",
+    "name": "Black",
+    "hex": "#303132"
+   },
+   {
+    "code": "93",
+    "name": "Grey",
+    "hex": "#7E8288"
+   }
+  ],
+  "lace": [
+   {
+    "code": "10",
+    "name": "White",
+    "hex": "#F2F0EA"
+   },
+   {
+    "code": "12",
+    "name": "Camel",
+    "hex": "#D9B97A"
+   },
+   {
+    "code": "20",
+    "name": "Cardinal",
+    "hex": "#A31E31"
+   },
+   {
+    "code": "25",
+    "name": "Pink",
+    "hex": "#B65B84"
+   },
+   {
+    "code": "32",
+    "name": "Red",
+    "hex": "#C8102E"
+   },
+   {
+    "code": "33",
+    "name": "Red Orange",
+    "hex": "#E03C31"
+   },
+   {
+    "code": "35",
+    "name": "Orange",
+    "hex": "#F05A28"
+   },
+   {
+    "code": "37",
+    "name": "Pumpkin",
+    "hex": "#F2A900"
+   },
+   {
+    "code": "40",
+    "name": "Chocolate",
+    "hex": "#6E5248"
+   },
+   {
+    "code": "41",
+    "name": "Orange Tan",
+    "hex": "#E8A33D"
+   },
+   {
+    "code": "43",
+    "name": "Cork Tan",
+    "hex": "#D78F3C"
+   },
+   {
+    "code": "44",
+    "name": "Tan",
+    "hex": "#C98C3F"
+   },
+   {
+    "code": "45",
+    "name": "Yellow Tan",
+    "hex": "#E8B84C"
+   },
+   {
+    "code": "46",
+    "name": "Brown",
+    "hex": "#6B3B25"
+   },
+   {
+    "code": "48",
+    "name": "Maroon",
+    "hex": "#7B2A2F"
+   },
+   {
+    "code": "49",
+    "name": "Salmon",
+    "hex": "#D6967C"
+   },
+   {
+    "code": "50",
+    "name": "Kelly Green",
+    "hex": "#279B48"
+   },
+   {
+    "code": "51",
+    "name": "Forest Green",
+    "hex": "#1C4E2C"
+   },
+   {
+    "code": "52",
+    "name": "Mint",
+    "hex": "#76B49A"
+   },
+   {
+    "code": "55",
+    "name": "Turquoise",
+    "hex": "#16C0DE"
+   },
+   {
+    "code": "60",
+    "name": "Royal",
+    "hex": "#2145D6"
+   },
+   {
+    "code": "65",
+    "name": "Columbia",
+    "hex": "#78A4B8"
+   },
+   {
+    "code": "70",
+    "name": "Navy",
+    "hex": "#2A304A"
+   },
+   {
+    "code": "71",
+    "name": "Dark Navy",
+    "hex": "#131C3E"
+   },
+   {
+    "code": "75",
+    "name": "Electric Blue",
+    "hex": "#0AB5C8"
+   },
+   {
+    "code": "80",
+    "name": "Purple",
+    "hex": "#7F3C88"
+   },
+   {
+    "code": "90",
+    "name": "Black",
+    "hex": "#303132"
+   },
+   {
+    "code": "93",
+    "name": "Grey",
+    "hex": "#7E8288"
+   },
+   {
+    "code": "GF",
+    "name": "Gold Foil",
+    "hex": "#C9A227"
+   }
+  ],
+  "stitching": [
+   {
+    "code": "10",
+    "name": "White",
+    "hex": "#F2F0EA"
+   },
+   {
+    "code": "12",
+    "name": "Camel",
+    "hex": "#D9B97A"
+   },
+   {
+    "code": "20",
+    "name": "Cardinal",
+    "hex": "#A31E31"
+   },
+   {
+    "code": "25",
+    "name": "Pink",
+    "hex": "#E17FC0"
+   },
+   {
+    "code": "35",
+    "name": "Orange",
+    "hex": "#F05A28"
+   },
+   {
+    "code": "40",
+    "name": "Chocolate",
+    "hex": "#4E2A23"
+   },
+   {
+    "code": "45",
+    "name": "Yellow Tan",
+    "hex": "#E8B84C"
+   },
+   {
+    "code": "51",
+    "name": "Forest Green",
+    "hex": "#1C4E2C"
+   },
+   {
+    "code": "60",
+    "name": "Royal",
+    "hex": "#2145D6"
+   },
+   {
+    "code": "70",
+    "name": "Navy",
+    "hex": "#1D3A8F"
+   },
+   {
+    "code": "75",
+    "name": "Electric Blue",
+    "hex": "#0AB5C8"
+   },
+   {
+    "code": "80",
+    "name": "Purple",
+    "hex": "#B12FA0"
+   },
+   {
+    "code": "90",
+    "name": "Black",
+    "hex": "#17161A"
+   },
+   {
+    "code": "93",
+    "name": "Grey",
+    "hex": "#7E8288"
+   }
+  ]
+ },
+ "logos": [
+  {
+   "name": "Edge Gold",
+   "slug": "edge-gold"
+  },
+  {
+   "name": "Edge Silver",
+   "slug": "edge-silver"
+  },
+  {
+   "name": "Edge Gun Metal",
+   "slug": "edge-gun-metal"
+  },
+  {
+   "name": "Red/Green",
+   "slug": "red-green"
+  },
+  {
+   "name": "Rainbow",
+   "slug": "rainbow"
+  },
+  {
+   "name": "Black/Gold",
+   "slug": "black-gold"
+  },
+  {
+   "name": "Black/Pink",
+   "slug": "black-pink"
+  },
+  {
+   "name": "Black/Purple",
+   "slug": "black-purple"
+  },
+  {
+   "name": "Black/Silver",
+   "slug": "black-silver"
+  },
+  {
+   "name": "Green/Gold",
+   "slug": "green-gold"
+  },
+  {
+   "name": "Winered/Gold",
+   "slug": "winered-gold"
+  },
+  {
+   "name": "Blue/Gold",
+   "slug": "blue-gold"
+  },
+  {
+   "name": "Navy/Gold",
+   "slug": "navy-gold"
+  },
+  {
+   "name": "Silicone Gold",
+   "slug": "silicone-gold"
+  },
+  {
+   "name": "Silicone Silver",
+   "slug": "silicone-silver"
+  }
+ ],
+ "fonts": [
+  "Block",
+  "Script",
+  "Brush",
+  "Kanji",
+  "Block with Outline",
+  "Script with Outline",
+  "Brush with Outline",
+  "Kanji with Outline",
+  "Block with Shadow",
+  "Script with Shadow",
+  "Brush with Shadow",
+  "Kanji with Shadow"
+ ],
+ "flags": [
+  {
+   "id": "Netherlands",
+   "nl": "Nederland",
+   "en": "Netherlands",
+   "slug": "netherlands"
+  },
+  {
+   "id": "Belgium",
+   "nl": "België",
+   "en": "Belgium",
+   "slug": "belgium"
+  },
+  {
+   "id": "Germany",
+   "nl": "Duitsland",
+   "en": "Germany",
+   "slug": "germany"
+  },
+  {
+   "id": "Italy",
+   "nl": "Italië",
+   "en": "Italy",
+   "slug": "italy"
+  },
+  {
+   "id": "United States",
+   "nl": "Verenigde Staten",
+   "en": "United States",
+   "slug": "usa"
+  },
+  {
+   "id": "Japan",
+   "nl": "Japan",
+   "en": "Japan",
+   "slug": "japan"
+  },
+  {
+   "id": "Curaçao",
+   "nl": "Curaçao",
+   "en": "Curaçao",
+   "slug": "curacao"
+  },
+  {
+   "id": "Aruba",
+   "nl": "Aruba",
+   "en": "Aruba",
+   "slug": "aruba"
+  },
+  {
+   "id": "Sint Maarten",
+   "nl": "Sint Maarten",
+   "en": "Sint Maarten",
+   "slug": "sint-maarten"
+  }
+ ]
+}
