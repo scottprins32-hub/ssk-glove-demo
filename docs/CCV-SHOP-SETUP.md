@@ -47,7 +47,7 @@ Without the setting nothing changes: the surcharge stays in the glove row, and a
 
 ## Customer remarks
 
-What a customer types under "Opmerkingen" in the CCV checkout (`customer.billingaddress.comment`, `customer.deliveryaddress.comment`) is printed at the top of the production mail, in its subject and on the PDF overview. The mail goes to SSK Europe, which checks it before forwarding to SSK Japan. The remark is never applied to the specification.
+What a customer types under "Opmerkingen" in the CCV checkout (`customer.billingaddress.comment`, `customer.deliveryaddress.comment`) is printed at the top of the production mail, in its subject and on the PDF overview. The mail goes to SSK Europe, which checks it before forwarding to SSK Japan. The remark is never applied to the specification. Below it the mail says per glove whether the customizer offers what is asked (size, web, throwing hand, finger protection, flag, text length, and a colour when one part and one colour are named). `commerce/production/remark-check.js` reads these rules from the customizer's own catalogue. What it does not recognise with certainty is marked "zelf controleren".
 
 ## Separate approval and test switches
 

@@ -73,3 +73,11 @@ test('a customer remark stands out in subject, mail, PDF and source file, and is
  assert.ok(!without.subject.includes('LET OP')&&!without.html.includes('REMARK')&&!('customerRemark' in without.manifest));
  await buildFactoryPacket({...input,drafts:Array.from({length:6},(_,i)=>draft(i)),remark:'woord '.repeat(900)});
 });
+
+test('the mail says per glove whether the customizer allows what the remark asks',async()=>{
+ const two=[draft(),draft(1)];two[1].design.webType='Spiral I-Web';
+ const packet=await buildFactoryPacket({order:{id:77,ordernumber_full:'28990'},drafts:two,remark:'maat 12 <i>graag</i>'});
+ assert.match(packet.html,/Design 1:.*✓ Kan<.*Maat 12 met web H-Web kan.*Design 2:.*✗ Kan niet<.*Maat 12 kan niet met web Spiral I/s);
+ assert.ok(!packet.html.includes('<i>graag'));assert.equal(packet.manifest.designs[0].design.size,'11.75"');
+ assert.ok(!(await buildFactoryPacket({order:{id:77},drafts:two})).html.includes('volgens de customizer'));
+});
