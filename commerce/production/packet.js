@@ -63,7 +63,7 @@ function thumbnail(image,max=400){
  return {bytes:pngEncode({width,height,data,channels:4}),type:'image/png'};
 }
 const rowsFor=d=>{const spec=specification(d.design);return displaySpecification(spec,'en').map(([label,value],i)=>[partNames[spec[i][0]]||label,String(value)]);};
-export async function buildFactoryPacket({order,drafts}){
+export async function buildFactoryPacket({order,drafts,remark=''}){
  if(!Number.isSafeInteger(order.id)||!Array.isArray(drafts)||!drafts.length||drafts.length>6)throw Error('packet_order_invalid');
  const number=String(order.ordernumber_full||order.ordernumber||order.order_number||order.id),name='SSK-Order-'+safeName(number),pdf=await PDFDocument.create();pdf.registerFontkit(fontkit);const font=await pdf.embedFont(fontBytes,{subset:true}),glyphs=new Set(font.getCharacterSet()),attachments=[],zipFiles={},gloves=[],htmlGloves=[],imagePages=new Set(),pdfGroups=[];
  // Never discard valid personalization when the PDF font lacks a glyph.
@@ -99,9 +99,15 @@ export async function buildFactoryPacket({order,drafts}){
   gloves.push(record);htmlGloves.push('<h2 style="color:#111">Design '+(i+1)+' of '+drafts.length+' · quantity '+qty+'</h2><p>'+escape(d.reference)+'</p><table role="presentation" width="100%"><tr>'+imageHtml+'</tr></table><table style="width:100%;border-collapse:collapse">'+rows.map(([k,v])=>'<tr><th style="padding:5px;text-align:left;border-bottom:1px solid #ddd">'+escape(k)+'</th><td style="padding:5px;border-bottom:1px solid #ddd">'+escape(v)+'</td></tr>').join('')+'</table>');
  }
  text(overview,'Total custom gloves: '+totalQuantity,32,summaryY-10,12);
- const manifest={schemaVersion:1,orderId:order.id,orderNumber:number,totalCustomGloves:totalQuantity,designs:gloves};zipFiles['order-specification.json']=strToU8(JSON.stringify(manifest,null,2));
+ if(remark){
+  let y=summaryY-44;const lines=remark.split('\n').flatMap(line=>wrap(line,10,520)),room=Math.max(1,Math.floor((y-66)/14)),shown=lines.length>room?[...lines.slice(0,room-1),'(continued in the email)']:lines;
+  text(overview,'CUSTOMER REMARK - check before production, it can change the specification:',32,y,11);
+  for(const line of shown)text(overview,line,42,y-=14,10);
+ }
+ const manifest={schemaVersion:1,orderId:order.id,orderNumber:number,totalCustomGloves:totalQuantity,...(remark?{customerRemark:remark}:{}),designs:gloves};zipFiles['order-specification.json']=strToU8(JSON.stringify(manifest,null,2));
  const pdfBytes=await pdf.save(),zipBytes=zipSync(zipFiles,{level:6});attachments.unshift({filename:name+'-production.pdf',content:b64(pdfBytes),content_type:'application/pdf',disposition:'attachment'},{filename:name+'-originals.zip',content:b64(zipBytes),content_type:'application/zip',disposition:'attachment'});
- const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f5f5f5;font:14px/1.5 Arial,sans-serif;color:#111"><div style="max-width:900px;margin:auto;background:white;padding:24px"><h1>SSK Europe · Order '+escape(number)+'</h1><p><strong>'+drafts.length+' custom design(s) · '+totalQuantity+' glove(s)</strong></p><p>Complete production specification for forwarding to SSK Japan. The PDF overview and original images/specifications ZIP are attached. Shipping/customer details and retail prices are excluded.</p><p><strong>Production release must be confirmed by SSK Europe. This is not a payment receipt.</strong></p>'+htmlGloves.join('<hr style="margin:30px 0">')+'<p>Specifications are authoritative. Images may be representative; see the PDF and source specifications for image notes.</p></div></body></html>';
+ const remarkHtml=remark?'<div style="border:3px solid #c8102e;padding:14px;margin:16px 0"><strong>LET OP: opmerking van de klant / CUSTOMER REMARK</strong><p style="font-size:17px">'+escape(remark).replaceAll('\n','<br>')+'</p><p>Deze opmerking is niet in de specificatie verwerkt. Controleer hem voordat je deze mail doorstuurt. / Not processed in the specification below.</p></div>':'';
+ const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f5f5f5;font:14px/1.5 Arial,sans-serif;color:#111"><div style="max-width:900px;margin:auto;background:white;padding:24px"><h1>SSK Europe · Order '+escape(number)+'</h1><p><strong>'+drafts.length+' custom design(s) · '+totalQuantity+' glove(s)</strong></p>'+remarkHtml+'<p>Complete production specification for forwarding to SSK Japan. The PDF overview and original images/specifications ZIP are attached. Shipping/customer details and retail prices are excluded.</p><p><strong>Production release must be confirmed by SSK Europe. This is not a payment receipt.</strong></p>'+htmlGloves.join('<hr style="margin:30px 0">')+'<p>Specifications are authoritative. Images may be representative; see the PDF and source specifications for image notes.</p></div></body></html>';
  const estimatedBytes=attachments.reduce((n,a)=>n+a.content.length,enc.encode(html).length);
  let inline=attachments.filter(a=>a.content_id),emailHtml=html;
  if(inline.reduce((n,a)=>n+a.content.length,0)>8000000){inline=[];emailHtml=html.replace(/<img [^>]+>/g,'<span>Original view included in the PDF / ZIP</span>');}
@@ -122,9 +128,9 @@ export async function buildFactoryPacket({order,drafts}){
  }
  const groups=[];let current=[],size=overhead;
  for(const a of sendAttachments){if(a.content.length+overhead>MAIL_LIMIT)throw Error('packet_attachment_too_large');if(size+a.content.length>MAIL_LIMIT){groups.push(current);current=[];size=overhead;}current.push(a);size+=a.content.length;}if(current.length)groups.push(current);
- const subject='SSK Custom · Order '+number+' · '+totalQuantity+' glove(s) · production pack';
+ const subject='SSK Custom · Order '+number+' · '+totalQuantity+' glove(s) · production pack'+(remark?' · LET OP: opmerking klant':'');
  for(const a of sendAttachments)if(!attachments.some(existing=>existing.filename===a.filename))attachments.push(a);
  const messages=groups.map((files,i)=>({subject:subject+(groups.length>1?' · part '+(i+1)+'/'+groups.length:''),html:emailHtml.replace('<h1>','<p><strong>Production package part '+(i+1)+' of '+groups.length+'. Keep / forward all parts together.</strong></p><h1>'),attachmentNames:[...files,...inline].map(a=>a.filename)}));
- return {pdfGroups,messages,subject:'SSK Custom · Order '+number+' · '+totalQuantity+' glove(s) · production pack',html,attachments,manifest,pdfBytes,zipBytes,estimatedBytes};
+ return {pdfGroups,messages,subject,html,attachments,manifest,pdfBytes,zipBytes,estimatedBytes};
 }
 export function previewEmail(packet){let html=packet.html;for(const a of packet.attachments.filter(a=>a.content_id))html=html.replaceAll('cid:'+a.content_id,'data:'+a.content_type+';base64,'+a.content);return html;}

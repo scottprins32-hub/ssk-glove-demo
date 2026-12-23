@@ -85,3 +85,31 @@ test('native transport distinguishes explicit rejection from unknown network out
 test('native ambiguous/error acknowledgements are never classified as sent',async()=>{
  for(const receipt of [{},{status:'error',details:'recipient_not_registered'},'arbitrary text',null,{success:false}]){const mailer=createMailer({env:env({SSK_PRODUCTION_MAIL_PROVIDER:'base44',SSK_PRODUCTION_MAIL_ENABLED:'true'}),nativeSendEmail:async()=>receipt});await assert.rejects(()=>mailer.send({subject:'Order',html:'spec',attachments:[]},'ssk:77:abcdef:0'),e=>e.safeToRetry===false);}
 });
+
+test('the customer remark reaches the packet, and a later change is never sent with the old one',async()=>{
+ let seen;const h=harness({build:args=>{seen=args.remark;return {subject:'s',html:'h',attachments:[],manifest:{}};}});
+ h.order.customer={billingaddress:{full_name:'PRIVATE',comment:' graag een\r\nmaat groter '},deliveryaddress:{comment:'graag een\nmaat groter'}};
+ assert.equal((await h.worker.process('snapshot_0')).status,'sent');assert.equal(seen,'graag een\nmaat groter');
+ const plain=harness({build:args=>{seen=args.remark;return {};}});plain.order.customer={billingaddress:{comment:null}};
+ assert.equal((await plain.worker.process('snapshot_0')).status,'sent');assert.equal(seen,'');
+ const late=harness({build:()=>{late.order.customer={billingaddress:{comment:'size 12'}};return {};}});
+ assert.equal((await late.worker.process('snapshot_0')).error,'production_order_changed');assert.equal(late.sends,0);
+ // a packet prepared before this field existed is built again once a remark is known
+ const old=harness({ready:false});await old.worker.process('snapshot_0');const before=old.data.get('snapshot_0').production_delivery.signature;
+ old.order.customer={billingaddress:{comment:'size 12'}};await old.worker.process('snapshot_0');
+ assert.equal(old.builds,2);assert.notEqual(old.data.get('snapshot_0').production_delivery.signature,before);
+});
+test('every deployed function only imports files that are deployed with it',async()=>{
+ const {readdir}=await import('node:fs/promises');
+ for(const name of ['ssk-production-v1','ssk-commerce-v17']) {
+  const dir=new URL('../base44/functions/'+name+'/',import.meta.url),lib=new Set(await readdir(new URL('lib/',dir)));
+  for(const file of ['index.ts',...[...lib].filter(f=>f.endsWith('.js')&&!f.endsWith('.bundle.js')).map(f=>'lib/'+f)]) {
+   const source=await readFile(new URL(file,dir),'utf8');
+   for(const [,path] of source.matchAll(/^\s*import\b[^'"\n]*['"](\.[^'"]+)['"]/gm)) {
+    const target=new URL(path,new URL(file,dir));
+    assert.equal(new URL('.',target).href,new URL('lib/',dir).href,name+'/'+file+' → '+path);
+    assert.ok(lib.has(target.pathname.split('/').at(-1)),name+'/'+file+' → '+path);
+   }
+  }
+ }
+});

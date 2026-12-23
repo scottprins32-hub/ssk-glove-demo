@@ -61,3 +61,15 @@ test('accepted large PNG previews use a bounded PDF overview and preserve origin
  const packet=await nativeDelivery(source),attachments=packet.messages[0].attachmentNames.map(name=>packet.attachments.find(a=>a.filename===name));assert.equal(attachments.length,5);
  assert.ok(attachments.every(a=>Buffer.from(a.content,'base64').length<4800000));for(const a of attachments.slice(1))assert.deepEqual(Buffer.from(a.content,'base64'),png);
 });
+
+test('a customer remark stands out in subject, mail, PDF and source file, and is escaped',async()=>{
+ const {nativeDelivery}=await import('../commerce/production/native-packet.js');
+ const remark='graag een maat groter\n<b>Tekst Met Spaties</b>',input={order:{id:77,ordernumber_full:'28990'},drafts:[draft()]};
+ const packet=await buildFactoryPacket({...input,remark}),native=await nativeDelivery(packet),without=await buildFactoryPacket(input);
+ for(const p of [packet,...packet.messages,...native.messages]){assert.match(p.subject,/LET OP: opmerking klant/);assert.match(p.html,/CUSTOMER REMARK/);assert.ok(p.html.includes('graag een maat groter<br>&lt;b&gt;Tekst Met Spaties'));assert.ok(!p.html.includes('<b>Tekst'));}
+ assert.ok(packet.html.indexOf('CUSTOMER REMARK')<packet.html.indexOf('Design 1 of 1'));
+ assert.equal(packet.manifest.customerRemark,remark);
+ assert.ok(packet.pdfBytes.length>without.pdfBytes.length);
+ assert.ok(!without.subject.includes('LET OP')&&!without.html.includes('REMARK')&&!('customerRemark' in without.manifest));
+ await buildFactoryPacket({...input,drafts:Array.from({length:6},(_,i)=>draft(i)),remark:'woord '.repeat(900)});
+});
