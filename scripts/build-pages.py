@@ -45,8 +45,7 @@ def build(stage_assets=None):
             index = index.replace('<link rel="modulepreload" href="refcode.js">',
                 f'<link rel="modulepreload" href="refcode.js">\n<link rel="modulepreload" href="{mod}">')
     preloads = '<link rel="preload" href="assets/runtime/back.pack" as="fetch" crossorigin fetchpriority="high">\n'
-    for angle in ('palm','pinky'):
-        preloads += f'<link rel="preload" href="assets/runtime/{angle}.pack" as="fetch" crossorigin fetchpriority="low">\n'
+    # The other sides are megabytes and wait until someone wants to see them.
     fonts = ['7cHpv4kjgoGqM7E_DMs5ynghnQ.woff2',
         'HTxwL3I-JCGChYJ8VI-L6OO_au7B4-Lwz3bWuYMBYro.woff2',
         'HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuYMBYro.woff2',

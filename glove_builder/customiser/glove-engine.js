@@ -340,13 +340,14 @@ export function renderAssets(DATA, baseOnly = false) {
   const values = Object.entries(DATA).filter(([key]) =>
     !['assets','bbox','source','presets','palettes','materialSources','materialResponse'].includes(key) && !key.startsWith('user')
     && !(baseOnly && ['webs','palmWebs','thumbWebEstimates','fittedWebs','_snakeLeather'].includes(key))).map(([, value]) => value);
+  const badges = new Set((DATA.bullets || []).map(b => b.asset).filter(Boolean));
   return assetDependencies(DATA, values, [...FIRST_ASSETS, ...(baseOnly ? [] : ['_snakeLeather']),
     'marks','pad','hood','bullet_logo','bullet_logo_tb','edge_gold','edge_silver','edge_gunmetal',
     'laces_web','laces_knot','stitching_web','welt_index','web_cut','knot_cut',
     'approved_h_common_cut','approved_h_cut','approved_h_openings','native_h_openings',
     'standard_remnants','master_pinky_openings','binding_thread_detail','thumb_circle_art'],
     // the traced body without the H-web is only needed once another web is chosen
-    baseOnly ? ['swapAssets'] : []).filter(key => !baseOnly || !DATA.bullets?.some(b => b.hdArtwork && b.asset === key));
+    baseOnly ? ['swapAssets'] : []).filter(key => !baseOnly || !badges.has(key));   // the chosen badge loads with the selection
 }
 function selectionAssets(DATA, web, snake, palmManifest) {
   const palm = palmManifest?.entries?.[web];
@@ -365,7 +366,7 @@ export function assetURL(src) {
   return url;
 }
 const imagePacks = new Map();
-async function packedImage(source, priority = 'auto') {
+async function packedBytes(source, priority = 'auto') {
   const entry = window.__SSK_IMAGE_PACKS__?.[source];
   if (!entry) return null;
   const url = assetURL(entry.pack);
@@ -382,7 +383,21 @@ async function packedImage(source, priority = 'auto') {
   if (!Number.isSafeInteger(entry.offset) || !Number.isSafeInteger(entry.length)
       || entry.offset < 0 || entry.length <= 0 || entry.offset + entry.length > data.byteLength)
     throw new Error('Invalid image package boundary');
-  return URL.createObjectURL(new Blob([data.slice(entry.offset,entry.offset+entry.length)],{type:entry.type}));
+  return { bytes: data.slice(entry.offset,entry.offset+entry.length), type: entry.type };
+}
+async function packedImage(source, priority = 'auto') {
+  const part = await packedBytes(source, priority);
+  return part && URL.createObjectURL(new Blob([part.bytes],{type:part.type}));
+}
+// The exact file behind an asset. A host may recompress a picture it serves as
+// a picture (Base44's does, once it is in its cache), and a hash of those bytes
+// can never match. A package is not a picture, so its bytes arrive untouched.
+async function originalBytes(source) {
+  const part = await packedBytes(source).catch(() => null);
+  if (part) return part.bytes;
+  const response = await fetch(assetURL(source));
+  if (!response.ok) throw new Error('Image could not be loaded');
+  return response.arrayBuffer();
 }
 function decodeImage(source, priority = 'auto') {
   const src = assetURL(source);
@@ -600,7 +615,7 @@ async function verifyPalmWebs(v, { manifest = v.DATA.palmWebs, web: selectedWeb 
     if (!im || typeof url !== 'string' || im.naturalWidth !== W || im.naturalHeight !== H) return false;
     if (!hashes.has(url)) hashes.set(url, (async () => {
       try {
-        const buf = await (await fetch(assetURL(url))).arrayBuffer();
+        const buf = await originalBytes(url);
         return [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))]
           .map(b => b.toString(16).padStart(2, '0')).join('');
       } catch { return null; }
@@ -1760,6 +1775,12 @@ export class GloveRenderer {
   // mergeIndex: a flag is fitted, so draw the flag overlay. The index welting
   // keeps the welting colour and sheen; only the flag's own footprint covers it.
   draw(ctx, state, bulletSel, highlight, mergeIndex, mirror = false) {
+    // Read before anything is painted: reading a shape draws the glove itself.
+    if (highlight && this.view === 'back' && this.web && this.DATA.webs?.[this.web]) {
+      const shapes = {};
+      for (const id of highlight.ids || [highlight.id]) shapes[id] = this.litShape(id, bulletSel, mergeIndex, mirror);
+      highlight = { ...highlight, shapes };
+    }
     const fit = this.views?.[this.view]?.DATA.fittedWebs?.[this.web];
     if (!fit || !this.views[this.view].imgs[fit.image]) {
       this.drawBody(ctx, state, bulletSel, highlight, mergeIndex, mirror);
@@ -2258,6 +2279,13 @@ export class GloveRenderer {
     // finger under its flag): every one of them lights up.
     const lit = highlight ? (highlight.ids || [highlight.id]).map(id => ({ ...highlight, id })) : [];
     for (const highlight of lit) if (highlight.id && this.imgs[highlight.id] && D.bbox[highlight.id]) {
+      const shape = highlight.shapes?.[highlight.id];
+      if (shape) {
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = highlight.amount;
+        ctx.drawImage(shape, 0, 0); ctx.restore();
+        continue;
+      }
       let c = this.tinted(mirror && highlight.id==='embroidery' && D.embroideryLHT ? D.embroideryLHT : highlight.id, '#ffffff',highlight.id);
       // the web's own lacing and thread are not on this side to light up
       if (D.webBlank && (highlight.id === 'stitching' || highlight.id === 'laces' && !this.webEstimate())) c = this.outside(c, D.webBlank.reach);
@@ -2323,7 +2351,7 @@ export class GloveRenderer {
             if(part==='laces'){gs.save();gs.beginPath();gs.rect(0,0,D.w,D.h);gs.moveTo(0,0);gs.lineTo(605,0);gs.lineTo(605,93);gs.lineTo(0,365);gs.closePath();gs.clip('evenodd');gs.drawImage(l,l._ox,l._oy);gs.restore();}
             else gs.drawImage(l, l._ox, l._oy);
             gs.globalCompositeOperation = 'destination-in';
-            gs.drawImage(footprint, 0, 0);
+            gs.drawImage(this.imgs[P.footprint.asset + '#alpha'], 0, 0);
             gs.globalCompositeOperation = 'destination-out';
             gs.drawImage(this.imgs[P.protected.asset + '#alpha'], 0, 0);
             g.globalCompositeOperation = 'source-over';
@@ -2738,6 +2766,35 @@ export class GloveRenderer {
   // window, the pad, the flag, the bullet) picks nothing. Colours do not move
   // ownership, so the map is kept per web, pad, hand, flag and bullet, in
   // canvas space: the mirrored render is read as drawn, nothing is folded.
+  // What a part really covers on a glove with another web: the picture is drawn
+  // with that part lightest and darkest, and the difference is its shape. The
+  // stored plates only know the H-web, so they lit up its openings as well.
+  litShape(id, bullet, flag, mirror) {
+    const D = this.DATA, zone = D.zones.find(z => z.id === id);
+    if (!zone) return null;
+    const key = ['lit', id, this.view, this.web, this.pad || '', this.materialSelectionKey || '', mirror ? 1 : 0,
+      flag && this.flagImg ? this.flagSrc + ':' + this.flagPosition : '', bullet ?? ''].join('|');
+    const kept = this.cache.get(key);
+    if (kept) return kept;
+    const lum = h => { const n = parseInt(h.slice(1), 16);
+      return 0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255); };
+    const ends = group => { const s = [...D.palettes[group]].sort((a, b) => lum(b[2]) - lum(a[2])); return [s[0][0], s[s.length - 1][0]]; };
+    const light = Object.fromEntries(D.zones.map(z => [z.id, ends(z.group)[0]]));
+    const c = document.createElement('canvas'); c.width = D.w; c.height = D.h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    const render = s => { this.draw(g, s, bullet, null, flag, mirror); return g.getImageData(0, 0, D.w, D.h); };
+    const a = render(light).data, out = render({ ...light, [id]: ends(zone.group)[1] }), b = out.data;
+    for (let i = 0; i < b.length; i += 4) {
+      const v = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+      b[i + 3] = v < 6 ? 0 : Math.min(a[i + 3], v * 3);
+      b[i] = b[i + 1] = b[i + 2] = 255;
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.clearRect(0, 0, D.w, D.h); g.putImageData(out, 0, 0);
+    c._ox = c._oy = 0;
+    this.cache.set(key, c);
+    return c;
+  }
   backOwners(mirror) {
     const D = this.DATA, [bullet, flag] = this._drawn || [null, false];
     // These compact maps survive view/colour changes, unlike full RGBA tint
