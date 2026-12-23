@@ -594,56 +594,105 @@ function logoChoice(refresh){
  return choices;
 }
 
-function artworkField(host,refresh){
- const field=shareNode('div','','ssk-art');
- const title=shareNode('strong',trShare('Eigen logo in plaats van een vlag','Custom logo instead of a flag'));
- const info=shareNode('p',trShare('Kies één logo op de wijsvinger of middelvinger. Een upload vervangt de vlag. Stem uitvoering en prijs af met Pim. Je bestelt het logo niet automatisch mee.','Choose one logo on the index or middle finger. An upload replaces the flag. Confirm production and pricing with Pim. Logos are not included in the order.'));
- field.append(title,info);
- if(S.artwork){
-  field.append(logoChoice(refresh));
-  const show=shareNode('button',trShare('Bekijk op handschoen','Show on glove'),'btn btn-ghost');
-  show.onclick=()=>{host.closest('dialog')?.close();editView('back');draw();paint(false)};
-  field.append(show);
- }
- const list=[S.artwork,...S.extraArt].filter(Boolean);
- for(const [idx,image] of list.entries()){
-  const img=shareNode('img');img.src=image;img.alt=title.textContent;
-  const dl=shareNode('a',trShare('Download afbeelding','Download image'));dl.href=image;
-  dl.download='SSK-logo-'+(idx+1)+'.'+image.split(';')[0].split('/')[1];
-  const remove=shareNode('button',trShare('Verwijder','Remove'),'btn btn-ghost');
-  remove.onclick=()=>{
-   snapshot();list.splice(idx,1);S.artwork=list[0]||'';S.extraArt=list.slice(1);save();draw();refresh();
-  };
-  if(idx===0)field.append(shareNode('strong',trShare('Op de handschoen','On the glove')));
-  else{
-   field.append(shareNode('small',trShare('Alternatief voor Pim','Alternative for Pim')));
-   const pick=shareNode('button',trShare('Gebruik dit logo','Use this logo'),'btn btn-ghost');
-   pick.onclick=()=>{snapshot();[list[0],list[idx]]=[list[idx],list[0]];S.artwork=list[0];S.extraArt=list.slice(1);useLogo();save();draw();refresh()};
-   field.append(pick);
+const SSK_MAIL='info@sskeurope.com';
+const ART_TOTAL=500000,ART_EACH=165000;
+// A phone photo of a logo is many megabytes. Draw it again at a size that is
+// ample for one finger: it always fits, and the photo's own data (place, date,
+// device) stays on the visitor's device.
+async function fitArtwork(file,room){
+ if(!/^image\//.test(file.type)||file.size>30e6)throw Error('type');
+ const url=URL.createObjectURL(file);
+ try{
+  const im=new Image();im.src=url;await im.decode();
+  if(!im.naturalWidth||im.naturalWidth*im.naturalHeight>50e6)throw Error('size');
+  for(const side of [1200,800,480,320]){
+   const k=Math.min(1,side/Math.max(im.naturalWidth,im.naturalHeight));
+   const c=shareNode('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+   c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+   for(const [type,quality] of [['image/png'],['image/webp',.9]]){
+    const out=await new Promise(done=>c.toBlob(done,type,quality));
+    if(out&&out.type===type&&out.size<=room)return 'data:'+type+';base64,'+to64(new Uint8Array(await out.arrayBuffer()));
+   }
   }
-  field.append(img,dl,remove);
+  throw Error('size');
+ }finally{URL.revokeObjectURL(url)}
+}
+// The logo cannot be priced or ordered here, so the visitor sends it to SSK
+// Europe: one tap saves the design with its logo and opens a finished e-mail.
+let artAsked='';
+function askAboutLogo(){
+ const copy=currentCopy(),link=copy?shareOrigin+'#'+copy.id:'';
+ const subject=trShare('Eigen logo op mijn handschoen','My own logo on my glove')+' · '+copy.id;
+ const body=trShare('Hallo SSK Europe,\n\nIk wil graag mijn eigen logo op deze handschoen. Kan dat, en wat kost het?\n\nMijn ontwerp met logo: '+link+'\nDeelcode: '+copy.id+'\n\nGroeten,\n','Hello SSK Europe,\n\nI would like my own logo on this glove. Is that possible, and what does it cost?\n\nMy design with the logo: '+link+'\nShare code: '+copy.id+'\n\nKind regards,\n');
+ return 'mailto:'+SSK_MAIL+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+}
+function artworkField(host,refresh){
+ const field=shareNode('section','','ssk-art');
+ const title=shareNode('h3',trShare('Je eigen logo','Your own logo'));
+ const list=[S.artwork,...S.extraArt].filter(Boolean);
+ field.append(title,shareNode('p',list.length
+  ?trShare('Zo komt het op je handschoen. SSK Europe kijkt eerst of het kan en wat het kost.','This is how it sits on your glove. SSK Europe first checks if it can be made and what it costs.')
+  :trShare('Zet een club- of teamlogo op de wijsvinger of middelvinger, op de plek van de vlag. Je ziet het meteen op de handschoen.','Put a club or team logo on the index or middle finger, in place of the flag. You see it on the glove right away.')));
+ if(S.artwork)field.append(logoChoice(refresh));
+ if(list.length){
+  const rows=shareNode('ul','','ssk-art-list');
+  for(const [idx,image] of list.entries()){
+   const row=shareNode('li'),img=shareNode('img'),name=shareNode('span',idx?trShare('Reserve','Spare'):trShare('Op de handschoen','On the glove'));
+   img.src=image;img.alt=trShare('Logo ','Logo ')+(idx+1);
+   row.append(img,name);
+   if(idx){
+    const pick=shareNode('button',trShare('Gebruik','Use'),'ssk-art-act');pick.type='button';
+    pick.onclick=()=>{snapshot();[list[0],list[idx]]=[list[idx],list[0]];S.artwork=list[0];S.extraArt=list.slice(1);useLogo();save();draw();refresh()};
+    row.append(pick);
+   }
+   const remove=shareNode('button',trShare('Verwijder','Remove'),'ssk-art-act');remove.type='button';
+   remove.setAttribute('aria-label',trShare('Verwijder logo ','Remove logo ')+(idx+1));
+   remove.onclick=()=>{snapshot();list.splice(idx,1);S.artwork=list[0]||'';S.extraArt=list.slice(1);save();draw();refresh()};
+   row.append(remove);rows.append(row);
+  }
+  field.append(rows);
  }
+ const msg=shareNode('p','','ssk-art-msg');msg.setAttribute('role','status');
  if(list.length<3){
-  const input=shareNode('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';input.setAttribute('aria-label',title.textContent);
-  const msg=shareNode('small',trShare('Een nieuwe upload wordt het actieve logo. Max. 3 afbeeldingen (PNG, JPG of WebP), samen 500 kB. Je deelt de originele bestanden inclusief metadata.','New uploads become the active logo. Up to 3 images (PNG, JPG or WebP), 500 kB combined. Original files include metadata.'));
-  msg.setAttribute('role','status');
-  input.onchange=async()=>{
-    const file=input.files[0];if(!file)return;
-    input.disabled=true;
-    const generate=$('#ssk-create');if(generate)generate.disabled=true;
-    try{
-     if(file.size+list.reduce((sum,v)=>sum+atob(v.split(',')[1]).length,0)>500000)throw Error('size');
-     const bytes=new Uint8Array(await file.arrayBuffer());
-     const type=bytes[0]===137&&bytes[1]===80?'png':bytes[0]===255&&bytes[1]===216?'jpeg':String.fromCharCode(...bytes.slice(8,12))==='WEBP'?'webp':'';
-     if(!type||file.type!=='image/'+type)throw Error('type');
-     const v='data:image/'+type+';base64,'+to64(bytes);
-     await prepareArt(v).pending;if(!input.isConnected)return;
-     if(!list.length&&!confirmFlagChange('custom',S.flagPosition)){input.disabled=false;input.value='';if(generate)generate.disabled=false;return}
-     snapshot();S.artwork=v;S.extraArt=list;useLogo();save();draw();refresh();
-    }catch{if(generate)generate.disabled=false;input.value='';input.disabled=false;msg.textContent=trShare('Kies een geldige PNG, JPG of WebP tot 500 kB en 25 megapixels.','Choose a valid PNG, JPG or WebP up to 500 kB and 25 megapixels.')}
+  const input=shareNode('input');input.type='file';input.accept='image/*';input.className='ssk-art-file';input.setAttribute('aria-label',trShare('Kies een logo','Choose a logo'));
+  const pick=shareNode('label','','ssk-art-drop');
+  pick.append(input,shareNode('b',list.length?trShare('Nog een logo toevoegen','Add another logo'):trShare('Kies een logo','Choose a logo')),
+   shareNode('small',trShare('PNG met doorzichtige achtergrond is het mooist. Grote bestanden verkleinen we vanzelf.','A PNG with a transparent background looks best. Large files are made smaller for you.')));
+  const take=async file=>{
+   if(!file||input.disabled)return;
+   input.disabled=true;msg.textContent=trShare('Logo klaarzetten…','Preparing logo…');
+   const generate=$('#ssk-create');if(generate)generate.disabled=true;
+   try{
+    const used=list.reduce((sum,v)=>sum+atob(v.split(',')[1]).length,0);
+    const v=await fitArtwork(file,Math.min(ART_EACH,ART_TOTAL-used));
+    await prepareArt(v).pending;if(!input.isConnected)return;
+    if(!list.length&&!confirmFlagChange('custom',S.flagPosition)){input.disabled=false;input.value='';msg.textContent='';if(generate)generate.disabled=false;return}
+    snapshot();S.artwork=v;S.extraArt=list;useLogo();save();draw();refresh();
+   }catch{if(generate)generate.disabled=false;input.value='';input.disabled=false;msg.textContent=trShare('Dit bestand kunnen we niet openen. Kies een PNG, JPG of WebP.','We cannot open this file. Choose a PNG, JPG or WebP.')}
   };
-  field.append(input,msg);
+  input.onchange=()=>take(input.files[0]);
+  pick.ondragover=e=>{e.preventDefault();pick.classList.add('is-over')};
+  pick.ondragleave=()=>pick.classList.remove('is-over');
+  pick.ondrop=e=>{e.preventDefault();pick.classList.remove('is-over');take(e.dataTransfer.files[0])};
+  field.append(pick);
  }
+ if(S.artwork){
+  const ask=shareNode('button',trShare('Vraag SSK naar prijs en uitvoering','Ask SSK about price and finish'),'btn ssk-art-ask');ask.type='button';
+  ask.onclick=async()=>{
+   ask.disabled=true;msg.textContent=trShare('Ontwerp met logo opslaan…','Saving design with logo…');
+   try{if(!currentCopy())await createCopy();artAsked=currentCopy().id;location.href=askAboutLogo();if(field.isConnected)refresh()}
+   catch(e){ask.disabled=false;msg.textContent=shareError(e)}
+  };
+  field.append(ask);
+  const copy=currentCopy();
+  if(copy&&copy.id===artAsked){
+   const done=shareNode('p','','ssk-art-sent'),mail=shareNode('a',SSK_MAIL);mail.href=askAboutLogo();
+   done.append(trShare('Je e-mail staat klaar; je hoeft hem alleen nog te versturen. Opent er niets? Mail code ','Your e-mail is ready; you only need to send it. Nothing opened? Send code '),shareNode('b',copy.id),trShare(' naar ',' to '),mail,trShare('. Voeg het originele logobestand toe als je dat hebt.','. Attach the original logo file if you have it.'));
+   field.append(done);
+  }
+  field.append(shareNode('small',trShare('Het logo zit niet in de prijs of in je bestelling. Bestel je nu, dan komt de handschoen zonder logo. Met de aanvraag deel je je ontwerp en logo met SSK Europe; de link werkt 90 dagen.','The logo is not in the price or in your order. If you order now, the glove comes without it. Asking shares your design and logo with SSK Europe; the link works for 90 days.')));
+ }
+ field.append(msg);
  host.append(field);
 }
 
@@ -702,22 +751,32 @@ shareStyle.textContent=`
 .ssk-share{margin:auto;position:fixed;inset:0;box-sizing:border-box;width:min(440px,94vw);max-height:90dvh;overflow:auto;padding:26px 22px;background:#fff;color:#0b1c34;border:0;border-radius:12px;box-shadow:0 12px 60px #03173550;text-align:left}
 .ssk-share::backdrop{background:#031735aa}
 .ssk-share h2{margin:0 32px 12px 0;font-size:23px}
-.ssk-share p,.ssk-art p{margin:6px 0;font:normal 15px/1.45 system-ui;color:inherit}
+.ssk-share p{margin:6px 0;font:normal 15px/1.45 system-ui;color:inherit}
 .ssk-share .btn{width:100%;margin-top:9px;white-space:normal;height:auto;min-height:44px}
 .ssk-share .ssk-close{position:absolute;right:9px;top:8px;width:42px;height:42px;font:28px/1 system-ui;color:#12243a;background:none;border:0;cursor:pointer}
 .ssk-share .ssk-included{font-weight:600;overflow-wrap:anywhere}
-.ssk-art{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:14px;margin:14px 0;background:#f1f5f9;color:#14263d;border-radius:7px;text-align:left;overflow-wrap:anywhere}
-.ssk-art img{width:100%;height:100px;object-fit:contain;background:#fff}
+.ssk-art{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:16px;margin:14px 0 22px;background:var(--surface-card,#fff);color:var(--text-body,#14263d);border:1px solid var(--border-default,#d5d5d5);border-radius:var(--radius-md,4px);text-align:left;overflow-wrap:anywhere}
+.ssk-art h3{margin:0;font:700 20px/1.1 var(--font-display,system-ui);text-transform:uppercase;color:inherit}
+.ssk-art p{margin:0;font:400 15px/1.45 var(--font-body,system-ui);color:inherit}
+.ssk-art small{font:400 13px/1.45 var(--font-body,system-ui);color:inherit;opacity:.78}
 .ssk-art a{color:inherit;text-decoration:underline}
-.ssk-art .btn{width:100%;margin:0;min-height:40px;white-space:normal}
-.ssk-art .ssk-finger{color:#10213a;margin:0}
-.ssk-art .ssk-finger .opts{display:flex;flex-wrap:wrap;gap:6px}
-.ssk-art .ssk-finger button{flex:1;min-height:42px;background:#fff;color:#10213a;border:1px solid #aebaca}
-.ssk-art .ssk-finger button.is-on{color:#fff;background:#132742;border-color:#132742}
-.ssk-art input{width:100%;min-width:0;font:14px system-ui}
-.ssk-art input::file-selector-button{padding:9px;border:1px solid #c1ccda;border-radius:4px;background:white;color:#14263d;cursor:pointer}
+.ssk-art .btn{width:100%;margin:0;min-height:46px;height:auto;white-space:normal}
+.ssk-art .ssk-finger{margin:0;color:inherit}
+.ssk-art-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ssk-art-list li{display:flex;align-items:center;gap:12px;border:1px solid var(--border-default,#d5d5d5);border-radius:inherit;padding:8px}
+.ssk-art-list img{width:64px;height:52px;object-fit:contain;flex:none;background:repeating-conic-gradient(#e6e6e6 0 25%,#fff 0 50%) 0 0/14px 14px}
+.ssk-art-list span{flex:1;min-width:0;font:600 14px/1.3 var(--font-body,system-ui)}
+.ssk-art-act{min-height:44px;padding:0 8px;background:none;border:0;color:inherit;font:600 14px/1 var(--font-body,system-ui);text-decoration:underline;cursor:pointer}
+.ssk-art-drop{position:relative;display:grid;gap:4px;padding:16px;border:2px dashed var(--border-strong,#8a8a8a);border-radius:var(--radius-md,4px);cursor:pointer;text-align:center}
+.ssk-art-drop b{font:700 16px/1.2 var(--font-display,system-ui);text-transform:uppercase}
+.ssk-art-drop:hover,.ssk-art-drop.is-over{border-color:var(--red-500,#c8102e)}
+.ssk-art-drop:focus-within{outline:3px solid var(--red-500,#c8102e);outline-offset:2px}
+.ssk-art-file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ssk-art .ssk-art-ask{background:var(--ink,#111);color:#fff;border:1px solid var(--ink,#111)}
+.ssk-art-sent{padding:10px 12px;border-left:3px solid var(--red-500,#c8102e)}
+.ssk-art-msg:empty{display:none}
 .ssk-share #ssk-result{display:block;box-sizing:border-box;width:100%;padding:12px 2px;background:#0b1c34;color:white;text-align:center;letter-spacing:0;font:600 clamp(14px,4vw,19px) monospace;border:0;border-radius:5px;margin:12px 0 6px}
-.ssk-share .btn-ghost,.ssk-art .btn-ghost{color:#10213a;background:#fff;border:1px solid #bac7d5}
+.ssk-share .btn-ghost{color:#10213a;background:#fff;border:1px solid #bac7d5}
 .ssk-share .btn-primary{background:#bb1432;color:#fff}
 .ssk-share .ssk-message:empty{display:none}
 `;
@@ -971,7 +1030,14 @@ function draw(target = ctx, highlight = S.step === 3) {
   const w = WEBS.find(w => w.id === S.webType);
   const avail = viewAvailability(S.view, w);
   if (!avail.ok) { drawUnavailable(target, avail.reason); if (target === ctx) $('#glove').classList.add('is-ready'); return; }
-  if (gateSelection(target)) return;
+  // The shipped picture of the blank glove is already complete, badge and all.
+  // Show it at once; the badge's own artwork follows for the first change.
+  const finished = target === ctx && !highlight && S.view === 'back' && photoKey() === defaultPhoto && nativeFrames.get(nativeFrameKey('back'));
+  if (finished) { const s = selectedAssets(); 
+    if (!selectionIsReady()) s.view.loadSelection(s.web, s.snake, s.bullet).then(() => {
+      if (photoKey() === defaultPhoto) { nativeFrames.select(defaultPhoto); nativeFrames.put(nativeFrameKey('back'), finished); }
+    }).catch(() => {}); }
+  else if (gateSelection(target)) return;
   if (target === ctx) $('#glove').removeAttribute('aria-busy');
   // The webs C3 covers are drawn on the estimated body of their family, not the
   // photograph. Each family has its own view name so I-webs stay off the EM body.
@@ -2479,7 +2545,7 @@ function specRows() {
   push(t('circle'), S.circle);
   push(t('numberColor'), active('numberColor') ? embName(S.numberColor) : null);
   const flagLabel = FLAGS.find(f=>f.id===S.flag)?.[L] || S.flag;
-  if(S.artwork)push(trShare('Eigen logo','Custom logo'),trShare('Voorbeeld voor Pim','Preview for Pim'));
+  if(S.artwork)push(trShare('Eigen logo','Custom logo'),trShare('Voorbeeld, nog niet in je bestelling','Preview, not in your order yet'));
   else push(t('flag'), S.flag === 'Other Flag'
     ? `${flagLabel}: ${S.flagOther.trim() || '—'} (${t(S.flagOther.trim() ? 'flagPending' : 'flagOtherNeeded')})`
     : flagLabel);
@@ -2992,6 +3058,15 @@ function paintBarNext() {
 }
 
 /* First visit: three short hints, one at a time, once per device. */
+function freeBar(bar, track) {
+  let from = bar.left + 16, to = bar.right - 16;
+  for (const e of document.querySelectorAll('.bar *')) {
+    const r = e.getBoundingClientRect();
+    if (!r.width || !r.height || (e.matches('.bar-track') ? !track : e.children.length && !e.matches('button, a'))) continue;
+    if (e.closest('.bar-acts')) to = Math.min(to, r.left - 16); else from = Math.max(from, r.right + 16);
+  }
+  return [from, to];
+}
 const COACH = [['turn', '#stageview'], ['pick', '#glove'], ['compare', '#summary']];
 function coachMarks() {
   try { if (localStorage.getItem('ssk-coached')) return; } catch { return; }
@@ -3009,9 +3084,13 @@ function coachMarks() {
     if (!r) { next(); return; }
     box.style.visibility = 'hidden'; box.hidden = false;
     const w = box.offsetWidth, h = box.offsetHeight;
-    let x = r.left + r.width / 2 - w / 2, y = r.bottom + 12;
-    if (sel === '#glove') { x = r.left + r.width / 2 - w / 2; y = r.top + r.height * .55; }
-    x = Math.max(12, Math.min(window.innerWidth - w - 12, x)); y = Math.min(window.innerHeight - h - 12, y);
+    // In the free part of the bottom bar: a hint about the glove must not lie on it.
+    const bar = document.querySelector('.bar').getBoundingClientRect();
+    // Beside the progress line where that fits, else over it.
+    let [from, to] = freeBar(bar, true);
+    if (to - from < w) [from, to] = freeBar(bar, false);
+    if (to - from < w) { done(); return; }
+    const x = from + (to - from - w) / 2, y = bar.top + (bar.height - h) / 2;
     box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.visibility = '';
     document.querySelectorAll('.is-coached').forEach(e => e.classList.remove('is-coached'));
     target.classList.add('is-coached');
@@ -3541,12 +3620,15 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
   $('#stage').addEventListener('pointerenter', warmOwners, { once: true });
   // The opening: until someone touches the page, the glove turns to its next
   // side every few seconds. The first touch, key or scroll ends it for good.
+  // A phone fetches the other sides only when someone wants to see one: they
+  // are several megabytes, and most visitors begin with the back.
+  const light = matchMedia('(max-width: 900px), (pointer: coarse)').matches || !!navigator.connection?.saveData;
   let idle = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stopIdle = () => { idle = false; clearInterval(idleTimer); };
   for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) document.addEventListener(type, stopIdle, { once: true, capture: true, passive: true });
   const idleTimer = setInterval(() => {
     if (!idle || S.step !== 0 || document.hidden || !selectionIsReady()) return;
-    const list = shownViews(); if (list.length < 2) return;
+    const list = shownViews().filter(v => !light || R.views[v].ready !== false); if (list.length < 2) return;
     turnTo(list[(list.indexOf(S.view) + 1) % list.length], 1);
   }, 3800);
   R.preloadFlags(FLAGS.map(f => f.art)).then(() => {
@@ -3573,8 +3655,11 @@ loadGlove({ progressive:true, initialView: Object.hasOwn(VIEW_KEYS, requestedIni
     // Thumb's many individual plates stay on its existing intent/selection
     // path, so optional downloads cannot flood the Web step's requests.
   };
-  for (const type of ['pointerdown', 'keydown', 'touchstart']) document.addEventListener(type, warmSides, { once: true, capture: true, passive: true });
-  setTimeout(warmSides, 6000);
+  if (light) $('#stage').addEventListener('pointerdown', warmSides, { once: true, capture: true, passive: true });
+  else {
+    for (const type of ['pointerdown', 'keydown', 'touchstart']) document.addEventListener(type, warmSides, { once: true, capture: true, passive: true });
+    setTimeout(warmSides, 6000);
+  }
   setTimeout(() => { import('./commerce-ui.js').catch(() => {}); }, 1200);
 }).catch(error => {
   console.error('Glove initialization failed', error);

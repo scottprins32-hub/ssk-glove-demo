@@ -164,10 +164,9 @@ test('real back metadata follows selected material dependencies without loading 
   const h = await harness({ metadata });
   const bundle = await h.loadGlove({ progressive: true });
   const traced = Object.keys(metadata.nativeBackTrace?.assets || {}).length + (metadata.nativeBackTrace ? 2 : 0) + ['idmapLHT','embroideryLHT'].filter(k=>metadata.nativeBackTrace?.[k]).length + Object.keys(metadata.nativeBackTrace?.leftyRingHeals||{}).length + (metadata.fingerThread?.pad ? 1 : 0); // Back 2 and its legacy highlight also become dependencies.
-  const silicone = metadata.bullets.filter(b => b.name.startsWith('Silicone')).length;
-  assert.equal(Object.keys(bundle.imgs).length, 84 + traced + silicone);
-  assert.equal(h.images.size, 82 + traced + silicone);
-  for (const b of metadata.bullets.slice(0,15)) assert.equal(bundle.imgs[b.asset], undefined);
+  assert.equal(Object.keys(bundle.imgs).length, 84 + traced);
+  assert.equal(h.images.size, 82 + traced);
+  for (const b of metadata.bullets) assert.equal(bundle.imgs[b.asset], undefined);   // a badge loads once it is chosen
   for (const key of Object.values(metadata.nativeBackTrace?.swapAssets || {})) assert.equal(bundle.imgs[key], undefined, key);
   const deferred = ['palm_bridge_original_smk_body_heal', 'palm_bridge_original_smk_body_heal_hi',
     'smlee_r03_laces', 'smlee_r02_laces', 'smlee_r03_material_region'];
@@ -192,13 +191,13 @@ test('real back metadata follows selected material dependencies without loading 
   // every web chosen: the traced body's layers without the H-web arrive with the first of them
   const swapped = Object.keys(metadata.nativeBackTrace?.swapAssets || {}).length;
   for (const key of fittedKeys) assert.ok(bundle.imgs[key], key);
-  assert.equal(Object.keys(bundle.imgs).length, 143 + traced + silicone + swapped + fittedKeys.size);
-  assert.equal(h.images.size, 141 + traced + silicone + swapped + fittedKeys.size);
+  assert.equal(Object.keys(bundle.imgs).length, 143 + traced + swapped + fittedKeys.size);
+  assert.equal(h.images.size, 141 + traced + swapped + fittedKeys.size);
   assert.equal(bundle.views.back.selectionReady(null,false,0),false);
   await bundle.views.back.loadSelection(null,false,0);
   assert.equal(bundle.views.back.selectionReady(null,false,0),true);
   assert.ok(bundle.imgs[metadata.bullets[0].asset]);
-  for (const b of metadata.bullets.slice(1,15)) assert.equal(bundle.imgs[b.asset],undefined);
+  for (const b of metadata.bullets.slice(1)) assert.equal(bundle.imgs[b.asset],undefined);
   await bundle.views.back.loadSelection(null,false,0);
   assert.equal(h.images.get(metadata.assets[metadata.bullets[0].asset]),1);
 });

@@ -62,4 +62,13 @@ console.log(JSON.stringify(groups));"""
     surfaces={data['assets'][key] for key in ['_hdLeather','_hdLace'] if key in data['assets']}
     groups={view:[name for name in names if name not in surfaces] for view,names in groups.items()}
     groups['back'].extend(str(p.relative_to(root)) for p in sorted((root/'assets/flags').glob('*.svg')))
+    # The palm of another web is only drawn when its files hash to the approved
+    # bytes. Served as pictures they may be recompressed by the host's cache, so
+    # they travel in a package per web, with the shared masks in one of their own.
+    palm=json.loads((root/'assets/palm-data.json').read_text());webs=palm.get('palmWebs')
+    if webs:
+        files=lambda *parts:[palm['assets'][p['asset']] for p in parts if p]
+        groups['palm-shared']=files(webs['footprint'],webs['protected'])
+        for web,entry in webs['entries'].items():
+            groups['palm-'+web]=files(*entry['parts'].values(),entry.get('palmSupport'))
     return write_packs(root,groups)

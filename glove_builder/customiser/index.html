@@ -99,6 +99,13 @@
     en = (asked ? asked[1] : saved && saved.lang ? saved.lang : /^nl\b/i.test(navigator.language || '') ? 'nl' : 'en') === 'en';
     var txt = document.getElementById('ssk-boot-txt');
     if (en) txt.textContent = txt.getAttribute('data-en');
+    // A first visit opens with the blank glove. Its picture ships with the page, so it shows while the rest arrives.
+    if (!saved && !location.hash && !/[?&]step=/.test(location.search)) {
+      var src = 'assets/starters/default-back.webp', v = (window.__SSK_ASSET_VERSIONS__ || {})[src], glove = new Image(929, 1100);
+      glove.className = 'ssk-boot-glove'; glove.alt = ''; glove.fetchPriority = 'high';
+      glove.onerror = function () { glove.remove(); };
+      glove.src = src + (v ? '?v=' + v : ''); boot.insertBefore(glove, boot.firstChild);
+    }
   } catch (e) {}
 })();
 </script>

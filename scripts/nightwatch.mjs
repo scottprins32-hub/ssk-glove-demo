@@ -8,7 +8,7 @@ import { SHOP } from '../glove_builder/customiser/commerce-contract.js';
 import { API_ENDPOINT, APP_ID } from '../glove_builder/customiser/commerce-config.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const SITE = 'https://sskeurope.com', BUILDER = 'https://ssk-glove-configurator-da8db964.base44.app', PAGES = 'https://scottprins32-hub.github.io/ssk-glove-demo';
+const SITE = 'https://sskeurope.com', BUILDER = process.env.NIGHTWATCH_BUILDER || 'https://ssk-glove-configurator-da8db964.base44.app', PAGES = 'https://scottprins32-hub.github.io/ssk-glove-demo';
 const need = (ok, why) => { if (!ok) throw Error(why); };
 const get = async (url, opt = {}) => { const r = await fetch(url, { signal: AbortSignal.timeout(25000), ...opt }); need(r.ok, `${url} geeft ${r.status}`); return r; };
 const json = async url => { const r = await get(url); need(/json/.test(r.headers.get('content-type') || ''), `${url} is geen gegevensbestand maar ${r.headers.get('content-type')}`); return r.json(); };
@@ -35,6 +35,21 @@ const builder = (url, opt) => () => page(async (p, errors) => {
   need(!errors.length, 'scriptfout: ' + errors[0]);
 }, opt);
 
+// Every web on the palm, straight from a link. Asked for twice: the host may hand out other bytes once a file is in its cache.
+const palms = async () => {
+  const webs = catalog().webs, todo = [...webs, ...webs], bad = new Set();
+  await Promise.all([1, 2, 3, 4].map(async () => { for (let w; (w = todo.shift());) await page(async (p, errors) => {
+    const design = Buffer.from(JSON.stringify({ schemaVersion: 1, colors: {}, bullet: 7, webType: w.id, size: w.sizes[0], view: 'palm', lang: 'nl' })).toString('base64');
+    await p.goto(`${BUILDER}/?lang=nl&step=4#${design}`, { waitUntil: 'load', timeout: 45000 });
+    const ok = await p.waitForFunction(() => { const c = document.getElementById('glove'), b = document.querySelector('#stageview button[data-view="palm"]');
+      if (!c?.classList.contains('is-ready') || c.hasAttribute('aria-busy') || !b?.classList.contains('is-on')) return false;
+      if (document.querySelector('#option-retry:not([hidden])')) return true;
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 400) if (d[i]) n++; return n > d.length / 400 * .15; }, null, { timeout: 20000 }).then(() => true, () => false);
+    if (!ok || errors.length || await p.locator('#option-retry:not([hidden])').count()) bad.add(w.id);
+  }); }));
+  need(!bad.size, 'laadt niet voor ' + [...bad].join(', '));
+};
+
 const checks = {
   'Website: homepage': site('/', () => document.querySelectorAll('main a[href]').length > 20),
   'Website: handschoenen': site('/handschoenen/', () => document.querySelectorAll('#pgrid a').length > 7),
@@ -44,6 +59,7 @@ const checks = {
   'Configurator: vier kanten (desktop)': builder(BUILDER),
   'Configurator: vier kanten (telefoon)': builder(BUILDER, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }),
   'Configurator: reservekopie op GitHub': builder(PAGES),
+  'Configurator: palm van elke web': palms,
   'Configurator: gegevensbestanden': async () => { for (const v of ['glove', 'palm', 'thumb', 'pinky']) need((await json(`${BUILDER}/assets/${v}-data.json`)).assets, v + ' is onvolledig'); },
   'Catalogus: live gelijk aan de code': async () => { const mine = JSON.stringify(catalog()); for (const u of [BUILDER, PAGES]) need(JSON.stringify(await json(u + '/catalog.json')) === mine, `${u} toont een andere versie; publiceer de configurator opnieuw`); },
   'Kassa: bestelfunctie staat aan': async () => {
