@@ -2,6 +2,7 @@
 //   node scripts/nightwatch.mjs            all checks, one after a retry, report to nightwatch-report.md, exit 1 on a failure
 // The shop ties a visit to one internet address, so run this from a machine that keeps its address (GitHub Actions does).
 import { writeFileSync, appendFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { catalog } from './export-catalog.mjs';
 import { SHOP } from '../glove_builder/customiser/commerce-contract.js';
@@ -61,6 +62,14 @@ const checks = {
   'Configurator: reservekopie op GitHub': builder(PAGES),
   'Configurator: palm van elke web': palms,
   'Configurator: gegevensbestanden': async () => { for (const v of ['glove', 'palm', 'thumb', 'pinky']) need((await json(`${BUILDER}/assets/${v}-data.json`)).assets, v + ' is onvolledig'); },
+  // Every address in the central file store starts with the hash of its file. Forty others every night.
+  'Configurator: afbeeldingen in de centrale opslag': async () => {
+    const urls = new Set(); for (const v of ['glove', 'palm', 'thumb', 'pinky']) for (const u of Object.values((await json(`${BUILDER}/assets/${v}-data.json`)).assets)) if (/^https:.*\/handschoen\//.test(u)) urls.add(u);
+    need(urls.size, 'de configurator verwijst niet naar de centrale opslag');
+    const all = [...urls].sort(), day = Math.floor(Date.now() / 864e5), some = all.length > 40 ? Array.from({ length: 40 }, (_, i) => all[(day * 40 + i) % all.length]) : all;
+    const bad = (await Promise.all(some.map(async u => { try { const r = await get(u, { headers: { Origin: BUILDER } }), hash = createHash('sha256').update(Buffer.from(await r.arrayBuffer())).digest('hex'); return u.includes('/' + hash.slice(0, 16) + '/') && r.headers.get('access-control-allow-origin') === '*' ? null : u; } catch { return u; } }))).filter(Boolean);
+    need(!bad.length, `${bad.length} van ${some.length} laden niet of zijn veranderd; kijk bij Bunny of er tegoed is, daarna scripts/host_artwork.py --check. Bijvoorbeeld ${bad[0]}`);
+  },
   'Catalogus: live gelijk aan de code': async () => { const mine = JSON.stringify(catalog()); for (const u of [BUILDER, PAGES]) need(JSON.stringify(await json(u + '/catalog.json')) === mine, `${u} toont een andere versie; publiceer de configurator opnieuw`); },
   'Kassa: bestelfunctie staat aan': async () => {
     const r = await (await get(API_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-App-Id': APP_ID, Origin: BUILDER }, body: '{"action":"config"}' })).json();

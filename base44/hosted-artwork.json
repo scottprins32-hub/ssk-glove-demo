@@ -1,146 +1,2888 @@
 [
-  {"path": "assets/side-lossless-r01/palm-glove.png", "sha256": "0547275f44d417ece6c87fb766798d500772537492a0d44cf892bd8278264643", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/afbf3a9d9_ssk-side-lossless-r01-palm-glove.png", "bytes": 1528379},
-  {"path": "assets/hd-material-r02/lace-height.webp", "sha256": "edc4a7b8e49788e7f407b54a88660bac8169b2ffec943bc6654968c108a97813", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/f20ee9dfa_ssk-hd-material-r02-lace-height.webp", "bytes": 1118124},
-  {"path": "assets/hd-material-r02/leather-texture.webp", "sha256": "2d81f641f75cdd71e17ad08fedc624e4ab183d30207ef8716534182f201d46d0", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/ac08f92c1_ssk-hd-material-r02-leather-texture.webp", "bytes": 717562},
-  {"path": "assets/side-lossless-r01/palm-laces.png", "sha256": "d899db3a695b16f25702f73b5c70cb7917204b34935a18a454f97a7c0dce66ed", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/8c3726475_ssk-side-lossless-r01-palm-laces.png", "bytes": 641701},
-  {"path": "assets/side-lossless-r01/palm-palm.png", "sha256": "482cf6d3b89a3d7b0aff3f9e1fd161a45adb48de49a4412e769e94aeba5d1333", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/500a94459_ssk-side-lossless-r01-palm-palm.png", "bytes": 560857},
-  {
-    "path": "assets/hd-material-r02/snakeskin.webp",
-    "sha256": "62b6ce0adb70b56533186f0413b89be14960aa71cf7a28ec357229163f4225c6",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/f80f0dbb0_ssk-snakeskin-r02.webp",
-    "bytes": 2512284
-  },
-  {
-    "path": "assets/hd-logos-r01/edge-gold.webp",
-    "sha256": "f1645e8f33310e3449fe920e8af5baf968af9788a7585c704993b134aca1d262",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/791aede3f_ssk-edge-gold-r13.webp",
-    "bytes": 1508536
-  },
-  {
-    "path": "assets/hd-logos-r01/edge-silver.webp",
-    "sha256": "dde96873d8ae3d62081d5ca9a37c6f0ab71e99a01f47ce85ce0c48355b7e95ca",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/39da89072_ssk-r13-edge-silver.webp",
-    "bytes": 1390502
-  },
-  {
-    "path": "assets/hd-logos-r01/edge-gunmetal.webp",
-    "sha256": "dc0f549249ffff64e32534a6273d91c3c4a837fe062cc3605f53c00257ba500d",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/e82d7e2e3_ssk-r13-edge-gunmetal.webp",
-    "bytes": 1429110
-  },
-  {
-    "path": "assets/hd-logos-r01/white-gold.webp",
-    "sha256": "9decb12874eda4d0b1c97953a1e209c7ba20e3440a6231bf2525bb4a4f2c6c0c",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/cc9707815_ssk-r13-white-gold.webp",
-    "bytes": 1595774
-  },
-  {
-    "path": "assets/hd-logos-r01/red-gold.webp",
-    "sha256": "8185ba63c231ce685fa188a37f0ae6c4efa4bc025af74ae629327e9a218a877d",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/33589a3d8_ssk-r13-red-gold.webp",
-    "bytes": 1524588
-  },
-  {
-    "path": "assets/hd-logos-r01/red-green.webp",
-    "sha256": "9dd0fea511c41ece55e578148161418789a413affa4faecac53838fc5e5667d8",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/50f569713_ssk-r13-red-green.webp",
-    "bytes": 1501984
-  },
-  {
-    "path": "assets/hd-logos-r01/rainbow.webp",
-    "sha256": "19162ca95579704d04541a1a76d5b1970df4fddbdd28c1ec0122475fa5ee6f7d",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/43a1dfc59_ssk-r13-rainbow.webp",
-    "bytes": 1390656
-  },
-  {
-    "path": "assets/hd-logos-r01/black-gold.webp",
-    "sha256": "0165a809eb1280eb831697c2d9bae2419b1d5e5d3da9553263331be59ba450da",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/9a58bbd50_ssk-r13-black-gold.webp",
-    "bytes": 1570664
-  },
-  {
-    "path": "assets/hd-logos-r01/black-pink.webp",
-    "sha256": "00c12350baabbb8a4db19458f61814a578b20d5413e113f2726009feede23032",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/ffcfc1988_ssk-r13-black-pink.webp",
-    "bytes": 1485538
-  },
-  {
-    "path": "assets/hd-logos-r01/black-purple.webp",
-    "sha256": "d36e7575e3320fadd84707798c8d6b9dd17f06cec9b03039576ea04ec42d6f17",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/2bc122c5c_ssk-r13-black-purple.webp",
-    "bytes": 1541928
-  },
-  {
-    "path": "assets/hd-logos-r01/black-silver.webp",
-    "sha256": "a227a043c0831b1f65f07b455007f8c553b0647ae58d6fc5273f50530909f158",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/f04a1257c_ssk-r13-black-silver.webp",
-    "bytes": 1570424
-  },
-  {
-    "path": "assets/hd-logos-r01/green-gold.webp",
-    "sha256": "4d2880257270e461f46aefac5f49337a2419366b0996795677cb1c10519876cf",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/ff3d616fc_ssk-r13-green-gold.webp",
-    "bytes": 1608818
-  },
-  {
-    "path": "assets/hd-logos-r01/winered-gold.webp",
-    "sha256": "bab103633b43ec48a8872c4ab81c3708b5cffd70b3c88b9f5c5a1a0e6ce5ecb8",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/92afaf08d_ssk-r13-winered-gold.webp",
-    "bytes": 1691314
-  },
-  {
-    "path": "assets/hd-logos-r01/blue-gold.webp",
-    "sha256": "a9b6eb0261effd4f0117bbdb3d710d3577aae92a1187bab23f4f880a0b41b298",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/4a1cf929c_ssk-r13-blue-gold.webp",
-    "bytes": 1763710
-  },
-  {
-    "path": "assets/hd-logos-r01/navy-gold.webp",
-    "sha256": "51f2c8631ba3f70e31927cfbdb66b1cad3bca2474e5cc626b50a1e4806ca09ec",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/d96401ac1_ssk-r13-navy-gold.webp",
-    "bytes": 1601288
-  },
-  {
-    "path": "assets/silicone_gold-original-hd-r03.webp",
-    "sha256": "1bf9d13b89a0b84e4e9a4dc3ef1166bd6ee413aaab3ea2de0b35676b6243d284",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/56a12de1f_ssk-r13-silicone_gold-original-hd-r03.webp",
-    "bytes": 795364
-  },
-  {
-    "path": "assets/silicone_silver-original-hd-r03.webp",
-    "sha256": "925f75cf21a903293780c258295fd1f55dd25c3f4f9082ba6e5680b7925cb73f",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/226741703_ssk-r13-silicone_silver-original-hd-r03.webp",
-    "bytes": 728588
-  },
-  {
-    "path": "assets/thumb-badge-r12.webp",
-    "sha256": "42b64964220286f9a3d28e5cfebe98169d47753753cea7c7a0481f68a9020d7f",
-    "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/bc627c96c_ssk-r13-thumb-badge-r12.webp",
-    "bytes": 938982
-  },
-  {"path": "assets/embroidered-body-first/blue-gold.webp", "sha256": "a79a437f6099c4cc908f5b6d0d87e2512ab74ed38377ec54cf230d4c3768dd03", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/1247553d305b996d2e5e60a5fa0273f6_assets-embroidered-body-first-blue-gold.webp", "bytes": 550020},
-  {"path": "assets/embroidered-body-first/white-gold.webp", "sha256": "1660efca2789ddf1a5d85f0bafff3c201d06cbd6930e465d2bf496176e9d8f1b", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/d890bf685886af26da46ff7965bb0aad_assets-embroidered-body-first-white-gold.webp", "bytes": 530944},
-  {"path": "assets/embroidered-body-first/winered-gold.webp", "sha256": "155548f4b25d206750094d782a26c7fabb872d11eee38eda40ae286fd2af74dd", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/729c9fd460ac2be9b5e2d22f524ade31_assets-embroidered-body-first-winered-gold.webp", "bytes": 527764},
-  {"path": "assets/embroidered-body-first/green-gold.webp", "sha256": "dc3203504637f6526dff675a12a7dc166405dc9dbc55c43b7806d503fd3584f6", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/98d55f7280884bd8dab4d3f89cd1b3f9_assets-embroidered-body-first-green-gold.webp", "bytes": 497312},
-  {"path": "assets/embroidered-body-first/red-green.webp", "sha256": "c0c15712494b58b51fdea2c18aee841416865459756757c12aa5a266fa720517", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/8d3a39fff9e162048ad2f98ce83b8377_assets-embroidered-body-first-red-green.webp", "bytes": 480552},
-  {"path": "assets/embroidered-body-first/black-purple.webp", "sha256": "d38cd8fb3a681430f6fdc9bed8e8f04271d15c092997d8dc095e36134b3988db", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/8e3254abda72c19bb0f68d413e3230b0_assets-embroidered-body-first-black-purple.webp", "bytes": 454294},
-  {"path": "assets/side-lossless-r01/thumb-thumb_circle_art.png", "sha256": "dc27e28b0934b4d56a16a6dc08abe5b55471a4909f7869fcab5957d90f6b9f11", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/088c037a92f831644e0b5901b36e8e63_assets-side-lossless-r01-thumb-thumb_circle_art.png", "bytes": 445943},
-  {"path": "assets/side-lossless-r01/thumb-glove.png", "sha256": "a9531b8dd3104a89784a9cb581ffce46e2aa089c8a531dd51dd0552db8234eef", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/645238fc523b0953eb0c9d4be3c9db43_assets-side-lossless-r01-thumb-glove.png", "bytes": 429308},
-  {"path": "assets/embroidered-body-first/navy-gold.webp", "sha256": "06ea646581032cef534c223386634d3cdf1eea3563f5665b4516b4b30fdebf43", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/80edb7ba034c73bcf9f244bd03860fee_assets-embroidered-body-first-navy-gold.webp", "bytes": 425144},
-  {"path": "assets/embroidered-body-first/black-silver.webp", "sha256": "0fafae1c64c86b37d063a2dca53006dd96e05448c3ac2bf994c215daec6d2cf4", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/877df921bc42635d41df45a47c4b3070_assets-embroidered-body-first-black-silver.webp", "bytes": 415314},
-  {"path": "assets/embroidered-body-first/black-gold.webp", "sha256": "058bd372193855f3647f989701bbde8fb2c576f63cade2bd998d3c257af42538", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/ab56299ba53220b6af90808f80875eb5_assets-embroidered-body-first-black-gold.webp", "bytes": 412698},
-  {"path": "assets/embroidered-body-first/red-gold.webp", "sha256": "1d92286b6ad295be566ba1ab6079afc57b4a452f2d46d0cb7734b99b8ebee10b", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/76ace26eedfb4aef26b7a7290fc496fe_assets-embroidered-body-first-red-gold.webp", "bytes": 393336},
-  {"path": "assets/embroidered-body-first/black-pink.webp", "sha256": "edda58813cac9b72575c982641f2820ddbfdb575b9a4d38913644b361f4b973e", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/457fc88cd587e3777bee0a78ef40bd42_assets-embroidered-body-first-black-pink.webp", "bytes": 392120},
-  {"path": "assets/web-precision-r01/back/approved_h_web.png", "sha256": "7571d85ff0c9b27236e6fc6e08bb1556f85a2a6fb7062d4ba1841d1df236417a", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/8754ab4ce35feae5919414fc3c4793ad_assets-web-precision-r01-back-approved_h_web.png", "bytes": 369791},
-  {"path": "assets/web-precision-r01/back/approved_h_laces.png", "sha256": "05ced8c039ccb941ed5e3d2a03f515eb719813c3892945a1535a7ff996b1ae32", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/194d111b81c05ce3e5a779150fb2e333_assets-web-precision-r01-back-approved_h_laces.png", "bytes": 367892},
-  {"path": "assets/side/thumb-fit/thumb_closed-diamond-net_palm.png", "sha256": "a1e9aced0df15838fd76475ea90a6d878341bd2cfcf3f2c7e5836ee336d726f1", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/a973b1f358518aae796590605dc0f9a4_assets-side-thumb-fit-thumb_closed-diamond-net_palm.png", "bytes": 363786},
-  {"path": "assets/review_standard_body.png", "sha256": "594277c38baf15a91286d605ee01b497fc8b7b188ed8ac8651196686c0eff7ba", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/00008858ed8c38a3988d52b1c677b6f8_assets-review_standard_body.png", "bytes": 352452},
-  {"path": "assets/side/thumb-mid-attachment-r01/h_detail_leather.png", "sha256": "e22702e125e09cfb67fb6769139adf349c7c50ddeb594e16e2321d53728f4ae1", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/63d3343e6a7a035b921dfb09664ec89b_assets-side-thumb-mid-attachment-r01-h_detail_leather.png", "bytes": 299691},
-  {"path": "assets/side/thumb-stitch-audit-r01/h_detail_leather.png", "sha256": "6073e5ef7bffd953da11e015bd81f2c640764deb50ba58e587f93fdf9f3696d8", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/6679b704c48a34dc75dab9dc2da1ba66_assets-side-thumb-stitch-audit-r01-h_detail_leather.png", "bytes": 293205},
-  {"path": "assets/review_standard_laces.png", "sha256": "9e5d175eab85ed778bb468d56fbeaf8edf0c8da3d83f0cdc708b3b7f70813f9a", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/b64c870ba1422d7b423322e826d7091d_assets-review_standard_laces.png", "bytes": 283986},
-  {"path": "assets/fitted-webs/sasaki-1-thumb-light.webp", "sha256": "7dd3cd496d56ebe1f8f46a21237a2e5b90703690d9c595d7a7cb6c6d816d9ba1", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/c368281878ea976a9c36ddce95340e8e_assets-fitted-webs-sasaki-1-thumb-light.webp", "bytes": 265010},
-  {"path": "assets/side-lossless-r01/palm-web.png", "sha256": "07fb344699befc7ede2b17fb793874f309a7c4f3ee958546751cf471c38144cd", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/94465ab417a304cb61ff15ef9d620954_assets-side-lossless-r01-palm-web.png", "bytes": 254893},
-  {"path": "assets/fitted-webs/sasaki-1-thumb-insert.webp", "sha256": "01f6d83ffd2227714a19fc5301da0342db7c7f70677d049a0bcbbcbf96f407e5", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/841281cceb1db8cec0aa77c18086ef4b_assets-fitted-webs-sasaki-1-thumb-insert.webp", "bytes": 240466},
-  {"path": "assets/fitted-webs/sms-thumb-light.webp", "sha256": "6f616662efd8a59f61b1f677aa6d09ada76f21fb090416d3410a62e30a4fbc30", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/b39f40351c93934be6052343a96e7935_assets-fitted-webs-sms-thumb-light.webp", "bytes": 236454},
-  {"path": "assets/side-lossless-r01/palm-laces_hi.png", "sha256": "1d18bee40a783581cf7d6ad2a2929bbeccada2894b92454b156a053de7bcb414", "url": "https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/c56fc57c355c899372efcd556cfa088a_assets-side-lossless-r01-palm-laces_hi.png", "bytes": 231419}
+ {
+  "path": "assets/approved_h_common_cut.png",
+  "sha256": "8b1dfae648c807d4e8a10c4bc72d8bf8c3afc143fdb5923595b96d9b349d4ebe",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8b1dfae648c807d4/assets/approved_h_common_cut.png",
+  "bytes": 13762
+ },
+ {
+  "path": "assets/approved_h_cut.png",
+  "sha256": "edd6c3f9179bae11f4e688668e6818e73e821a24876b11fe1a8e13aa50bd99de",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/edd6c3f9179bae11/assets/approved_h_cut.png",
+  "bytes": 9326
+ },
+ {
+  "path": "assets/approved_h_glove_laces.png",
+  "sha256": "b59b15a43d27a4180b670f5a14016a346840e8b41e2f964f1e4e67f4ece722f5",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b59b15a43d27a418/assets/approved_h_glove_laces.png",
+  "bytes": 35521
+ },
+ {
+  "path": "assets/approved_h_openings.png",
+  "sha256": "8ff423f97b732b499e9d81ecc0a5106c67fc100a96c8f1ce3fce890f0fb40672",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8ff423f97b732b49/assets/approved_h_openings.png",
+  "bytes": 6357
+ },
+ {
+  "path": "assets/approved_standard_finger_hi_polished.png",
+  "sha256": "154b2c003e968f6ebf3e0590ac9150ae7f62bbcacaca1f82d6b16f5a4cc46b78",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/154b2c003e968f6e/assets/approved_standard_finger_hi_polished.png",
+  "bytes": 20625
+ },
+ {
+  "path": "assets/approved_standard_finger_polished.png",
+  "sha256": "063ff8e6d0ff758948ddd82422ec154b89e05fe8266dececc9e12c53c64628be",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/063ff8e6d0ff7589/assets/approved_standard_finger_polished.png",
+  "bytes": 18737
+ },
+ {
+  "path": "assets/back-scott-trace-r18/back2-body.webp",
+  "sha256": "125f44bf5011ac9d1b2e09e54f2676ac112c179eec540b9a336a799c7b5cc66b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/125f44bf5011ac9d/assets/back-scott-trace-r18/back2-body.webp",
+  "bytes": 3240
+ },
+ {
+  "path": "assets/back-scott-trace-r18/back2.webp",
+  "sha256": "689fe69f36dac8e83796b811a7ed7cb7bd9313874ed609d3182ee33c91637b83",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/689fe69f36dac8e8/assets/back-scott-trace-r18/back2.webp",
+  "bytes": 3270
+ },
+ {
+  "path": "assets/back-scott-trace-r18/back3-body.webp",
+  "sha256": "6ac15dd3e4618d4fd2e09d5f5c805a2d131be52f2399a0b66975e465487ad9db",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/6ac15dd3e4618d4f/assets/back-scott-trace-r18/back3-body.webp",
+  "bytes": 14218
+ },
+ {
+  "path": "assets/back-scott-trace-r18/back3.webp",
+  "sha256": "1cecfaeb0255de49caf49e15ba641a07cfc2a9c3b611ce5ff5cc0705c3697e5e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1cecfaeb0255de49/assets/back-scott-trace-r18/back3.webp",
+  "bytes": 14732
+ },
+ {
+  "path": "assets/back-scott-trace-r18/back4.webp",
+  "sha256": "233fcc696a9e8b5d71240b5ff043aac831cb7443e37900e6726def941d2e7f4f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/233fcc696a9e8b5d/assets/back-scott-trace-r18/back4.webp",
+  "bytes": 10566
+ },
+ {
+  "path": "assets/back-scott-trace-r18/back5.webp",
+  "sha256": "dd0e7929697718071335631361e6997ea3fc0748949246128d9024550afc1840",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dd0e792969771807/assets/back-scott-trace-r18/back5.webp",
+  "bytes": 13644
+ },
+ {
+  "path": "assets/back-scott-trace-r18/back6.webp",
+  "sha256": "b69998a868126644d8b7bf6da1913eac4b58daeb0b4d21be62ffe40e6f78f9a7",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b69998a868126644/assets/back-scott-trace-r18/back6.webp",
+  "bytes": 9914
+ },
+ {
+  "path": "assets/back-scott-trace-r18/back78.webp",
+  "sha256": "4caa56a0ca6927505885f7f82fa4bceab41cfb04b205047a2f104d214fca3a8c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/4caa56a0ca692750/assets/back-scott-trace-r18/back78.webp",
+  "bytes": 18536
+ },
+ {
+  "path": "assets/back-scott-trace-r18/back8.webp",
+  "sha256": "f9e197bc55fb9f849d9168e5b4de646bc9ae9a572ab4b73bd79a5b0edb23a5f9",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f9e197bc55fb9f84/assets/back-scott-trace-r18/back8.webp",
+  "bytes": 9402
+ },
+ {
+  "path": "assets/back-scott-trace-r18/belt.webp",
+  "sha256": "efe149707ad4d22c18a59a546c51d75394fafb3a8a341081a6cd59a08c84c106",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/efe149707ad4d22c/assets/back-scott-trace-r18/belt.webp",
+  "bytes": 8086
+ },
+ {
+  "path": "assets/back-scott-trace-r18/binding.webp",
+  "sha256": "f9b773e71a499be2e4559b71b461985e80663a04da417ff7a4db8019711fa7ae",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f9b773e71a499be2/assets/back-scott-trace-r18/binding.webp",
+  "bytes": 14756
+ },
+ {
+  "path": "assets/back-scott-trace-r18/embroidery.webp",
+  "sha256": "f4f7993a06251d524d591349f371d6b3bc34df6c8ef3be25c640ec2f8e2d89fc",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f4f7993a06251d52/assets/back-scott-trace-r18/embroidery.webp",
+  "bytes": 18200
+ },
+ {
+  "path": "assets/back-scott-trace-r18/empty.webp",
+  "sha256": "b70a5f25334fdc6261bd8114b2341ebde77a731d340cf7893f0f6930501be15b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b70a5f25334fdc62/assets/back-scott-trace-r18/empty.webp",
+  "bytes": 84
+ },
+ {
+  "path": "assets/back-scott-trace-r18/idmap.png",
+  "sha256": "3df30caa8a6d96ba89b693659e18ad2e6266a15f5ddf009ad1ee2ed382efe4d5",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/3df30caa8a6d96ba/assets/back-scott-trace-r18/idmap.png",
+  "bytes": 32651
+ },
+ {
+  "path": "assets/back-scott-trace-r18/laces-body.webp",
+  "sha256": "73e9cf612088985081a22558f27d93314efe4fb87c9fdcf239c004c849a41826",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/73e9cf6120889850/assets/back-scott-trace-r18/laces-body.webp",
+  "bytes": 21654
+ },
+ {
+  "path": "assets/back-scott-trace-r18/laces.webp",
+  "sha256": "efee07f6cacaefffc5004d06e8812f99906602785248639ad73bd609be178396",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/efee07f6cacaefff/assets/back-scott-trace-r18/laces.webp",
+  "bytes": 57234
+ },
+ {
+  "path": "assets/back-scott-trace-r18/lining.webp",
+  "sha256": "dcf99fa37f735def3ec0e6f1cb0fa70d74ec1f0ab4e218f8a373b9a425fb3377",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dcf99fa37f735def/assets/back-scott-trace-r18/lining.webp",
+  "bytes": 5478
+ },
+ {
+  "path": "assets/back-scott-trace-r18/palm-body.webp",
+  "sha256": "dfdab415ad3f1dc950eaf646c2e7ad8495f2ba8c02d87c413bb3898b377efe28",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dfdab415ad3f1dc9/assets/back-scott-trace-r18/palm-body.webp",
+  "bytes": 4520
+ },
+ {
+  "path": "assets/back-scott-trace-r18/palm.webp",
+  "sha256": "b6bc13bcc5e50c363529e7bc64beea403d2417a23835ca64aeeca288c1781e55",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b6bc13bcc5e50c36/assets/back-scott-trace-r18/palm.webp",
+  "bytes": 4572
+ },
+ {
+  "path": "assets/back-scott-trace-r18/pinky_loops.webp",
+  "sha256": "cc63c7aa3a29ccd253712a92b7f52ac94c23ecc52de8ea4e1fd34be6f32e3e70",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/cc63c7aa3a29ccd2/assets/back-scott-trace-r18/pinky_loops.webp",
+  "bytes": 6798
+ },
+ {
+  "path": "assets/back-scott-trace-r18/stitching-body.webp",
+  "sha256": "1f09721d086b8b4c32e37435b2aaf5e976bc3fc021ba74e302056e9664150c77",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1f09721d086b8b4c/assets/back-scott-trace-r18/stitching-body.webp",
+  "bytes": 7516
+ },
+ {
+  "path": "assets/back-scott-trace-r18/stitching.webp",
+  "sha256": "14e3eb723c6f2af05131f211d3d286173401df12bd4a7f1060394196586fcd76",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/14e3eb723c6f2af0/assets/back-scott-trace-r18/stitching.webp",
+  "bytes": 26462
+ },
+ {
+  "path": "assets/back-scott-trace-r18/web.webp",
+  "sha256": "e341319d385f692673cdd89055a229340024685b6b44fc60215f8f555d104504",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e341319d385f6926/assets/back-scott-trace-r18/web.webp",
+  "bytes": 27166
+ },
+ {
+  "path": "assets/back-scott-trace-r18/welting.webp",
+  "sha256": "163868c8732607b3c74c8e1f38dc0b51a74310f7bb7ab89b609a361d2f7b0f1d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/163868c8732607b3/assets/back-scott-trace-r18/welting.webp",
+  "bytes": 21396
+ },
+ {
+  "path": "assets/back2.webp",
+  "sha256": "f3c81d72dab39e09d46b0a4ee8eda71637abb008c1ae622e67fa4fb617c1b78b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f3c81d72dab39e09/assets/back2.webp",
+  "bytes": 11464
+ },
+ {
+  "path": "assets/back2_hi.webp",
+  "sha256": "2f90409b9f17a0e081871aae08a2ac5b16cb73223c4f762bffd531ad9f96a49e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2f90409b9f17a0e0/assets/back2_hi.webp",
+  "bytes": 7878
+ },
+ {
+  "path": "assets/back2_knotheal.webp",
+  "sha256": "5b5aaab8d1fb0bb8e4eaba0821602074b7600acc9e475a04d5b3b72ecae5bec6",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5b5aaab8d1fb0bb8/assets/back2_knotheal.webp",
+  "bytes": 5232
+ },
+ {
+  "path": "assets/back2_knotheal_hi.webp",
+  "sha256": "c80f1c4dbac472d03905458fcef20153c7dd3d6fbdb5f98971f8911b0f303e0a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c80f1c4dbac472d0/assets/back2_knotheal_hi.webp",
+  "bytes": 2804
+ },
+ {
+  "path": "assets/back3_hi.webp",
+  "sha256": "8db55cc6e7800fa8b4256f18398d53c686e210c35d7048955acc2f5c04148772",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8db55cc6e7800fa8/assets/back3_hi.webp",
+  "bytes": 11458
+ },
+ {
+  "path": "assets/back3_knotheal.webp",
+  "sha256": "d8775ba8d8c0ade4fba192bdc37be5b466bcf86ee38e274f73c0c77b92e0982d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d8775ba8d8c0ade4/assets/back3_knotheal.webp",
+  "bytes": 2604
+ },
+ {
+  "path": "assets/back3_knotheal_hi.webp",
+  "sha256": "9c25e1cd43f20eedd06e43580e1dc4989ad2cf2b8defb2e51827ff9a2d4f49e2",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9c25e1cd43f20eed/assets/back3_knotheal_hi.webp",
+  "bytes": 2434
+ },
+ {
+  "path": "assets/back3_refined.png",
+  "sha256": "bd7406cfb05cc7d1f2e3372fcd61f69e6f478b0e4d35200e5776a5dd412a8823",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/bd7406cfb05cc7d1/assets/back3_refined.png",
+  "bytes": 76973
+ },
+ {
+  "path": "assets/back4_hi.webp",
+  "sha256": "2c7794b4b35e4f6525daabaa8301bf053b44634649c80966fa75ad6a0f6f03a3",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2c7794b4b35e4f65/assets/back4_hi.webp",
+  "bytes": 9502
+ },
+ {
+  "path": "assets/back4_refined.png",
+  "sha256": "5beff61d0b8e6c261545e9ef351bc102c122b1ac3764bbd0f67cfb99bbb826cc",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5beff61d0b8e6c26/assets/back4_refined.png",
+  "bytes": 58936
+ },
+ {
+  "path": "assets/back5_hi.webp",
+  "sha256": "595dc472255978d4d9aaa57c75fa690c1279194b586d7b4af67528208f503315",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/595dc472255978d4/assets/back5_hi.webp",
+  "bytes": 8962
+ },
+ {
+  "path": "assets/back5_refined.png",
+  "sha256": "fe0863049ae3fc76f2aae23b140c204fd78ea74cb968ef3d7da1de0b62e9b263",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/fe0863049ae3fc76/assets/back5_refined.png",
+  "bytes": 59988
+ },
+ {
+  "path": "assets/back6_hi.webp",
+  "sha256": "d71354c50771bb92188c9aa1370d575597a6cb74a0130cd79f8cfb2836ef3eb9",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d71354c50771bb92/assets/back6_hi.webp",
+  "bytes": 9628
+ },
+ {
+  "path": "assets/back6_refined.png",
+  "sha256": "5129ab53b8783e3f5b67e732a2a6b116089686d8258628ee59ff0495077b167a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5129ab53b8783e3f/assets/back6_refined.png",
+  "bytes": 47633
+ },
+ {
+  "path": "assets/back78_hi.webp",
+  "sha256": "2d3957ffc142e96b80efde9abb8fb1677c939c84649eff2ab657f3ef5098768c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2d3957ffc142e96b/assets/back78_hi.webp",
+  "bytes": 18404
+ },
+ {
+  "path": "assets/back78_refined.png",
+  "sha256": "d6a71afd6f5d4eb5fabd71a2b363d483514b3106a5e3c03e3acc0944248fd86a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d6a71afd6f5d4eb5/assets/back78_refined.png",
+  "bytes": 97591
+ },
+ {
+  "path": "assets/back8-split-r01/back78.png",
+  "sha256": "81a4bb0d8157f68e15e46f14c09f54004aa6ce153a573d242508ca2be6f0dbdd",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/81a4bb0d8157f68e/assets/back8-split-r01/back78.png",
+  "bytes": 79002
+ },
+ {
+  "path": "assets/back8-split-r01/back78_hi.png",
+  "sha256": "311840499ad6ff9e68667fa12ed6df1ae8908aa423211a733e3e8120026e4244",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/311840499ad6ff9e/assets/back8-split-r01/back78_hi.png",
+  "bytes": 79616
+ },
+ {
+  "path": "assets/back8-split-r01/back8.png",
+  "sha256": "16ec46cca2b7855e96470f0da7c52001541ebf459f788469f7fcee497fe35a9d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/16ec46cca2b7855e/assets/back8-split-r01/back8.png",
+  "bytes": 73602
+ },
+ {
+  "path": "assets/back8-split-r01/back8_hi.png",
+  "sha256": "658979ac14631aa697cf6ea65ca708b3221891e81837655abeb7500560352838",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/658979ac14631aa6/assets/back8-split-r01/back8_hi.png",
+  "bytes": 76601
+ },
+ {
+  "path": "assets/back8-split-r01/clean_edge_heal_back78.png",
+  "sha256": "9163be9480c7debd386a82c9b6bb6b41caa68fecc776d722164085339cca49ac",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9163be9480c7debd/assets/back8-split-r01/clean_edge_heal_back78.png",
+  "bytes": 6348
+ },
+ {
+  "path": "assets/back8-split-r01/clean_edge_heal_back8.png",
+  "sha256": "266f8441be24a958382162417839a6e65da9f717b95833e55e5c0414dfa374c2",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/266f8441be24a958/assets/back8-split-r01/clean_edge_heal_back8.png",
+  "bytes": 6276
+ },
+ {
+  "path": "assets/back8-split-r01/idmap.png",
+  "sha256": "ce0ae8dc61dc0303fd228efe3cfb63d69c8c70224d9257138d477411e617e424",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/ce0ae8dc61dc0303/assets/back8-split-r01/idmap.png",
+  "bytes": 29733
+ },
+ {
+  "path": "assets/belt.webp",
+  "sha256": "fcbc4256508276a0ec6b73917927274d8301d723cdbb8be523c334a918c46cc4",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/fcbc4256508276a0/assets/belt.webp",
+  "bytes": 13880
+ },
+ {
+  "path": "assets/belt_hi.webp",
+  "sha256": "a2f7571d355227add5c928c14e86b69677b8f419801155d1fbde05a3334208e4",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a2f7571d355227ad/assets/belt_hi.webp",
+  "bytes": 11858
+ },
+ {
+  "path": "assets/binding_hi_polished.png",
+  "sha256": "39046102a02b35bf5e23957457b47fba17ef6bd5cab512cb438aaec8bf48ba1d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/39046102a02b35bf/assets/binding_hi_polished.png",
+  "bytes": 45113
+ },
+ {
+  "path": "assets/binding_polished.png",
+  "sha256": "c09f6f512775d0d7ac72d79e2920d17f691133987aaf3c5cda948c89e48e3273",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c09f6f512775d0d7/assets/binding_polished.png",
+  "bytes": 68128
+ },
+ {
+  "path": "assets/binding_thread_detail_polished.png",
+  "sha256": "2377edf50faccdb38d0f765f1d074551931363aaf659e1633989bfb5c399f813",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2377edf50faccdb3/assets/binding_thread_detail_polished.png",
+  "bytes": 4262
+ },
+ {
+  "path": "assets/bullet_logo.webp",
+  "sha256": "d7ebf081b4fd884df053e1e9444c1fd8e2e9cb47500755715db77f900fb05191",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d7ebf081b4fd884d/assets/bullet_logo.webp",
+  "bytes": 9466
+ },
+ {
+  "path": "assets/bullet_logo_tb.webp",
+  "sha256": "5accb35c6296f7fe00175472b2fb3b316c14104b5dc87b64409e23d33f20ec2d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5accb35c6296f7fe/assets/bullet_logo_tb.webp",
+  "bytes": 8256
+ },
+ {
+  "path": "assets/clean-edges-r01/back-approved_h_welting.png",
+  "sha256": "16bdd09c3d788db2158020aae548b35d900cc3675c09f27641203b8c45dcea2a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/16bdd09c3d788db2/assets/clean-edges-r01/back-approved_h_welting.png",
+  "bytes": 71769
+ },
+ {
+  "path": "assets/clean-edges-r01/back-heal-back3.png",
+  "sha256": "9c14bd62e3385de5c3fd3e6623798d79ba2c67331ba936fcd8c3cf5268938513",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9c14bd62e3385de5/assets/clean-edges-r01/back-heal-back3.png",
+  "bytes": 5820
+ },
+ {
+  "path": "assets/clean-edges-r01/back-heal-back4.png",
+  "sha256": "54cdbd65eb0245036050c5ddde9c4cf9338fc8ba1e598c5c57bfda576a07caf6",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/54cdbd65eb024503/assets/clean-edges-r01/back-heal-back4.png",
+  "bytes": 6499
+ },
+ {
+  "path": "assets/clean-edges-r01/back-heal-back5.png",
+  "sha256": "da53c33423ef830d002be8aee6d75775f8b402850d7e1b7fa0f02b69821b9566",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/da53c33423ef830d/assets/clean-edges-r01/back-heal-back5.png",
+  "bytes": 7391
+ },
+ {
+  "path": "assets/clean-edges-r01/back-heal-back6.png",
+  "sha256": "26312a7f9ba07be61ff44ec09bb1c962255d6c4f94f2ef47735031c68cd243ef",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/26312a7f9ba07be6/assets/clean-edges-r01/back-heal-back6.png",
+  "bytes": 6467
+ },
+ {
+  "path": "assets/clean-edges-r01/back-heal-back78.png",
+  "sha256": "f908633a99fe216a9dc983fe2fd01fcfcb59c5e4eda17a8e083befd2f6fd9a5d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f908633a99fe216a/assets/clean-edges-r01/back-heal-back78.png",
+  "bytes": 6458
+ },
+ {
+  "path": "assets/clean-edges-r01/back-heal-belt.png",
+  "sha256": "e18782cafaeda5c6cabe41164b2bb11847e60ecbc4ae4a324a01a1ee54339a2b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e18782cafaeda5c6/assets/clean-edges-r01/back-heal-belt.png",
+  "bytes": 4574
+ },
+ {
+  "path": "assets/clean-edges-r01/back-heal-binding.png",
+  "sha256": "d2f5d38b6058460ab27bdb8a399b6162480cf528dc6f43a5fa0cae37a79cd17e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d2f5d38b6058460a/assets/clean-edges-r01/back-heal-binding.png",
+  "bytes": 5345
+ },
+ {
+  "path": "assets/clean-edges-r01/back-heal-laces.png",
+  "sha256": "93898185b15ee98258f4a8679addfbacde5d5de958a6e5d35112f74645eb5986",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/93898185b15ee982/assets/clean-edges-r01/back-heal-laces.png",
+  "bytes": 4158
+ },
+ {
+  "path": "assets/clean-edges-r01/back-heal-lining.png",
+  "sha256": "215ea9fc8d078721792d62bb21dde8a1efbcdaa30da4b50586720644f55b9dc3",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/215ea9fc8d078721/assets/clean-edges-r01/back-heal-lining.png",
+  "bytes": 4408
+ },
+ {
+  "path": "assets/clean-edges-r01/back-heal-palm.png",
+  "sha256": "df88b6d0b80f10c6f27d95255001d8eb9273a981f20a11a21575a758133385d2",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/df88b6d0b80f10c6/assets/clean-edges-r01/back-heal-palm.png",
+  "bytes": 4410
+ },
+ {
+  "path": "assets/clean-edges-r01/back-welting.png",
+  "sha256": "1be8b9267957bc453b2c7cf80e2415062482bad0e9ccd5f1e561d984a78d603e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1be8b9267957bc45/assets/clean-edges-r01/back-welting.png",
+  "bytes": 72373
+ },
+ {
+  "path": "assets/clean-edges-r01/left-lace.png",
+  "sha256": "8928f95803a261bec26db750812141356d5a8ce4afc2f6cdadd1ce95cb4a19fb",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8928f95803a261be/assets/clean-edges-r01/left-lace.png",
+  "bytes": 26813
+ },
+ {
+  "path": "assets/clean-edges-r01/palm-heal-binding.png",
+  "sha256": "dbed9a734f09e76111620f765999c6ad146bd526bff2a86f30970ccf08d5d2d2",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dbed9a734f09e761/assets/clean-edges-r01/palm-heal-binding.png",
+  "bytes": 10452
+ },
+ {
+  "path": "assets/clean-edges-r01/palm-heal-laces.png",
+  "sha256": "80eddf795063e19b543cef0f7e1ac02c63592bef1961dcbc35a3ce684fad33cf",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/80eddf795063e19b/assets/clean-edges-r01/palm-heal-laces.png",
+  "bytes": 11424
+ },
+ {
+  "path": "assets/clean-edges-r01/palm-heal-palm.png",
+  "sha256": "43dba63723ec883f605c6dfb252fa57415650662f218aa1ca617ef8d523eec43",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/43dba63723ec883f/assets/clean-edges-r01/palm-heal-palm.png",
+  "bytes": 10187
+ },
+ {
+  "path": "assets/clean-edges-r01/pinky-heal-back5.png",
+  "sha256": "c5bc3a877a7bbf59871d5c40536a05668700c8446d8e1eb852b90c2e7a328023",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c5bc3a877a7bbf59/assets/clean-edges-r01/pinky-heal-back5.png",
+  "bytes": 5527
+ },
+ {
+  "path": "assets/clean-edges-r01/pinky-heal-back6.png",
+  "sha256": "0b47956cbae87959d5b15bd71fef5cef384c9058bd209230f1897167c2a3c321",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0b47956cbae87959/assets/clean-edges-r01/pinky-heal-back6.png",
+  "bytes": 4999
+ },
+ {
+  "path": "assets/clean-edges-r01/pinky-heal-back7.png",
+  "sha256": "e5d2246168cc17f4956f9c143ab26878d7a47195c5d750a5f45e1a64ebbff2d4",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e5d2246168cc17f4/assets/clean-edges-r01/pinky-heal-back7.png",
+  "bytes": 5888
+ },
+ {
+  "path": "assets/clean-edges-r01/pinky-heal-back8.png",
+  "sha256": "62d549413d0856804205b770345e99699c7d960f6be8cd4d301373669a272160",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/62d549413d085680/assets/clean-edges-r01/pinky-heal-back8.png",
+  "bytes": 6456
+ },
+ {
+  "path": "assets/clean-edges-r01/pinky-heal-back9.png",
+  "sha256": "f1dad053f820b6595e3c72867212c8c5b4da634eb50020cc0d59e1f5a387e45b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f1dad053f820b659/assets/clean-edges-r01/pinky-heal-back9.png",
+  "bytes": 7339
+ },
+ {
+  "path": "assets/clean-edges-r01/pinky-heal-binding.png",
+  "sha256": "5256fc0e22868f4d8f9717db2461edd15838cc6d7a4139c6d60ec116934931af",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5256fc0e22868f4d/assets/clean-edges-r01/pinky-heal-binding.png",
+  "bytes": 3304
+ },
+ {
+  "path": "assets/clean-edges-r01/pinky-heal-laces.png",
+  "sha256": "45190f58151e50343202106d70104902c4a5060c6a7b9a190e9a79b65b2c7f95",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/45190f58151e5034/assets/clean-edges-r01/pinky-heal-laces.png",
+  "bytes": 4345
+ },
+ {
+  "path": "assets/clean-edges-r01/smk-tapered-thread.png",
+  "sha256": "95c7ec4cd743818dd2ae9fb77d778fb9e6d2afabab4277ad897ffa48646ab7a4",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/95c7ec4cd743818d/assets/clean-edges-r01/smk-tapered-thread.png",
+  "bytes": 96227
+ },
+ {
+  "path": "assets/clean-edges-r01/smk-tapered-web.png",
+  "sha256": "4309228ae6afdd2a916f3dc6fb566f621dcb44a7e65dd116d342c535cb59bf93",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/4309228ae6afdd2a/assets/clean-edges-r01/smk-tapered-web.png",
+  "bytes": 14276
+ },
+ {
+  "path": "assets/clean-edges-r01/spiral-i-centred-knot.png",
+  "sha256": "fb0e88fe5258e2073cfadb42301e088859de7722cc5cf69f8c1a748ac4542bbf",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/fb0e88fe5258e207/assets/clean-edges-r01/spiral-i-centred-knot.png",
+  "bytes": 22409
+ },
+ {
+  "path": "assets/clean-edges-r01/spiral-palm-support.png",
+  "sha256": "1e11b7e853ad1450a39f61cd0c451443f54943859902585621f2ecb90b1f05f5",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1e11b7e853ad1450/assets/clean-edges-r01/spiral-palm-support.png",
+  "bytes": 49965
+ },
+ {
+  "path": "assets/clean-edges-r01/spiral-support-thread.png",
+  "sha256": "9e594a44745f7bf9d4fce702f238dc662f37ac4eed2f7ee6581f0121fe800986",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9e594a44745f7bf9/assets/clean-edges-r01/spiral-support-thread.png",
+  "bytes": 12053
+ },
+ {
+  "path": "assets/clean-edges-r01/standard-i-centred-knot.png",
+  "sha256": "3b1a53354a8116d5fdd5127f383260c3744821d9c607765a4e77e0e7f398b1fe",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/3b1a53354a8116d5/assets/clean-edges-r01/standard-i-centred-knot.png",
+  "bytes": 22418
+ },
+ {
+  "path": "assets/embroidered-body-first/blue-gold.webp",
+  "sha256": "a79a437f6099c4cc908f5b6d0d87e2512ab74ed38377ec54cf230d4c3768dd03",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a79a437f6099c4cc/assets/embroidered-body-first/blue-gold.webp",
+  "bytes": 550020
+ },
+ {
+  "path": "assets/embroidered-body-first/green-gold.webp",
+  "sha256": "dc3203504637f6526dff675a12a7dc166405dc9dbc55c43b7806d503fd3584f6",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dc3203504637f652/assets/embroidered-body-first/green-gold.webp",
+  "bytes": 497312
+ },
+ {
+  "path": "assets/embroidered-body-first/navy-gold.webp",
+  "sha256": "06ea646581032cef534c223386634d3cdf1eea3563f5665b4516b4b30fdebf43",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/06ea646581032cef/assets/embroidered-body-first/navy-gold.webp",
+  "bytes": 425144
+ },
+ {
+  "path": "assets/embroidered-body-first/red-gold.webp",
+  "sha256": "1d92286b6ad295be566ba1ab6079afc57b4a452f2d46d0cb7734b99b8ebee10b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1d92286b6ad295be/assets/embroidered-body-first/red-gold.webp",
+  "bytes": 393336
+ },
+ {
+  "path": "assets/embroidered-body-first/red-green.webp",
+  "sha256": "c0c15712494b58b51fdea2c18aee841416865459756757c12aa5a266fa720517",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c0c15712494b58b5/assets/embroidered-body-first/red-green.webp",
+  "bytes": 480552
+ },
+ {
+  "path": "assets/embroidered-body-first/white-gold.webp",
+  "sha256": "1660efca2789ddf1a5d85f0bafff3c201d06cbd6930e465d2bf496176e9d8f1b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1660efca2789ddf1/assets/embroidered-body-first/white-gold.webp",
+  "bytes": 530944
+ },
+ {
+  "path": "assets/embroidered-body-first/winered-gold.webp",
+  "sha256": "155548f4b25d206750094d782a26c7fabb872d11eee38eda40ae286fd2af74dd",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/155548f4b25d2067/assets/embroidered-body-first/winered-gold.webp",
+  "bytes": 527764
+ },
+ {
+  "path": "assets/embroidery.webp",
+  "sha256": "753a1c1fecc0bd7adfd6786f4f890aa566f84d4c0379d851fb0dfe6836cfcd35",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/753a1c1fecc0bd7a/assets/embroidery.webp",
+  "bytes": 12466
+ },
+ {
+  "path": "assets/embroidery_hi.webp",
+  "sha256": "cdb4265274f1109bd40049f2a2cd728297209599be633a40e17adfddc8415d7b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/cdb4265274f1109b/assets/embroidery_hi.webp",
+  "bytes": 10748
+ },
+ {
+  "path": "assets/fitted-webs/back-cut.webp",
+  "sha256": "cf0b7cd07f66e8e98a1f80a2797b1615dc788fffa4f2133d48ce855a90da592e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/cf0b7cd07f66e8e9/assets/fitted-webs/back-cut.webp",
+  "bytes": 1448
+ },
+ {
+  "path": "assets/fitted-webs/basket-back-insert.webp",
+  "sha256": "85b58fd95070acea1fae0e9becafc1d32308226992b84447e0bf94c64ff5cbb1",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/85b58fd95070acea/assets/fitted-webs/basket-back-insert.webp",
+  "bytes": 111478
+ },
+ {
+  "path": "assets/fitted-webs/basket-back-roles.webp",
+  "sha256": "888b021e28e66c476f715e770bba9986f6156e71a845c785acfc9b2b1d59e2d8",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/888b021e28e66c47/assets/fitted-webs/basket-back-roles.webp",
+  "bytes": 1892
+ },
+ {
+  "path": "assets/fitted-webs/basket-palm-insert.webp",
+  "sha256": "1680ae468cd17868c0c867629b4aba081935bbe3782d82fd853586ef2637b56b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1680ae468cd17868/assets/fitted-webs/basket-palm-insert.webp",
+  "bytes": 184462
+ },
+ {
+  "path": "assets/fitted-webs/basket-palm-roles.webp",
+  "sha256": "6ff3a74ff791c858eca9b90551b76a6b95dee95ee83e7197dd991e07400cb426",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/6ff3a74ff791c858/assets/fitted-webs/basket-palm-roles.webp",
+  "bytes": 3076
+ },
+ {
+  "path": "assets/fitted-webs/basket-thumb-insert.webp",
+  "sha256": "eecc501147af5df6a53e44e31450d83ca8c5fc64ef35e6f8b1a288b0c5d27948",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/eecc501147af5df6/assets/fitted-webs/basket-thumb-insert.webp",
+  "bytes": 178236
+ },
+ {
+  "path": "assets/fitted-webs/basket-thumb-roles.webp",
+  "sha256": "418e2f10cd653cb70709b4bd4092787d76f3a368557b30fb47abce61e906a766",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/418e2f10cd653cb7/assets/fitted-webs/basket-thumb-roles.webp",
+  "bytes": 3536
+ },
+ {
+  "path": "assets/fitted-webs/em-rocket-back-fields.webp",
+  "sha256": "9400d1759810c4000434de79dbe5831e7e73adaa8d6af2e7bba02aac9fb44a6d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9400d1759810c400/assets/fitted-webs/em-rocket-back-fields.webp",
+  "bytes": 15974
+ },
+ {
+  "path": "assets/fitted-webs/em-rocket-back-insert.webp",
+  "sha256": "f7aaec7bda67d741400a37ba20a762783a345e26c2876db298eca07b2d7b5340",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f7aaec7bda67d741/assets/fitted-webs/em-rocket-back-insert.webp",
+  "bytes": 99304
+ },
+ {
+  "path": "assets/fitted-webs/em-rocket-back-light.webp",
+  "sha256": "fbb6adeb92f012f95bd31105913d34a529afe503cda06a615f66f397fcc29ce8",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/fbb6adeb92f012f9/assets/fitted-webs/em-rocket-back-light.webp",
+  "bytes": 62322
+ },
+ {
+  "path": "assets/fitted-webs/palm-cut.webp",
+  "sha256": "2738f3e04a3ecdbc5f240a0344a80bd9b155a81e8a9be19bb72b846abb14159b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2738f3e04a3ecdbc/assets/fitted-webs/palm-cut.webp",
+  "bytes": 2138
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-1-back-fields.webp",
+  "sha256": "c850a4c70e300aef4e9408e7a90c970352edb9069767735d6a8af72063b338ba",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c850a4c70e300aef/assets/fitted-webs/sasaki-1-back-fields.webp",
+  "bytes": 54582
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-1-back-insert.webp",
+  "sha256": "7f3bef0dd77beba10873954c57cd87902beb0e36c790fea753c4b50412b576b5",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7f3bef0dd77beba1/assets/fitted-webs/sasaki-1-back-insert.webp",
+  "bytes": 143750
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-1-back-light.webp",
+  "sha256": "0da72de53046435f1e168148d08a4ccdb64d8946975d99fe595dfcf19f62eb55",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0da72de53046435f/assets/fitted-webs/sasaki-1-back-light.webp",
+  "bytes": 160042
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-1-palm-fields.webp",
+  "sha256": "bdc10e56fe3aa187e8d230d117dcfe62588668c3d5ac987e68377f3b8e56bcc5",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/bdc10e56fe3aa187/assets/fitted-webs/sasaki-1-palm-fields.webp",
+  "bytes": 25462
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-1-palm-insert.webp",
+  "sha256": "f23a9fbe174bf9dfcb23ccc21827eda88e1ffa951b7b6cf4ecd2e7b17d62bee8",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f23a9fbe174bf9df/assets/fitted-webs/sasaki-1-palm-insert.webp",
+  "bytes": 135208
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-1-palm-light.webp",
+  "sha256": "a5c03e40ed2f495344479da787659d2637f71a0e5652f1f1d8ee3e1cf4564d95",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a5c03e40ed2f4953/assets/fitted-webs/sasaki-1-palm-light.webp",
+  "bytes": 161740
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-1-thumb-fields.webp",
+  "sha256": "68d3136a738c76308646449e5ab0ed7a6e74bb53c3192ee2cfa629a78a1cdaee",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/68d3136a738c7630/assets/fitted-webs/sasaki-1-thumb-fields.webp",
+  "bytes": 91822
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-1-thumb-insert.webp",
+  "sha256": "01f6d83ffd2227714a19fc5301da0342db7c7f70677d049a0bcbbcbf96f407e5",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/01f6d83ffd222771/assets/fitted-webs/sasaki-1-thumb-insert.webp",
+  "bytes": 240466
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-1-thumb-light.webp",
+  "sha256": "7dd3cd496d56ebe1f8f46a21237a2e5b90703690d9c595d7a7cb6c6d816d9ba1",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7dd3cd496d56ebe1/assets/fitted-webs/sasaki-1-thumb-light.webp",
+  "bytes": 265010
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-2-back-fields.webp",
+  "sha256": "0afac17c40e67a1310659855cd67496abe82d9ffd58b4c7d9ec4a3040d05de1b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0afac17c40e67a13/assets/fitted-webs/sasaki-2-back-fields.webp",
+  "bytes": 24382
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-2-back-insert.webp",
+  "sha256": "9b2e6f8ca3d5dcf68b06278854e8610b0ca12169c1ca60853d23bf1f040fed33",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9b2e6f8ca3d5dcf6/assets/fitted-webs/sasaki-2-back-insert.webp",
+  "bytes": 91192
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-2-back-light.webp",
+  "sha256": "9ad1768039cd1cf626b067c8597a74c5b7121d451c4202ef24764844705be71c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9ad1768039cd1cf6/assets/fitted-webs/sasaki-2-back-light.webp",
+  "bytes": 113708
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-2-palm-fields.webp",
+  "sha256": "282cff58a1a0263c5e694d9823f1b645404d8b9c64069cecfd99063d50e2a3a4",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/282cff58a1a0263c/assets/fitted-webs/sasaki-2-palm-fields.webp",
+  "bytes": 28342
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-2-palm-insert.webp",
+  "sha256": "017c713fe9e99bf3875fa4cf6889980318aedc803c2ff950cb1ec90b196fb8ff",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/017c713fe9e99bf3/assets/fitted-webs/sasaki-2-palm-insert.webp",
+  "bytes": 129610
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-2-palm-light.webp",
+  "sha256": "cead921a37a70155895e1904012529fbc0b316ff874e016c855f97a151d95050",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/cead921a37a70155/assets/fitted-webs/sasaki-2-palm-light.webp",
+  "bytes": 189018
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-2-thumb-fields.webp",
+  "sha256": "62df01b58239079af89060eeaf16ee32fcbb74a881844777f60bc7c98e9c12c6",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/62df01b58239079a/assets/fitted-webs/sasaki-2-thumb-fields.webp",
+  "bytes": 24814
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-2-thumb-insert.webp",
+  "sha256": "67a521808c6a45fcd5608fb3419bc940ceef20af1042866c7d0e72e7d06369ed",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/67a521808c6a45fc/assets/fitted-webs/sasaki-2-thumb-insert.webp",
+  "bytes": 141272
+ },
+ {
+  "path": "assets/fitted-webs/sasaki-2-thumb-light.webp",
+  "sha256": "cf370ba3f9704aa32e87a9b60d251da130e91e04cd4516ff123d35550b8d92bf",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/cf370ba3f9704aa3/assets/fitted-webs/sasaki-2-thumb-light.webp",
+  "bytes": 203622
+ },
+ {
+  "path": "assets/fitted-webs/sms-back-fields.webp",
+  "sha256": "a2ea9947534bf3d8a4cf14a577c29204b1d96bc76b48af380ba1d1ba1cbe29be",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a2ea9947534bf3d8/assets/fitted-webs/sms-back-fields.webp",
+  "bytes": 21858
+ },
+ {
+  "path": "assets/fitted-webs/sms-back-insert.webp",
+  "sha256": "efd0b75c8b590f50e687fdad59cd09170388c7dceecb03823f6f92ce45340624",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/efd0b75c8b590f50/assets/fitted-webs/sms-back-insert.webp",
+  "bytes": 120638
+ },
+ {
+  "path": "assets/fitted-webs/sms-back-light.webp",
+  "sha256": "b334509313652ccadcdad91cb02c9b063be535aea8819f22d654402e769225f4",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b334509313652cca/assets/fitted-webs/sms-back-light.webp",
+  "bytes": 149564
+ },
+ {
+  "path": "assets/fitted-webs/sms-palm-fields.webp",
+  "sha256": "f63c7057ad57f54b46a6f877455219023693245e1611aa7370e5c109d1041307",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f63c7057ad57f54b/assets/fitted-webs/sms-palm-fields.webp",
+  "bytes": 18942
+ },
+ {
+  "path": "assets/fitted-webs/sms-palm-insert.webp",
+  "sha256": "53e69a17e4c3be7ca81e0c78f982cfcf548db2ad55d81612a7d95f464730a0e3",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/53e69a17e4c3be7c/assets/fitted-webs/sms-palm-insert.webp",
+  "bytes": 117608
+ },
+ {
+  "path": "assets/fitted-webs/sms-palm-light.webp",
+  "sha256": "8a12549687f77bd8570a631608589b8f00f2a67473ac1d8cda1bcc6b5f765c34",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8a12549687f77bd8/assets/fitted-webs/sms-palm-light.webp",
+  "bytes": 155734
+ },
+ {
+  "path": "assets/fitted-webs/sms-thumb-fields.webp",
+  "sha256": "8203ba979207cb9faa3cb9503e79b858c2ccbc660c4d4ede61136593faaa8292",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8203ba979207cb9f/assets/fitted-webs/sms-thumb-fields.webp",
+  "bytes": 32466
+ },
+ {
+  "path": "assets/fitted-webs/sms-thumb-insert.webp",
+  "sha256": "7a7204d2f413354e122c3d56ecb93ce44ccb044e4de0dc60ec0e5e8f050e2bc4",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7a7204d2f413354e/assets/fitted-webs/sms-thumb-insert.webp",
+  "bytes": 170330
+ },
+ {
+  "path": "assets/fitted-webs/sms-thumb-light.webp",
+  "sha256": "6f616662efd8a59f61b1f677aa6d09ada76f21fb090416d3410a62e30a4fbc30",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/6f616662efd8a59f/assets/fitted-webs/sms-thumb-light.webp",
+  "bytes": 236454
+ },
+ {
+  "path": "assets/fitted-webs/thumb-cut.webp",
+  "sha256": "80cb18aadc07a00c518cccfe494c78f21caf771d12751a8e6060f75af3a6053c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/80cb18aadc07a00c/assets/fitted-webs/thumb-cut.webp",
+  "bytes": 2692
+ },
+ {
+  "path": "assets/glove.webp",
+  "sha256": "8dfdb04956c6c1f218ba7b1163968f5d992ecd3a284d1455f87a8f9314ff28c3",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8dfdb04956c6c1f2/assets/glove.webp",
+  "bytes": 90630
+ },
+ {
+  "path": "assets/hd-logos-r01/black-gold.webp",
+  "sha256": "0165a809eb1280eb831697c2d9bae2419b1d5e5d3da9553263331be59ba450da",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0165a809eb1280eb/assets/hd-logos-r01/black-gold.webp",
+  "bytes": 1570664
+ },
+ {
+  "path": "assets/hd-logos-r01/black-pink.webp",
+  "sha256": "00c12350baabbb8a4db19458f61814a578b20d5413e113f2726009feede23032",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/00c12350baabbb8a/assets/hd-logos-r01/black-pink.webp",
+  "bytes": 1485538
+ },
+ {
+  "path": "assets/hd-logos-r01/black-purple.webp",
+  "sha256": "d36e7575e3320fadd84707798c8d6b9dd17f06cec9b03039576ea04ec42d6f17",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d36e7575e3320fad/assets/hd-logos-r01/black-purple.webp",
+  "bytes": 1541928
+ },
+ {
+  "path": "assets/hd-logos-r01/black-silver.webp",
+  "sha256": "a227a043c0831b1f65f07b455007f8c553b0647ae58d6fc5273f50530909f158",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a227a043c0831b1f/assets/hd-logos-r01/black-silver.webp",
+  "bytes": 1570424
+ },
+ {
+  "path": "assets/hd-logos-r01/edge-gold.webp",
+  "sha256": "f1645e8f33310e3449fe920e8af5baf968af9788a7585c704993b134aca1d262",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f1645e8f33310e34/assets/hd-logos-r01/edge-gold.webp",
+  "bytes": 1508536
+ },
+ {
+  "path": "assets/hd-logos-r01/edge-gunmetal.webp",
+  "sha256": "dc0f549249ffff64e32534a6273d91c3c4a837fe062cc3605f53c00257ba500d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dc0f549249ffff64/assets/hd-logos-r01/edge-gunmetal.webp",
+  "bytes": 1429110
+ },
+ {
+  "path": "assets/hd-logos-r01/edge-silver.webp",
+  "sha256": "dde96873d8ae3d62081d5ca9a37c6f0ab71e99a01f47ce85ce0c48355b7e95ca",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dde96873d8ae3d62/assets/hd-logos-r01/edge-silver.webp",
+  "bytes": 1390502
+ },
+ {
+  "path": "assets/hd-logos-r01/rainbow.webp",
+  "sha256": "19162ca95579704d04541a1a76d5b1970df4fddbdd28c1ec0122475fa5ee6f7d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/19162ca95579704d/assets/hd-logos-r01/rainbow.webp",
+  "bytes": 1390656
+ },
+ {
+  "path": "assets/hd-material-r02/lace-height.webp",
+  "sha256": "edc4a7b8e49788e7f407b54a88660bac8169b2ffec943bc6654968c108a97813",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/edc4a7b8e49788e7/assets/hd-material-r02/lace-height.webp",
+  "bytes": 1118124
+ },
+ {
+  "path": "assets/hd-material-r02/leather-texture.webp",
+  "sha256": "2d81f641f75cdd71e17ad08fedc624e4ab183d30207ef8716534182f201d46d0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2d81f641f75cdd71/assets/hd-material-r02/leather-texture.webp",
+  "bytes": 717562
+ },
+ {
+  "path": "assets/hd-material-r02/snakeskin.webp",
+  "sha256": "62b6ce0adb70b56533186f0413b89be14960aa71cf7a28ec357229163f4225c6",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/62b6ce0adb70b565/assets/hd-material-r02/snakeskin.webp",
+  "bytes": 2512284
+ },
+ {
+  "path": "assets/hood-thread-r02/empty.webp",
+  "sha256": "b70a5f25334fdc6261bd8114b2341ebde77a731d340cf7893f0f6930501be15b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b70a5f25334fdc62/assets/hood-thread-r02/empty.webp",
+  "bytes": 84
+ },
+ {
+  "path": "assets/hood-thread-r02/hood.webp",
+  "sha256": "282e5cc635c358187b3b617eabec79ded172eefa9ab2e2de10e2f51b883050bd",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/282e5cc635c35818/assets/hood-thread-r02/hood.webp",
+  "bytes": 2488
+ },
+ {
+  "path": "assets/hood-thread-r02/stitching.png",
+  "sha256": "65571790edf4c1fc3f8d60d0c5652f997e129db8dea53f59f84711bc125366aa",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/65571790edf4c1fc/assets/hood-thread-r02/stitching.png",
+  "bytes": 18669
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/spiral-i-back-cut.png",
+  "sha256": "f73f44fc470e35dd13d5f327be8a14ccebfe0160420d713e8143faad742625ef",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f73f44fc470e35dd/assets/i-web-model-merge-r01/spiral-i-back-cut.png",
+  "bytes": 14116
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/spiral-i-back-laces.png",
+  "sha256": "43ce460b81fa15e02f276ca1c82ba2a5b17daac662e5897bd6b14d211843795e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/43ce460b81fa15e0/assets/i-web-model-merge-r01/spiral-i-back-laces.png",
+  "bytes": 90544
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/spiral-i-back-web.png",
+  "sha256": "42ae197f5db4ba1640d137e8ca99efc891e1c6886d3f4b1acd26d77e7ab53083",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/42ae197f5db4ba16/assets/i-web-model-merge-r01/spiral-i-back-web.png",
+  "bytes": 115217
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/spiral-i-palm-laces.png",
+  "sha256": "cd0a5a63e7f5936b8aa8a453009500a0474c1e5d90b7c62ecc42b65955897d67",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/cd0a5a63e7f5936b/assets/i-web-model-merge-r01/spiral-i-palm-laces.png",
+  "bytes": 41943
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/spiral-i-palm-leather.png",
+  "sha256": "91db7ffa2588c2c87b6a66f0ff736f95f663f23ba9b47fa2a68998ebba5b7a52",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/91db7ffa2588c2c8/assets/i-web-model-merge-r01/spiral-i-palm-leather.png",
+  "bytes": 164180
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/spiral-i-palm-palm.png",
+  "sha256": "0cc1bf3e7de14a3483b3ae5a9ca5d04bf9b7ff60623492fed7f6a442b0b20395",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0cc1bf3e7de14a34/assets/i-web-model-merge-r01/spiral-i-palm-palm.png",
+  "bytes": 24359
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/spiral-i-palm-stitching.png",
+  "sha256": "805ff52e851e0c57faed9c51399b52c1330c536cfff45e0d4ff37b4e8e35b1e5",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/805ff52e851e0c57/assets/i-web-model-merge-r01/spiral-i-palm-stitching.png",
+  "bytes": 30470
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/standard-i-back-cut.png",
+  "sha256": "f73f44fc470e35dd13d5f327be8a14ccebfe0160420d713e8143faad742625ef",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f73f44fc470e35dd/assets/i-web-model-merge-r01/standard-i-back-cut.png",
+  "bytes": 14116
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/standard-i-back-laces.png",
+  "sha256": "1a282591d2295395fdaae200c8d4be03afb7f48b90c0fc0b3a884316e93a88c1",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1a282591d2295395/assets/i-web-model-merge-r01/standard-i-back-laces.png",
+  "bytes": 81844
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/standard-i-back-palm.png",
+  "sha256": "5d532e828858eb52da565b080bc6dcb1b27b1b8814549e4c070e59d3c207f388",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5d532e828858eb52/assets/i-web-model-merge-r01/standard-i-back-palm.png",
+  "bytes": 68773
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/standard-i-back-stitching.png",
+  "sha256": "689738325a685946f2e4c90d08428db0d70d7efd03c6b7d95195539db956c9cf",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/689738325a685946/assets/i-web-model-merge-r01/standard-i-back-stitching.png",
+  "bytes": 11408
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/standard-i-back-web.png",
+  "sha256": "dfd0063551d5221e20f134ade6ab7d9dfd1cdd068a9627ba09d8df2dec689e1a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dfd0063551d5221e/assets/i-web-model-merge-r01/standard-i-back-web.png",
+  "bytes": 122097
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/standard-i-palm-laces.png",
+  "sha256": "c3b02db336374a649340c70141ff68b74eb9bb2dfe2bded9a2205fa16fa8a3d8",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c3b02db336374a64/assets/i-web-model-merge-r01/standard-i-palm-laces.png",
+  "bytes": 46438
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/standard-i-palm-leather.png",
+  "sha256": "165db51c60f30c2b642bda357d702fe9570f07782f9b64f24fb3ba257d1613bf",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/165db51c60f30c2b/assets/i-web-model-merge-r01/standard-i-palm-leather.png",
+  "bytes": 171371
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/standard-i-palm-palm.png",
+  "sha256": "9df277dda0e3cbf701ec07148273d2d800fe6a4e695608b6b1a78c92f2bf3381",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9df277dda0e3cbf7/assets/i-web-model-merge-r01/standard-i-palm-palm.png",
+  "bytes": 26982
+ },
+ {
+  "path": "assets/i-web-model-merge-r01/standard-i-palm-stitching.png",
+  "sha256": "29bc5e7f299f6e6fe88bee407afaa36e658a4738dfd6d82e8a063866feef5e7e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/29bc5e7f299f6e6f/assets/i-web-model-merge-r01/standard-i-palm-stitching.png",
+  "bytes": 28256
+ },
+ {
+  "path": "assets/knot_cut.webp",
+  "sha256": "7f7f3e7a4db591c5e8e161b79e9f9dfe2ace60017f2d9fda496efe165a88f70b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7f7f3e7a4db591c5/assets/knot_cut.webp",
+  "bytes": 470
+ },
+ {
+  "path": "assets/laces.png",
+  "sha256": "8d18b98637d75ffe33d463d048b938ad23159eeba78b3c6b961978ca0f82b869",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8d18b98637d75ffe/assets/laces.png",
+  "bytes": 50015
+ },
+ {
+  "path": "assets/laces_hi.webp",
+  "sha256": "725573beba143d306bae4b5e513c1051debac4131bc0dc76daae5be12aeddd5b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/725573beba143d30/assets/laces_hi.webp",
+  "bytes": 14334
+ },
+ {
+  "path": "assets/laces_knot.webp",
+  "sha256": "c9f65759a962df097e8eb15b07e3ccfab6610be0dcdc798cc92178b9769b4dc2",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c9f65759a962df09/assets/laces_knot.webp",
+  "bytes": 9986
+ },
+ {
+  "path": "assets/laces_knot_hi.webp",
+  "sha256": "140da946ae9f7bcb1413de3a2da4c8fcad545640543f2d8440bc69fb8ca001b5",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/140da946ae9f7bcb/assets/laces_knot_hi.webp",
+  "bytes": 8180
+ },
+ {
+  "path": "assets/laces_web.webp",
+  "sha256": "7c3adfb46078ca61affa88e760ed143817de6640a03ea93d2830dd3a58c412ff",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7c3adfb46078ca61/assets/laces_web.webp",
+  "bytes": 11640
+ },
+ {
+  "path": "assets/laces_web_hi.webp",
+  "sha256": "4b944609b6a49412bd47dd3068777b6ee4402a658cf67f6747cfe8a11c179456",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/4b944609b6a49412/assets/laces_web_hi.webp",
+  "bytes": 9106
+ },
+ {
+  "path": "assets/laceweb_smk.webp",
+  "sha256": "70c5bb6c5dcbab3571a716ec48892e3bd7f56c5f97538e215eb0328d6711b640",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/70c5bb6c5dcbab35/assets/laceweb_smk.webp",
+  "bytes": 11210
+ },
+ {
+  "path": "assets/laceweb_smk_hi.webp",
+  "sha256": "898a913a5108420fc4f1ad6cfe3c600e6f340cb6166797c75d6a422249c776dd",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/898a913a5108420f/assets/laceweb_smk_hi.webp",
+  "bytes": 9196
+ },
+ {
+  "path": "assets/laceweb_standard-i.webp",
+  "sha256": "0c5f73255791f4cc060604a5a2a0438fd4cfa605e85c408ee2d77b2c41e8ff83",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0c5f73255791f4cc/assets/laceweb_standard-i.webp",
+  "bytes": 24648
+ },
+ {
+  "path": "assets/laceweb_standard-i_hi.webp",
+  "sha256": "b985c2aebc96a9fc896554c435e56e2b5c2557241024f4111322a9aa9b99eca1",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b985c2aebc96a9fc/assets/laceweb_standard-i_hi.webp",
+  "bytes": 19670
+ },
+ {
+  "path": "assets/lefty-ring-r21/back/back6-heal.webp",
+  "sha256": "6db410b2c9f62ea90af0dc1455a89af9cdbc66cd754d310fa97e58771d6cf717",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/6db410b2c9f62ea9/assets/lefty-ring-r21/back/back6-heal.webp",
+  "bytes": 364
+ },
+ {
+  "path": "assets/lefty-ring-r21/back/back78-heal.webp",
+  "sha256": "2559716caf26bec1cc6acd74c3c8e737024e6e22b04cb591a2a72bbcdb9df198",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2559716caf26bec1/assets/lefty-ring-r21/back/back78-heal.webp",
+  "bytes": 7696
+ },
+ {
+  "path": "assets/lefty-ring-r21/back/back8-heal.webp",
+  "sha256": "19b27e7f4521c2d8111a2f886e522151d08ea5085294472b91e6e5bb9d875496",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/19b27e7f4521c2d8/assets/lefty-ring-r21/back/back8-heal.webp",
+  "bytes": 1948
+ },
+ {
+  "path": "assets/lefty-ring-r21/back/embroidery.webp",
+  "sha256": "13a3dbc8d18f6d18420eea96bac1a08f7621f1d00264ebd4b02360c7da5033b0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/13a3dbc8d18f6d18/assets/lefty-ring-r21/back/embroidery.webp",
+  "bytes": 21466
+ },
+ {
+  "path": "assets/lefty-ring-r21/back/idmap.png",
+  "sha256": "e4510e55f68a78d4c3716178abac6487a45ccf31710abf466177b122ada50e07",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e4510e55f68a78d4/assets/lefty-ring-r21/back/idmap.png",
+  "bytes": 32659
+ },
+ {
+  "path": "assets/lefty-ring-r21/back/laces-heal.webp",
+  "sha256": "60fc850a8bbac014c3e3bc72953715722b557d35ea266590e1e716c89a6e3e4f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/60fc850a8bbac014/assets/lefty-ring-r21/back/laces-heal.webp",
+  "bytes": 714
+ },
+ {
+  "path": "assets/lefty-ring-r21/back/welting-heal.webp",
+  "sha256": "2edb7ef35c93e1f4a9dbcfe497bca918bd98a22efdc2113d90e8a8efc71796ad",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2edb7ef35c93e1f4/assets/lefty-ring-r21/back/welting-heal.webp",
+  "bytes": 750
+ },
+ {
+  "path": "assets/lefty-ring-r21/pinky/back7-heal.webp",
+  "sha256": "bfa0bc8f1c42e3fe92cfc8fdb4b9217fe974634966ed6bbe8c54397e1f2175e7",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/bfa0bc8f1c42e3fe/assets/lefty-ring-r21/pinky/back7-heal.webp",
+  "bytes": 8918
+ },
+ {
+  "path": "assets/lefty-ring-r21/pinky/embroidery.webp",
+  "sha256": "238c8c43a8faa2f7d96769b7bd6435d344b3f462b4b19f471be03ff1342fb6ed",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/238c8c43a8faa2f7/assets/lefty-ring-r21/pinky/embroidery.webp",
+  "bytes": 10026
+ },
+ {
+  "path": "assets/lefty-ring-r21/pinky/idmap.png",
+  "sha256": "9478fbc7b3fa44c995f7bd6b6e059e0e5033125263b1d0c43a472dcf2981c0db",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9478fbc7b3fa44c9/assets/lefty-ring-r21/pinky/idmap.png",
+  "bytes": 23638
+ },
+ {
+  "path": "assets/lefty-ring-r21/pinky/laces-heal.webp",
+  "sha256": "e38926389feb6ee9355f61b5dba2b2acdff22e3755ca1571129029b654b5ec49",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e38926389feb6ee9/assets/lefty-ring-r21/pinky/laces-heal.webp",
+  "bytes": 144
+ },
+ {
+  "path": "assets/lining_refined.png",
+  "sha256": "a7de24d2f513fa83228d79f40c2dff10c4c38aed24a84004460813d6b7fd8116",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a7de24d2f513fa83/assets/lining_refined.png",
+  "bytes": 7729
+ },
+ {
+  "path": "assets/master_pinky_openings_refined.png",
+  "sha256": "4d3ba96a03bd41b579a4a3038694b3a92f85d745a5c584056503a2b13dc9597c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/4d3ba96a03bd41b5/assets/master_pinky_openings_refined.png",
+  "bytes": 5090
+ },
+ {
+  "path": "assets/native_h_openings.png",
+  "sha256": "7b18eb980f878315ae39e05e126831231e2ea8ed2c35e5a20bd8f349f45e79b7",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7b18eb980f878315/assets/native_h_openings.png",
+  "bytes": 4485
+ },
+ {
+  "path": "assets/overlap_smk_polished.png",
+  "sha256": "c6e6f385e47e9f4ab7384affbd477ad2d5f26b937da71b538028aa28b0485e05",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c6e6f385e47e9f4a/assets/overlap_smk_polished.png",
+  "bytes": 14491
+ },
+ {
+  "path": "assets/overlap_smlee_polished.png",
+  "sha256": "0b0f540cd509f3e7249b106e129366264c3fc86e9af7ad5e527bf96cafc8fea2",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0b0f540cd509f3e7/assets/overlap_smlee_polished.png",
+  "bytes": 31992
+ },
+ {
+  "path": "assets/overlap_spiral-i_polished.png",
+  "sha256": "7cc41d7efa90cab8ac9772d67d6d7ef31638e277704c6aa4508f5d781ec65a83",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7cc41d7efa90cab8/assets/overlap_spiral-i_polished.png",
+  "bytes": 19736
+ },
+ {
+  "path": "assets/pad-thread-r01/empty.webp",
+  "sha256": "b70a5f25334fdc6261bd8114b2341ebde77a731d340cf7893f0f6930501be15b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b70a5f25334fdc62/assets/pad-thread-r01/empty.webp",
+  "bytes": 84
+ },
+ {
+  "path": "assets/pad-thread-r01/pad.webp",
+  "sha256": "e371fc259b3c81abea6bb41860b3c65ba866b96a581aac5a2f58052a42bbd9e7",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e371fc259b3c81ab/assets/pad-thread-r01/pad.webp",
+  "bytes": 2458
+ },
+ {
+  "path": "assets/pad-thread-r01/stitching.png",
+  "sha256": "789fadafe2561c96f48ed33a42c497c14cf7502ea08c40ac94fa33df2256a415",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/789fadafe2561c96/assets/pad-thread-r01/stitching.png",
+  "bytes": 23955
+ },
+ {
+  "path": "assets/palm-boundary-r01/back1.png",
+  "sha256": "3bd7c4628ecf91b83f9e31a335a9dd5ae76cd5c13bb91f2f015e0274a9fe080c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/3bd7c4628ecf91b8/assets/palm-boundary-r01/back1.png",
+  "bytes": 8419
+ },
+ {
+  "path": "assets/palm-boundary-r01/back1_hi.png",
+  "sha256": "3bd7c4628ecf91b83f9e31a335a9dd5ae76cd5c13bb91f2f015e0274a9fe080c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/3bd7c4628ecf91b8/assets/palm-boundary-r01/back1_hi.png",
+  "bytes": 8419
+ },
+ {
+  "path": "assets/palm-p1/closed-diamond-net-laces.png",
+  "sha256": "7002cd343e9620b65ac6aa2f0185fb803a3463db5ee8c9f060e08fcc19166940",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7002cd343e9620b6/assets/palm-p1/closed-diamond-net-laces.png",
+  "bytes": 103022
+ },
+ {
+  "path": "assets/palm-p1/closed-diamond-net-leather.png",
+  "sha256": "e23455b1e110365018bcb61ac583cb2d5e466997d20245879a874a725bc57319",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e23455b1e1103650/assets/palm-p1/closed-diamond-net-leather.png",
+  "bytes": 87699
+ },
+ {
+  "path": "assets/palm-p1/closed-diamond-net-stitching.png",
+  "sha256": "cbde9fe2f35935d518cb5134bac84c7178439c0f9b0ccdc8fe14a95ca02a393f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/cbde9fe2f35935d5/assets/palm-p1/closed-diamond-net-stitching.png",
+  "bytes": 84475
+ },
+ {
+  "path": "assets/palm-p1/em-rocket-laces.png",
+  "sha256": "1e6979bb1972947bb5f1b85e1ae35aeb9cbbb9ae6f66171fb7ba3f526f523075",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1e6979bb1972947b/assets/palm-p1/em-rocket-laces.png",
+  "bytes": 113001
+ },
+ {
+  "path": "assets/palm-p1/em-rocket-leather.png",
+  "sha256": "feb6af7ff7bd56354dcdfbfa15ebd75b1a8f4265e97a2eb84a51f0ab3009f35b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/feb6af7ff7bd5635/assets/palm-p1/em-rocket-leather.png",
+  "bytes": 84354
+ },
+ {
+  "path": "assets/palm-p1/em-rocket-stitching.png",
+  "sha256": "527a7a19bc57eb0497187497670ed6e08df2291dceb15ebe90d2afd06707ce3a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/527a7a19bc57eb04/assets/palm-p1/em-rocket-stitching.png",
+  "bytes": 72062
+ },
+ {
+  "path": "assets/palm-p1/modified-trapeze-laces.png",
+  "sha256": "470175ac781e3bf041d505f74f11ba7cf32358f6014dfaf5c59a9609c17dedcb",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/470175ac781e3bf0/assets/palm-p1/modified-trapeze-laces.png",
+  "bytes": 162829
+ },
+ {
+  "path": "assets/palm-p1/modified-trapeze-leather.png",
+  "sha256": "85aa5a1109a7d1683529ec1b828c995668c75f3057c9c0809413abba5e0d5456",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/85aa5a1109a7d168/assets/palm-p1/modified-trapeze-leather.png",
+  "bytes": 121070
+ },
+ {
+  "path": "assets/palm-p1/modified-trapeze-stitching.png",
+  "sha256": "d76c4c42aae0a99097cdfa1669f92a42fed8ceadd4d317b1431cc5562807113c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d76c4c42aae0a990/assets/palm-p1/modified-trapeze-stitching.png",
+  "bytes": 55276
+ },
+ {
+  "path": "assets/palm-p1/protected.png",
+  "sha256": "8bc0dd8a99bf55fd0040efe12227429f724d97560ec665ac19b0dce71b210004",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8bc0dd8a99bf55fd/assets/palm-p1/protected.png",
+  "bytes": 20438
+ },
+ {
+  "path": "assets/palm-p1/replacement-footprint.png",
+  "sha256": "ac2530572536613413ed62dfe76193f73970a8c2d466f9ef8cae97d9da78ccfd",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/ac25305725366134/assets/palm-p1/replacement-footprint.png",
+  "bytes": 7238
+ },
+ {
+  "path": "assets/palm-p1/smk-laces.png",
+  "sha256": "3bd7c4628ecf91b83f9e31a335a9dd5ae76cd5c13bb91f2f015e0274a9fe080c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/3bd7c4628ecf91b8/assets/palm-p1/smk-laces.png",
+  "bytes": 8419
+ },
+ {
+  "path": "assets/palm-p1/smk-leather.png",
+  "sha256": "518f55bab9fe717bb671701b584f518939c1c71726f6db9da9178040645218fe",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/518f55bab9fe717b/assets/palm-p1/smk-leather.png",
+  "bytes": 92170
+ },
+ {
+  "path": "assets/palm-p1/smk-stitching.png",
+  "sha256": "df5d24be00087683129dc03a151a595bd74821594da585a62d6a65f542334a65",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/df5d24be00087683/assets/palm-p1/smk-stitching.png",
+  "bytes": 151868
+ },
+ {
+  "path": "assets/palm-p1/smlee-laces.png",
+  "sha256": "3bd7c4628ecf91b83f9e31a335a9dd5ae76cd5c13bb91f2f015e0274a9fe080c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/3bd7c4628ecf91b8/assets/palm-p1/smlee-laces.png",
+  "bytes": 8419
+ },
+ {
+  "path": "assets/palm-p1/smlee-leather.png",
+  "sha256": "d767b08c4f76925a83c2b019df92ad79e19683b850033df915fe5b8171bf9b13",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d767b08c4f76925a/assets/palm-p1/smlee-leather.png",
+  "bytes": 91989
+ },
+ {
+  "path": "assets/palm-p1/smlee-stitching.png",
+  "sha256": "3489f4a59af150e244cb0613b83c00b6fe5dd248f619fd79381b754d0677a4c4",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/3489f4a59af150e2/assets/palm-p1/smlee-stitching.png",
+  "bytes": 119247
+ },
+ {
+  "path": "assets/palm-p1/trapeze-laces.png",
+  "sha256": "1f8ebb5f8f0cd59079842ae8d4e0b2d15db79743f60f1ed6e9bc5c4d5af8ab39",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1f8ebb5f8f0cd590/assets/palm-p1/trapeze-laces.png",
+  "bytes": 196262
+ },
+ {
+  "path": "assets/palm-p1/trapeze-leather.png",
+  "sha256": "5ec509373453d36945e8b99cd68cffc99f14f491aeff60ce2276dc3cc0b5d8b6",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5ec509373453d369/assets/palm-p1/trapeze-leather.png",
+  "bytes": 127017
+ },
+ {
+  "path": "assets/palm-p1/trapeze-stitching.png",
+  "sha256": "48bbaef61ddca0454e8ffe8eb56a9f5dadc7679d369ba1c594a2a8f5aeedc7a5",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/48bbaef61ddca045/assets/palm-p1/trapeze-stitching.png",
+  "bytes": 31674
+ },
+ {
+  "path": "assets/palm-piece-map-r01/back2.png",
+  "sha256": "16d59c80c19b8ceb1fad508e1d22fdde59f5e96d7eb537759ef165461b795ced",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/16d59c80c19b8ceb/assets/palm-piece-map-r01/back2.png",
+  "bytes": 52959
+ },
+ {
+  "path": "assets/palm-piece-map-r01/back2_hi.png",
+  "sha256": "c823c84c1aedeb12e8ea71a831bc527ea20e86d5a37cc53fb87d8412456ab620",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c823c84c1aedeb12/assets/palm-piece-map-r01/back2_hi.png",
+  "bytes": 34982
+ },
+ {
+  "path": "assets/palm-piece-map-r01/back2_knotheal.png",
+  "sha256": "fa2b65ae0cc70e9e1eaff3e2e27aeacf00b22d69514e84c618972f3161de6213",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/fa2b65ae0cc70e9e/assets/palm-piece-map-r01/back2_knotheal.png",
+  "bytes": 25515
+ },
+ {
+  "path": "assets/palm-piece-map-r01/back2_knotheal_hi.png",
+  "sha256": "cba7742b06f91537160f2f3c5b6db1782300f885a4837956450a40c11e6f4048",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/cba7742b06f91537/assets/palm-piece-map-r01/back2_knotheal_hi.png",
+  "bytes": 6783
+ },
+ {
+  "path": "assets/palm-piece-map-r01/palm_back2_knotheal.png",
+  "sha256": "dd6bfadf9f1038c2615eaf7d12f46cc0a72a928117a32de14849370c745895e9",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dd6bfadf9f1038c2/assets/palm-piece-map-r01/palm_back2_knotheal.png",
+  "bytes": 26135
+ },
+ {
+  "path": "assets/palm-piece-map-r01/palm_back2_knotheal_hi.png",
+  "sha256": "59b9d9322b40ba81c148955ba28c78cda9a3c53a1ec4707255e441064f09789c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/59b9d9322b40ba81/assets/palm-piece-map-r01/palm_back2_knotheal_hi.png",
+  "bytes": 7157
+ },
+ {
+  "path": "assets/palm-piece-map-r01/palm_smk_body_heal.png",
+  "sha256": "b439ceaf020c97a754dfeb81e13f41673c30e3b524dd7d88cb2593067b6f0131",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b439ceaf020c97a7/assets/palm-piece-map-r01/palm_smk_body_heal.png",
+  "bytes": 13009
+ },
+ {
+  "path": "assets/palm-piece-map-r01/palm_smk_body_heal_hi.png",
+  "sha256": "aafb638cb9998e64dcda41ee50fdcf6ddf5fa31da7fdbf417ed459fc99d3a181",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/aafb638cb9998e64/assets/palm-piece-map-r01/palm_smk_body_heal_hi.png",
+  "bytes": 6348
+ },
+ {
+  "path": "assets/palm-piece-map-r01/smk_body_heal.png",
+  "sha256": "a2e3a67ecc2483d83a197a1243dbcd3839c48807cfcb08db8d51530ed8a82067",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a2e3a67ecc2483d8/assets/palm-piece-map-r01/smk_body_heal.png",
+  "bytes": 12978
+ },
+ {
+  "path": "assets/palm-piece-map-r01/smk_body_heal_hi.png",
+  "sha256": "c4d6fb23318414f23703d573cccfd3b29d099c484e4bdf7e0096e3a17477b0da",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c4d6fb23318414f2/assets/palm-piece-map-r01/smk_body_heal_hi.png",
+  "bytes": 5956
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/back1.webp",
+  "sha256": "16126c76a13d2c582117b27e2fc0360ed4c2f3d036707d0b368abec9f7434627",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/16126c76a13d2c58/assets/palm-scott-trace-r06/back1.webp",
+  "bytes": 14424
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/back3.webp",
+  "sha256": "2e2c29cabcf44b09a69e636c58a51cdf80b7432aad5feddb4109378103ea3ebf",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2e2c29cabcf44b09/assets/palm-scott-trace-r06/back3.webp",
+  "bytes": 6482
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/back4.webp",
+  "sha256": "38e97667d76bb1b46391cd29f83c0b0103bee8798c84e2c5ab6a0437fe9e9b62",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/38e97667d76bb1b4/assets/palm-scott-trace-r06/back4.webp",
+  "bytes": 7626
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/back6.webp",
+  "sha256": "01a7c217dcc74f3aee91a0d13845fc0b69d1c7d844a309d3b250d2f1ce691f35",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/01a7c217dcc74f3a/assets/palm-scott-trace-r06/back6.webp",
+  "bytes": 6646
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/back7.webp",
+  "sha256": "2610087b65bf9f3d4c8f062e35633949347bf0db47d17f747c76a92352554edf",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2610087b65bf9f3d/assets/palm-scott-trace-r06/back7.webp",
+  "bytes": 8064
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/back9.webp",
+  "sha256": "80a2d173d719815aca4fba8bb674fee01cc69094d81b501e60d6d1cb53bfb35b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/80a2d173d719815a/assets/palm-scott-trace-r06/back9.webp",
+  "bytes": 10666
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/belt.webp",
+  "sha256": "06636519af9cc677a34ff9fe105bd408f3ec24caefd12a7811088e554831925d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/06636519af9cc677/assets/palm-scott-trace-r06/belt.webp",
+  "bytes": 24396
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/empty.webp",
+  "sha256": "1d9912a7766a8d0671cb198eb268e44461b202e66ef6a2b4a631b3a3214caeb1",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1d9912a7766a8d06/assets/palm-scott-trace-r06/empty.webp",
+  "bytes": 130
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/idmap.png",
+  "sha256": "280a649151a22846f2b686f1a089bf2a196da9680895f09c2f8853b54e3567bb",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/280a649151a22846/assets/palm-scott-trace-r06/idmap.png",
+  "bytes": 53546
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/laces.webp",
+  "sha256": "8c08d4014235dbf6f75b0e9d364e21a8df3b77b539b40e0111c7bb33efb6c706",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8c08d4014235dbf6/assets/palm-scott-trace-r06/laces.webp",
+  "bytes": 136152
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/palm.webp",
+  "sha256": "17ad21bbe335869ad0fd26adef48d1978013c47ba6b81b6aad5e47a6632a60b3",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/17ad21bbe335869a/assets/palm-scott-trace-r06/palm.webp",
+  "bytes": 69944
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/stitching.webp",
+  "sha256": "17b6a76ea18361d347ea45054ed23fb56cbf48e586119f95555fcc6e8e1bdb77",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/17b6a76ea18361d3/assets/palm-scott-trace-r06/stitching.webp",
+  "bytes": 15732
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/thumb_loops.webp",
+  "sha256": "fd962eb4ab31b0ac40c712c72613287f2feff56c64b40da435187a3fb0c3a62f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/fd962eb4ab31b0ac/assets/palm-scott-trace-r06/thumb_loops.webp",
+  "bytes": 10654
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/web.webp",
+  "sha256": "d43f7e95b88152ea621984646c95886eb2704435ac709b46da4bd33b8f5d4147",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d43f7e95b88152ea/assets/palm-scott-trace-r06/web.webp",
+  "bytes": 33556
+ },
+ {
+  "path": "assets/palm-scott-trace-r06/welting.webp",
+  "sha256": "0f07330ba0ab15ca6c8eabc2472c1dba966dc23bfb84d6147e62fb67ed0c6198",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0f07330ba0ab15ca/assets/palm-scott-trace-r06/welting.webp",
+  "bytes": 40766
+ },
+ {
+  "path": "assets/palm/marks.webp",
+  "sha256": "ff718705c358cfca004b44344fd157753fa88ac466e2d51bd422904e2a84b9d4",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/ff718705c358cfca/assets/palm/marks.webp",
+  "bytes": 28226
+ },
+ {
+  "path": "assets/pinky-lace-relief-r01/laces.png",
+  "sha256": "09fe160a8e4f203ac834de7407831a2c0f73464da8cb251fd5ed05aab612f32c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/09fe160a8e4f203a/assets/pinky-lace-relief-r01/laces.png",
+  "bytes": 123516
+ },
+ {
+  "path": "assets/pinky-lace-relief-r01/laces_hi.png",
+  "sha256": "7469a14f227d8b96196ed9b2ae7045cd0f31a7dfac6cd76f2833e8d3efb2632a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7469a14f227d8b96/assets/pinky-lace-relief-r01/laces_hi.png",
+  "bytes": 3252
+ },
+ {
+  "path": "assets/pinky-leather-generated-r01/back4.png",
+  "sha256": "b4beab54c9b8e5ca89c85ee0cef243cb020513948b9637896afb61fcc1c5e173",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b4beab54c9b8e5ca/assets/pinky-leather-generated-r01/back4.png",
+  "bytes": 29502
+ },
+ {
+  "path": "assets/pinky-leather-generated-r01/back5.png",
+  "sha256": "e2dd73697937b89edd0674bbed7ec453897c077b6501f2cb81aec6f6f772b852",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e2dd73697937b89e/assets/pinky-leather-generated-r01/back5.png",
+  "bytes": 86468
+ },
+ {
+  "path": "assets/pinky-leather-generated-r01/back6.png",
+  "sha256": "59272aab592281b5e25b58e4b03bfb9f9e73442708758408ecc7965b5b3df412",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/59272aab592281b5/assets/pinky-leather-generated-r01/back6.png",
+  "bytes": 28779
+ },
+ {
+  "path": "assets/pinky-leather-generated-r01/back7.png",
+  "sha256": "b0e32787a8dda26e7ababe8c5a9e549246c899c9423b8034196ca3555a86b861",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b0e32787a8dda26e/assets/pinky-leather-generated-r01/back7.png",
+  "bytes": 141935
+ },
+ {
+  "path": "assets/pinky-leather-generated-r01/back8.png",
+  "sha256": "1985b72dc49f9df2fc8e1884d7ec902f4606f6c18fc974dad865bfabd16840c5",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1985b72dc49f9df2/assets/pinky-leather-generated-r01/back8.png",
+  "bytes": 120450
+ },
+ {
+  "path": "assets/pinky-leather-generated-r01/back9.png",
+  "sha256": "5595d8be3038ff680c12f9750419d539da8ec3d8f6bd5f39f031eb13e588b8fe",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5595d8be3038ff68/assets/pinky-leather-generated-r01/back9.png",
+  "bytes": 162864
+ },
+ {
+  "path": "assets/pinky-leather-generated-r01/palm.png",
+  "sha256": "83d49917f65a817a002b5e36b7db5c3a5200fdbcf2d09d29373b04caa43a74ad",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/83d49917f65a817a/assets/pinky-leather-generated-r01/palm.png",
+  "bytes": 8030
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/back4.webp",
+  "sha256": "623a68f6437648cac02526f90c25d3c2447e57d08b500b188873a2a5e5d4b26d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/623a68f6437648ca/assets/pinky-scott-trace-r20/back4.webp",
+  "bytes": 6472
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/back5.webp",
+  "sha256": "55f9b205de422cd1033da27254b7df6f76b064f5926ac993e3511513ff878a90",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/55f9b205de422cd1/assets/pinky-scott-trace-r20/back5.webp",
+  "bytes": 6996
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/back6.webp",
+  "sha256": "fe65d27b90cb05a18f2e61e55c6894866749d66622ffebfdf9b1a572aa6ca529",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/fe65d27b90cb05a1/assets/pinky-scott-trace-r20/back6.webp",
+  "bytes": 11312
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/back7.webp",
+  "sha256": "943cbfe08d0fc022a04ab90819843125b1efad00804197d0782a5dac347a2d9a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/943cbfe08d0fc022/assets/pinky-scott-trace-r20/back7.webp",
+  "bytes": 21118
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/back8.webp",
+  "sha256": "3cb63e75fcfd4a43ed856e2ea26e23e1373ae5acf62b8acf0e36f5aa1477ba3f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/3cb63e75fcfd4a43/assets/pinky-scott-trace-r20/back8.webp",
+  "bytes": 15474
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/back9.webp",
+  "sha256": "c5c4e53a99e3f5096111b67936e427d490822061df6e940afbde30dc37c42b7f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c5c4e53a99e3f509/assets/pinky-scott-trace-r20/back9.webp",
+  "bytes": 18852
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/binding.webp",
+  "sha256": "fbe9383ae4b5d78ccbf23ff8164b66d4d954760b7732af8a550f0bad7dbab65a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/fbe9383ae4b5d78c/assets/pinky-scott-trace-r20/binding.webp",
+  "bytes": 7884
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/embroidery.webp",
+  "sha256": "959268c67aecdb248692f4e806e73162c47fc7926d7e94195abb36f3415a96ad",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/959268c67aecdb24/assets/pinky-scott-trace-r20/embroidery.webp",
+  "bytes": 7898
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/empty.webp",
+  "sha256": "7d8c62c069be8998d26725e240d565a602fb2c8bd90c1571887b35686d4c8400",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7d8c62c069be8998/assets/pinky-scott-trace-r20/empty.webp",
+  "bytes": 72
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/idmap.png",
+  "sha256": "dd0118de57a3fb4efc06125736e883a70f0e70432bc31fd3aac08f58cb1b053c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dd0118de57a3fb4e/assets/pinky-scott-trace-r20/idmap.png",
+  "bytes": 23622
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/laces.webp",
+  "sha256": "1adca25b6a4588ccd36870663bf922a578c0c1db0f7bf79a246201bd234a6569",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1adca25b6a4588cc/assets/pinky-scott-trace-r20/laces.webp",
+  "bytes": 41392
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/palm.webp",
+  "sha256": "5e2a8ff82af555d460f7c38e0b42180be3f99f0178a99c9e62e569ed574b28c4",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5e2a8ff82af555d4/assets/pinky-scott-trace-r20/palm.webp",
+  "bytes": 874
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/pinky_loops.webp",
+  "sha256": "9d25c4a66b2c319388458db9d23e230661d67ef7d849d28b0dcfb360422bede0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9d25c4a66b2c3193/assets/pinky-scott-trace-r20/pinky_loops.webp",
+  "bytes": 4800
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/stitching.webp",
+  "sha256": "7d8c62c069be8998d26725e240d565a602fb2c8bd90c1571887b35686d4c8400",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7d8c62c069be8998/assets/pinky-scott-trace-r20/stitching.webp",
+  "bytes": 72
+ },
+ {
+  "path": "assets/pinky-scott-trace-r20/welting.webp",
+  "sha256": "6333e9d0045d6fd0ed377e90e3e1b272e050d621d8356318b302e8cbd9db324c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/6333e9d0045d6fd0/assets/pinky-scott-trace-r20/welting.webp",
+  "bytes": 18594
+ },
+ {
+  "path": "assets/pinky_loops.webp",
+  "sha256": "a3baea84d509fa9fbb9945f1da1005b4c2bcba9a87d4b3e95f6e1978a633601d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a3baea84d509fa9f/assets/pinky_loops.webp",
+  "bytes": 8208
+ },
+ {
+  "path": "assets/pinky_loops_hi.webp",
+  "sha256": "407ca3fc0c252622b8e47c6e4ebf39f248d7df836a32aea184efb9a4f0af4615",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/407ca3fc0c252622/assets/pinky_loops_hi.webp",
+  "bytes": 6698
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-_back9_opening_material.png",
+  "sha256": "58867633b65f6243657619e283e2b28f1999fb6174ca2cf2eade01a233c8f780",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/58867633b65f6243/assets/side-lossless-r01/palm-_back9_opening_material.png",
+  "bytes": 66271
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-_back9_opening_material_hi.png",
+  "sha256": "0fe17770be1bc2de8f6d1bde75a04ef3f6186becf3adb83b5abea8b1fc3784a9",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0fe17770be1bc2de/assets/side-lossless-r01/palm-_back9_opening_material_hi.png",
+  "bytes": 23760
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-_idmap.webp",
+  "sha256": "4450d1ee73a7c4b9cc0ddb97b732b4edf666e2ba97de7fdba54f311a4a9da8d2",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/4450d1ee73a7c4b9/assets/side-lossless-r01/palm-_idmap.webp",
+  "bytes": 16822
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-back9.png",
+  "sha256": "a29ab2156c0938733151fff92a071fbd247b8a25c64fc0844083957bc8e2182b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a29ab2156c093873/assets/side-lossless-r01/palm-back9.png",
+  "bytes": 66954
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-back9_hi.png",
+  "sha256": "70dae8e7c3f2dc962a197a6a3a3c87d5520829e66c707e7e8fb513b8bef6d240",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/70dae8e7c3f2dc96/assets/side-lossless-r01/palm-back9_hi.png",
+  "bytes": 24125
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-binding.png",
+  "sha256": "5a5f4c12e073db401c056477043856a446a82dae1b129e9f12c665ce3dbf4bb0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5a5f4c12e073db40/assets/side-lossless-r01/palm-binding.png",
+  "bytes": 149517
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-binding_hi.png",
+  "sha256": "d7834222293e15e9c8925ef247b6844a22df417ec8f3bb94a0422308aed88523",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d7834222293e15e9/assets/side-lossless-r01/palm-binding_hi.png",
+  "bytes": 57162
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-glove.png",
+  "sha256": "0547275f44d417ece6c87fb766798d500772537492a0d44cf892bd8278264643",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0547275f44d417ec/assets/side-lossless-r01/palm-glove.png",
+  "bytes": 1528379
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-laces.png",
+  "sha256": "d899db3a695b16f25702f73b5c70cb7917204b34935a18a454f97a7c0dce66ed",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d899db3a695b16f2/assets/side-lossless-r01/palm-laces.png",
+  "bytes": 641701
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-laces_hi.png",
+  "sha256": "1d18bee40a783581cf7d6ad2a2929bbeccada2894b92454b156a053de7bcb414",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1d18bee40a783581/assets/side-lossless-r01/palm-laces_hi.png",
+  "bytes": 231419
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-palm.png",
+  "sha256": "482cf6d3b89a3d7b0aff3f9e1fd161a45adb48de49a4412e769e94aeba5d1333",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/482cf6d3b89a3d7b/assets/side-lossless-r01/palm-palm.png",
+  "bytes": 560857
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-palm_hi.png",
+  "sha256": "f0191ff68dc957d0ac2ca2ad216848b963ed1b1652ea25aecaf507b3d2f21f4a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f0191ff68dc957d0/assets/side-lossless-r01/palm-palm_hi.png",
+  "bytes": 141599
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-stitching.png",
+  "sha256": "236755ff9c23763b26ec589b69257a0b5b0f9985c03f4ad2c4800b76c4398fec",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/236755ff9c23763b/assets/side-lossless-r01/palm-stitching.png",
+  "bytes": 13151
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-web.png",
+  "sha256": "07fb344699befc7ede2b17fb793874f309a7c4f3ee958546751cf471c38144cd",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/07fb344699befc7e/assets/side-lossless-r01/palm-web.png",
+  "bytes": 254893
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-web_hi.png",
+  "sha256": "7a23d95e995ad2de5d4c7438cf9f1fde1404bdcd2c09a087959dfbc87514d7d6",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7a23d95e995ad2de/assets/side-lossless-r01/palm-web_hi.png",
+  "bytes": 81266
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-welting.png",
+  "sha256": "c94c90c9b035ca0dd187788c1295ad86d4396521087abec51af775ee52082d75",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c94c90c9b035ca0d/assets/side-lossless-r01/palm-welting.png",
+  "bytes": 55310
+ },
+ {
+  "path": "assets/side-lossless-r01/palm-welting_hi.png",
+  "sha256": "e056c1a577714efb4c41672c75f643e8a009a1e90dc36d90a4ff4efbcce5f09a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e056c1a577714efb/assets/side-lossless-r01/palm-welting_hi.png",
+  "bytes": 25452
+ },
+ {
+  "path": "assets/side-lossless-r01/pinky-welting.png",
+  "sha256": "51ab7347a965e94afe444082abd8f78a2efcec3d7537f0875de2367300c892f9",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/51ab7347a965e94a/assets/side-lossless-r01/pinky-welting.png",
+  "bytes": 19880
+ },
+ {
+  "path": "assets/side-lossless-r01/thumb-back1.png",
+  "sha256": "da4249fe9f5f2351334f092a28ed34ab8a019f696168496f9aa66a7f79d9c598",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/da4249fe9f5f2351/assets/side-lossless-r01/thumb-back1.png",
+  "bytes": 87526
+ },
+ {
+  "path": "assets/side-lossless-r01/thumb-back2.png",
+  "sha256": "afb3effa2d765e486db13b18e03deb869a8f48806d7030c24718f04d6c71dea7",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/afb3effa2d765e48/assets/side-lossless-r01/thumb-back2.png",
+  "bytes": 137462
+ },
+ {
+  "path": "assets/side-lossless-r01/thumb-glove.png",
+  "sha256": "a9531b8dd3104a89784a9cb581ffce46e2aa089c8a531dd51dd0552db8234eef",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a9531b8dd3104a89/assets/side-lossless-r01/thumb-glove.png",
+  "bytes": 429308
+ },
+ {
+  "path": "assets/side-lossless-r01/thumb-h_detail_leather.png",
+  "sha256": "e571867f2c1d723ab5abd5bdab3e4c8c6658242cfddf9cc43a34a819d766d101",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e571867f2c1d723a/assets/side-lossless-r01/thumb-h_detail_leather.png",
+  "bytes": 220433
+ },
+ {
+  "path": "assets/side-lossless-r01/thumb-h_detail_leather_hi.png",
+  "sha256": "3d6468d06f169914f33e5449093eabb4c70bc583c8ac14752ddaad884949cf37",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/3d6468d06f169914/assets/side-lossless-r01/thumb-h_detail_leather_hi.png",
+  "bytes": 112699
+ },
+ {
+  "path": "assets/side-lossless-r01/thumb-laces.png",
+  "sha256": "bcb7976dad580588346c83059bd66e37d9e911805f231a999565cd6f37abf417",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/bcb7976dad580588/assets/side-lossless-r01/thumb-laces.png",
+  "bytes": 101124
+ },
+ {
+  "path": "assets/side-lossless-r01/thumb-laces_hi.png",
+  "sha256": "3dc4eabffc5f86f8ba5c4fc7ef5f68a8a692e781610e57a77592c9b2355e21ef",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/3dc4eabffc5f86f8/assets/side-lossless-r01/thumb-laces_hi.png",
+  "bytes": 74241
+ },
+ {
+  "path": "assets/side-lossless-r01/thumb-palm.png",
+  "sha256": "ec4f85b97d5ed49c9f78670619cbb575d2dfb221b322e6917dea046eb9d8b74c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/ec4f85b97d5ed49c/assets/side-lossless-r01/thumb-palm.png",
+  "bytes": 68244
+ },
+ {
+  "path": "assets/side-lossless-r01/thumb-thumb_circle_art.png",
+  "sha256": "dc27e28b0934b4d56a16a6dc08abe5b55471a4909f7869fcab5957d90f6b9f11",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dc27e28b0934b4d5/assets/side-lossless-r01/thumb-thumb_circle_art.png",
+  "bytes": 445943
+ },
+ {
+  "path": "assets/side-lossless-r01/thumb-web.png",
+  "sha256": "ab60ad7c2c06d2442b8b1f356ef89b36ebea076eca614c419933fad56f110200",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/ab60ad7c2c06d244/assets/side-lossless-r01/thumb-web.png",
+  "bytes": 171802
+ },
+ {
+  "path": "assets/side/h-thumb-seams-r01/cut.png",
+  "sha256": "2d4c229b3e477fd8616d68ac5d26574532c0f836e65c5ab58d40c1721d06b49f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2d4c229b3e477fd8/assets/side/h-thumb-seams-r01/cut.png",
+  "bytes": 64116
+ },
+ {
+  "path": "assets/side/h-thumb-seams-r01/idmap.png",
+  "sha256": "4f3dbae3cba26fbf2b5f66e49aafb7ab7911a9337647ec1f87d5cd6cf9958c91",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/4f3dbae3cba26fbf/assets/side/h-thumb-seams-r01/idmap.png",
+  "bytes": 66260
+ },
+ {
+  "path": "assets/side/h-thumb-seams-r01/stitching.png",
+  "sha256": "71a4b975ede23819d85ea189ce7ac053d0ad8a5ec2f955965558e8e2efd5b265",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/71a4b975ede23819/assets/side/h-thumb-seams-r01/stitching.png",
+  "bytes": 12626
+ },
+ {
+  "path": "assets/side/h-thumb-user-r01/openings.png",
+  "sha256": "987d24c79748c8754fa215c14ec4e568079db63bfa86240212a8fb5a969a3a51",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/987d24c79748c875/assets/side/h-thumb-user-r01/openings.png",
+  "bytes": 19020
+ },
+ {
+  "path": "assets/side/h-thumb-white-r01/windows.png",
+  "sha256": "c4c06c92d1cbf71f2527953f57f4b4f3c50576443a7e1e79e8e5af14e7c9c298",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c4c06c92d1cbf71f/assets/side/h-thumb-white-r01/windows.png",
+  "bytes": 22330
+ },
+ {
+  "path": "assets/side/pinky-user-r16/back4.webp",
+  "sha256": "49f068553c0b5664f985ee064917ab1402d8e5a4248345b0afda445dd677f7fd",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/49f068553c0b5664/assets/side/pinky-user-r16/back4.webp",
+  "bytes": 9170
+ },
+ {
+  "path": "assets/side/pinky-user-r16/back4_hi.webp",
+  "sha256": "cdddc7fdad4f4a3cac6090e78e21fad25d83ef3fca47d46614307ac1a7d076dd",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/cdddc7fdad4f4a3c/assets/side/pinky-user-r16/back4_hi.webp",
+  "bytes": 5804
+ },
+ {
+  "path": "assets/side/pinky-user-r16/back5.webp",
+  "sha256": "881fbd1fca232996e340ffdb0f71d2dd6f7181770d135f7a3207fe17fb1de460",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/881fbd1fca232996/assets/side/pinky-user-r16/back5.webp",
+  "bytes": 36894
+ },
+ {
+  "path": "assets/side/pinky-user-r16/back5_hi.webp",
+  "sha256": "7be4d555cb8937113b6c8b6e86537d7fd62ffcb543ac58be3f9c428b400c5480",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7be4d555cb893711/assets/side/pinky-user-r16/back5_hi.webp",
+  "bytes": 21460
+ },
+ {
+  "path": "assets/side/pinky-user-r16/back6.webp",
+  "sha256": "183f8fc6cbc9d3968934782f60ac51e8eaaa538b4c0443674c6c2af9f05d13c2",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/183f8fc6cbc9d396/assets/side/pinky-user-r16/back6.webp",
+  "bytes": 10236
+ },
+ {
+  "path": "assets/side/pinky-user-r16/back6_hi.webp",
+  "sha256": "a43bcbfde6aaebac4fa81e65c7d55c14c518fc7405ac8b1c4e2aa899df9db3a5",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a43bcbfde6aaebac/assets/side/pinky-user-r16/back6_hi.webp",
+  "bytes": 7208
+ },
+ {
+  "path": "assets/side/pinky-user-r16/back7.webp",
+  "sha256": "a057b391993d195bb26be99f42c1c114abc83e555c89ea81c40837f346394f30",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a057b391993d195b/assets/side/pinky-user-r16/back7.webp",
+  "bytes": 65950
+ },
+ {
+  "path": "assets/side/pinky-user-r16/back7_hi.webp",
+  "sha256": "406407229fe885479528f82698be0d6d4275efac4fb81754e93e1e395ce70d3d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/406407229fe88547/assets/side/pinky-user-r16/back7_hi.webp",
+  "bytes": 37092
+ },
+ {
+  "path": "assets/side/pinky-user-r16/back8.webp",
+  "sha256": "803ea747c2465d75b8d510b4d7b28671cdff9425f808f1b8e12afa954443988a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/803ea747c2465d75/assets/side/pinky-user-r16/back8.webp",
+  "bytes": 53036
+ },
+ {
+  "path": "assets/side/pinky-user-r16/back8_hi.webp",
+  "sha256": "03cf4671d4267c0ff3bf69b2c808290d8f6760930ca76bd3f7b87c5a6a61758b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/03cf4671d4267c0f/assets/side/pinky-user-r16/back8_hi.webp",
+  "bytes": 30588
+ },
+ {
+  "path": "assets/side/pinky-user-r16/back9.webp",
+  "sha256": "070789065ee88d9cd6a69b724bb8d2cbfc3f07691be00171a67448244ca2b5d6",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/070789065ee88d9c/assets/side/pinky-user-r16/back9.webp",
+  "bytes": 71988
+ },
+ {
+  "path": "assets/side/pinky-user-r16/back9_hi.webp",
+  "sha256": "f6e255541d6362a950295466e225d154a72308a47451e46a482b8b96548bf2ac",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f6e255541d6362a9/assets/side/pinky-user-r16/back9_hi.webp",
+  "bytes": 39190
+ },
+ {
+  "path": "assets/side/pinky-user-r16/binding.webp",
+  "sha256": "5108b21484a557afd1edbed57d7348ef21fcd9166aab4f9769e16257111168f9",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5108b21484a557af/assets/side/pinky-user-r16/binding.webp",
+  "bytes": 6802
+ },
+ {
+  "path": "assets/side/pinky-user-r16/binding_hi.webp",
+  "sha256": "61503abcdc37af57c07e10628c5e16c77eef60eb14dacda1ba7438ae47b5f24d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/61503abcdc37af57/assets/side/pinky-user-r16/binding_hi.webp",
+  "bytes": 5022
+ },
+ {
+  "path": "assets/side/pinky-user-r16/embroidery.webp",
+  "sha256": "5999c0d16919536e17cb40f8fcd54fea16ab95087532dbb8686faed26832dcb8",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5999c0d16919536e/assets/side/pinky-user-r16/embroidery.webp",
+  "bytes": 5188
+ },
+ {
+  "path": "assets/side/pinky-user-r16/embroidery_lht.webp",
+  "sha256": "0fc54cca251aa52d0fa3c60d9a9433ba87bf9ea817689fd8e35b6e03944dd9c0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0fc54cca251aa52d/assets/side/pinky-user-r16/embroidery_lht.webp",
+  "bytes": 9616
+ },
+ {
+  "path": "assets/side/pinky-user-r16/glove.webp",
+  "sha256": "763ffe7011944dc4fd5e795c26941ecbc95508585a9a5cffe68bbf0bb9cc5bdf",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/763ffe7011944dc4/assets/side/pinky-user-r16/glove.webp",
+  "bytes": 20034
+ },
+ {
+  "path": "assets/side/pinky-user-r16/idmap-lht.png",
+  "sha256": "2c85f1820c408966862d349006de421345bed9b00fdf3c72f97e239ed77ef2f6",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2c85f1820c408966/assets/side/pinky-user-r16/idmap-lht.png",
+  "bytes": 14067
+ },
+ {
+  "path": "assets/side/pinky-user-r16/idmap.png",
+  "sha256": "aea27d583b82821dde8b1b88f414ddcf1623c149a510b8b4829547ee3d3aadc0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/aea27d583b82821d/assets/side/pinky-user-r16/idmap.png",
+  "bytes": 13906
+ },
+ {
+  "path": "assets/side/pinky-user-r16/palm.webp",
+  "sha256": "96dca706fd6de474970d33cda64039c1e11ac48afc9cdb11ef331a5aa5a0011b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/96dca706fd6de474/assets/side/pinky-user-r16/palm.webp",
+  "bytes": 2282
+ },
+ {
+  "path": "assets/side/pinky-user-r16/palm_hi.webp",
+  "sha256": "9a83178c710ee7b1a1b56f70d3d918333e3488bee39def1e12fd886671f10c3d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9a83178c710ee7b1/assets/side/pinky-user-r16/palm_hi.webp",
+  "bytes": 1708
+ },
+ {
+  "path": "assets/side/pinky-user-r16/stitching.webp",
+  "sha256": "7d8c62c069be8998d26725e240d565a602fb2c8bd90c1571887b35686d4c8400",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7d8c62c069be8998/assets/side/pinky-user-r16/stitching.webp",
+  "bytes": 72
+ },
+ {
+  "path": "assets/side/pinky-user-r16/welting_hi.webp",
+  "sha256": "6380526502b18fadc6362eded27041d9f976311c263e85325d2631fd8e7c1d27",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/6380526502b18fad/assets/side/pinky-user-r16/welting_hi.webp",
+  "bytes": 332
+ },
+ {
+  "path": "assets/side/thumb-binding-r01/back2_hi.png",
+  "sha256": "78433c79751502b2fcbf457461c869630a56f30a58dbb6650b020f7b9b68184a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/78433c79751502b2/assets/side/thumb-binding-r01/back2_hi.png",
+  "bytes": 67624
+ },
+ {
+  "path": "assets/side/thumb-binding-r01/belt.png",
+  "sha256": "601fb6534c63dcedd3f84b7b8577b977ae06e9de2f485edff555cd1c6a401152",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/601fb6534c63dced/assets/side/thumb-binding-r01/belt.png",
+  "bytes": 32002
+ },
+ {
+  "path": "assets/side/thumb-binding-r01/belt_hi.png",
+  "sha256": "a292dc7b3b881db2ea5d24aac378d46eea22a440ded9ce5a501cb56a98ff052d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a292dc7b3b881db2/assets/side/thumb-binding-r01/belt_hi.png",
+  "bytes": 15787
+ },
+ {
+  "path": "assets/side/thumb-binding-r01/binding.png",
+  "sha256": "16a1418b298dc973642a555064feb54e8d428b4e2cc9de4db58098eeac9731b9",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/16a1418b298dc973/assets/side/thumb-binding-r01/binding.png",
+  "bytes": 21761
+ },
+ {
+  "path": "assets/side/thumb-binding-r01/binding_hi.png",
+  "sha256": "ad72f8ceadfa6bd74886a75208e1c70cb572cf554167a560cfb42dc4b749b1ed",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/ad72f8ceadfa6bd7/assets/side/thumb-binding-r01/binding_hi.png",
+  "bytes": 10594
+ },
+ {
+  "path": "assets/side/thumb-binding-r01/idmap.png",
+  "sha256": "b792355a3b06bab9fc3e04ab048545e3625063ed0dd72108dd9312680fd60dfb",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b792355a3b06bab9/assets/side/thumb-binding-r01/idmap.png",
+  "bytes": 29722
+ },
+ {
+  "path": "assets/side/thumb-binding-r01/stitching.png",
+  "sha256": "11503ee6033d6eae746c3fddb71290c558930b173600fdb0f4301890aa6c180e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/11503ee6033d6eae/assets/side/thumb-binding-r01/stitching.png",
+  "bytes": 24391
+ },
+ {
+  "path": "assets/side/thumb-final-trace-r01/empty.png",
+  "sha256": "79c99002756ff1ed470e56edc2f27498a9ff9c5297dc16faaa8929a222b2d9da",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/79c99002756ff1ed/assets/side/thumb-final-trace-r01/empty.png",
+  "bytes": 3585
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_closed-diamond-net_cut.png",
+  "sha256": "21750667bcc11a4a64cfe813d50c1115d7f7ac2250e33f5ed4536703dd498ab0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/21750667bcc11a4a/assets/side/thumb-fit/thumb_closed-diamond-net_cut.png",
+  "bytes": 17683
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_closed-diamond-net_idmap.png",
+  "sha256": "d173da2cc8c50c2198767062c47bdf3562816ae091c5ff6caef1833a1a72f440",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d173da2cc8c50c21/assets/side/thumb-fit/thumb_closed-diamond-net_idmap.png",
+  "bytes": 19756
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_closed-diamond-net_laces.png",
+  "sha256": "be3a3425bca635547074033310e6be7b28e7abfdfe00036ca6e9128034704275",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/be3a3425bca63554/assets/side/thumb-fit/thumb_closed-diamond-net_laces.png",
+  "bytes": 83431
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_closed-diamond-net_leather.png",
+  "sha256": "0d5b11c02a247756b32dda78b1d05d0985f99106ef68b45d79831d32ff54890c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0d5b11c02a247756/assets/side/thumb-fit/thumb_closed-diamond-net_leather.png",
+  "bytes": 113381
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_closed-diamond-net_palm.png",
+  "sha256": "a1e9aced0df15838fd76475ea90a6d878341bd2cfcf3f2c7e5836ee336d726f1",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a1e9aced0df15838/assets/side/thumb-fit/thumb_closed-diamond-net_palm.png",
+  "bytes": 363786
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_closed-diamond-net_stitching.png",
+  "sha256": "0c43f45cb6cada1016bf0f13fdb0760ccb920fdd3541af20caeb92c8fb085d0e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0c43f45cb6cada10/assets/side/thumb-fit/thumb_closed-diamond-net_stitching.png",
+  "bytes": 58921
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_smk_cut.png",
+  "sha256": "e6d20f7d69343751e7914968a228944885e26d84c32b091d9cd70ea2e8ddd1d3",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e6d20f7d69343751/assets/side/thumb-fit/thumb_smk_cut.png",
+  "bytes": 17960
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_smk_idmap.png",
+  "sha256": "d82310991136503d5c974867e2e1e6f6e141afd361abb25f487f0cfa49884480",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d82310991136503d/assets/side/thumb-fit/thumb_smk_idmap.png",
+  "bytes": 19393
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_smk_laces.png",
+  "sha256": "79c99002756ff1ed470e56edc2f27498a9ff9c5297dc16faaa8929a222b2d9da",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/79c99002756ff1ed/assets/side/thumb-fit/thumb_smk_laces.png",
+  "bytes": 3585
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_smk_leather.png",
+  "sha256": "f2af9953c72b3f0b5ad4d048b097a1e0de96bb9d9eb68e1c37f64872b833aa44",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f2af9953c72b3f0b/assets/side/thumb-fit/thumb_smk_leather.png",
+  "bytes": 134353
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_smk_stitching.png",
+  "sha256": "383370eef755f1df7c175ecf50ea22c4704574ad99f6ee7120ecd6717cf2706b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/383370eef755f1df/assets/side/thumb-fit/thumb_smk_stitching.png",
+  "bytes": 76303
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_smlee_cut.png",
+  "sha256": "e6d20f7d69343751e7914968a228944885e26d84c32b091d9cd70ea2e8ddd1d3",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e6d20f7d69343751/assets/side/thumb-fit/thumb_smlee_cut.png",
+  "bytes": 17960
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_smlee_idmap.png",
+  "sha256": "5ae573760bd43a481c43d4b502161dd3b5e3e82114c374f056413daaff8c8c91",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5ae573760bd43a48/assets/side/thumb-fit/thumb_smlee_idmap.png",
+  "bytes": 16307
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_smlee_laces.png",
+  "sha256": "79c99002756ff1ed470e56edc2f27498a9ff9c5297dc16faaa8929a222b2d9da",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/79c99002756ff1ed/assets/side/thumb-fit/thumb_smlee_laces.png",
+  "bytes": 3585
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_smlee_leather.png",
+  "sha256": "9f14591ed1003a3e6e6510140c13b3cfa73c509493b64e11a6d220ef48f2a0aa",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9f14591ed1003a3e/assets/side/thumb-fit/thumb_smlee_leather.png",
+  "bytes": 127662
+ },
+ {
+  "path": "assets/side/thumb-fit/thumb_smlee_stitching.png",
+  "sha256": "25dacdb4f85ade1fe32ddaa73836f7178babb378db61ed6082326225619bf7c8",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/25dacdb4f85ade1f/assets/side/thumb-fit/thumb_smlee_stitching.png",
+  "bytes": 62692
+ },
+ {
+  "path": "assets/side/thumb-leather-r03/back3.png",
+  "sha256": "898e353c2e3f1cb31f84e0bb69d78593fe65f485770b29dcd23ceb8dca06c259",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/898e353c2e3f1cb3/assets/side/thumb-leather-r03/back3.png",
+  "bytes": 28928
+ },
+ {
+  "path": "assets/side/thumb-leather-r03/back3_hi.png",
+  "sha256": "be5608cd917380f5a9aae9b54bfe36a97e16930b1b77d90ae4de3615faf73d1b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/be5608cd917380f5/assets/side/thumb-leather-r03/back3_hi.png",
+  "bytes": 12480
+ },
+ {
+  "path": "assets/side/thumb-leather-r03/palm_hi.png",
+  "sha256": "4564b867e02b76119e0382f4872dca35edfd9e2e671e9db9bd51b0036f2ba77e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/4564b867e02b7611/assets/side/thumb-leather-r03/palm_hi.png",
+  "bytes": 62378
+ },
+ {
+  "path": "assets/side/thumb-leather-r03/web_hi.png",
+  "sha256": "52c1f3b127225d5d9f413130ff668710b50c59f1dcb914218fc59e8e2a4b9175",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/52c1f3b127225d5d/assets/side/thumb-leather-r03/web_hi.png",
+  "bytes": 72303
+ },
+ {
+  "path": "assets/side/thumb-user-edges-r01/back1_hi.png",
+  "sha256": "9a3dff759eedb8069da0997d34b3aab537225678f57bbb107d8151b96359a752",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9a3dff759eedb806/assets/side/thumb-user-edges-r01/back1_hi.png",
+  "bytes": 72787
+ },
+ {
+  "path": "assets/side/thumb-white-trim-r01/panel-artifact-back2.png",
+  "sha256": "3a77be33f999dc1a04796d17ed08dd6496ac545acb711129858cd98e96ab7c35",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/3a77be33f999dc1a/assets/side/thumb-white-trim-r01/panel-artifact-back2.png",
+  "bytes": 6381
+ },
+ {
+  "path": "assets/side/thumb-white-trim-r01/panel-artifact-back2_hi.png",
+  "sha256": "d071ad32c7013fa4d671efa04d3e77ef9c9c6a6b8e89f8a1b5e4f85fbfb3be84",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d071ad32c7013fa4/assets/side/thumb-white-trim-r01/panel-artifact-back2_hi.png",
+  "bytes": 68301
+ },
+ {
+  "path": "assets/side/thumb-white-trim-r01/piping.png",
+  "sha256": "011119220f3377982274b1efb308ee786b050b901c1acbe8a3effcf7704f2d94",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/011119220f337798/assets/side/thumb-white-trim-r01/piping.png",
+  "bytes": 11992
+ },
+ {
+  "path": "assets/side/thumb-white-trim-r01/piping_hi.png",
+  "sha256": "e75a67d853849c03db99472722d2dfe96f5066bc2177e1ba5cc0c8ec74553f7d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e75a67d853849c03/assets/side/thumb-white-trim-r01/piping_hi.png",
+  "bytes": 9075
+ },
+ {
+  "path": "assets/side/thumb-white-trim-r01/thread.png",
+  "sha256": "204eb6dbad8b7f5151b99c5053ad5d5296a0bc121635d5b316e3ceaaf52a592c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/204eb6dbad8b7f51/assets/side/thumb-white-trim-r01/thread.png",
+  "bytes": 6862
+ },
+ {
+  "path": "assets/side/thumb/web_marker.webp",
+  "sha256": "1b06b4dca512a1e1265502761e870ec9fd284e638db41d07a879f32e7ad61187",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1b06b4dca512a1e1/assets/side/thumb/web_marker.webp",
+  "bytes": 2964
+ },
+ {
+  "path": "assets/silicone_gold-original-hd-r03.webp",
+  "sha256": "1bf9d13b89a0b84e4e9a4dc3ef1166bd6ee413aaab3ea2de0b35676b6243d284",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1bf9d13b89a0b84e/assets/silicone_gold-original-hd-r03.webp",
+  "bytes": 795364
+ },
+ {
+  "path": "assets/silicone_silver-original-hd-r03.webp",
+  "sha256": "925f75cf21a903293780c258295fd1f55dd25c3f4f9082ba6e5680b7925cb73f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/925f75cf21a90329/assets/silicone_silver-original-hd-r03.webp",
+  "bytes": 728588
+ },
+ {
+  "path": "assets/smk-user-alignment-r01/body_heal.png",
+  "sha256": "b0aeb79fd6bbb3d5be9674247154e96f6c68cf56b186e16c074f678e7d7a9ea0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b0aeb79fd6bbb3d5/assets/smk-user-alignment-r01/body_heal.png",
+  "bytes": 13209
+ },
+ {
+  "path": "assets/smk-user-alignment-r01/body_heal_hi.png",
+  "sha256": "bae6943470d35467d244ec2d49c2b0b1a73184100d189ad179226d3f96924274",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/bae6943470d35467/assets/smk-user-alignment-r01/body_heal_hi.png",
+  "bytes": 6755
+ },
+ {
+  "path": "assets/smlee-curved-loops-r10/lace-ends.png",
+  "sha256": "a09c666eb6e6cc56708d91035efe9a1de5337ea6a1297a428f90f10a6d2107d5",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a09c666eb6e6cc56/assets/smlee-curved-loops-r10/lace-ends.png",
+  "bytes": 35318
+ },
+ {
+  "path": "assets/smlee-curved-loops-r10/lace-surround.png",
+  "sha256": "80fc1294d3dd1b8dcbfc0595df1b7289ad91f9488eac70fce271faa29f835a85",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/80fc1294d3dd1b8d/assets/smlee-curved-loops-r10/lace-surround.png",
+  "bytes": 89917
+ },
+ {
+  "path": "assets/smlee-curved-loops-r10/selection.png",
+  "sha256": "ef1f7ebb150dfe0b9a000b722e2b11dc86ed630b2cbcf0798ff631710b0321aa",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/ef1f7ebb150dfe0b/assets/smlee-curved-loops-r10/selection.png",
+  "bytes": 23051
+ },
+ {
+  "path": "assets/smlee-curved-loops-r10/web-folds.png",
+  "sha256": "284f9d0a8a7fdf7271873c9775137f05c5f63beb0acaf214b40a7b1140fab3d6",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/284f9d0a8a7fdf72/assets/smlee-curved-loops-r10/web-folds.png",
+  "bytes": 50437
+ },
+ {
+  "path": "assets/smlee-curved-loops-r10/web-roots.png",
+  "sha256": "4889d0ae4cb1afe7633a14c0003f6c9cbc665d0c1622dbab8819584db0fa90ea",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/4889d0ae4cb1afe7/assets/smlee-curved-loops-r10/web-roots.png",
+  "bytes": 5829
+ },
+ {
+  "path": "assets/smlee-lace-clean-r01/base-erase.png",
+  "sha256": "4c56c49bade74eefb48c2e8e8d178f916dabb5e23050c292ac7410115e2c210f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/4c56c49bade74eef/assets/smlee-lace-clean-r01/base-erase.png",
+  "bytes": 9984
+ },
+ {
+  "path": "assets/smlee-stitch-loop-r02/laces.png",
+  "sha256": "7434874fae15e197ef31637f97730d70ff54c921429070c7aed01515036c90fe",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7434874fae15e197/assets/smlee-stitch-loop-r02/laces.png",
+  "bytes": 136400
+ },
+ {
+  "path": "assets/smlee-stitch-loop-r02/stitching.png",
+  "sha256": "5ddcbb60f9887079ff288194007f95567a6bada7b25814dc561acf0a0c34bbab",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5ddcbb60f9887079/assets/smlee-stitch-loop-r02/stitching.png",
+  "bytes": 49340
+ },
+ {
+  "path": "assets/smlee-upper-loops-r03/laces.png",
+  "sha256": "8e291809e3bd54358139ccf9155e52baaa2662cd6cf73104aeaa2f892f116723",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8e291809e3bd5435/assets/smlee-upper-loops-r03/laces.png",
+  "bytes": 133388
+ },
+ {
+  "path": "assets/smlee-upper-loops-r03/material-region.png",
+  "sha256": "ac6de627565021519c2c1c3604e6f4ddd8e440032caeaf886e2c716a70ae063c",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/ac6de62756502151/assets/smlee-upper-loops-r03/material-region.png",
+  "bytes": 6494
+ },
+ {
+  "path": "assets/smlee-upper-loops-r03/seats.png",
+  "sha256": "742d0ab4561b1e6715ae6df592066e7335cbf865ebdf3a2db8b58396c0c22868",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/742d0ab4561b1e67/assets/smlee-upper-loops-r03/seats.png",
+  "bytes": 7020
+ },
+ {
+  "path": "assets/standard_remnants.png",
+  "sha256": "cbb3d7abe7280a3bf717480e9f8af813cd339eda1258495561f718c1dcaff747",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/cbb3d7abe7280a3b/assets/standard_remnants.png",
+  "bytes": 7582
+ },
+ {
+  "path": "assets/stitching_web.webp",
+  "sha256": "237ca8a6c685ecb1361d4ba53bb3778b10e45a4f4b613bc803f697e29af01ec3",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/237ca8a6c685ecb1/assets/stitching_web.webp",
+  "bytes": 13986
+ },
+ {
+  "path": "assets/stitching_web_hi.webp",
+  "sha256": "63bfe88d96410f790a1e5ff0936037f5159ed87eaad8306990cc1ca7203be7a3",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/63bfe88d96410f79/assets/stitching_web_hi.webp",
+  "bytes": 12494
+ },
+ {
+  "path": "assets/thumb-badge-r12.webp",
+  "sha256": "42b64964220286f9a3d28e5cfebe98169d47753753cea7c7a0481f68a9020d7f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/42b64964220286f9/assets/thumb-badge-r12.webp",
+  "bytes": 938982
+ },
+ {
+  "path": "assets/thumb-scott-r26/back1.webp",
+  "sha256": "f507b51ca16a47e146a57ce830e44dbf3ef95d8359595bf1ba8337d2856c2fc0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f507b51ca16a47e1/assets/thumb-scott-r26/back1.webp",
+  "bytes": 16404
+ },
+ {
+  "path": "assets/thumb-scott-r26/back2.webp",
+  "sha256": "bbfdb890a0db49303e1535dc2ab2cf25c3c317bd62cafa7d2f237238a062de8a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/bbfdb890a0db4930/assets/thumb-scott-r26/back2.webp",
+  "bytes": 18118
+ },
+ {
+  "path": "assets/thumb-scott-r26/back3.webp",
+  "sha256": "7798d1b5455842b537e81fc7eea9acbc3a5132ac28bc5cdae62bc87049beff94",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7798d1b5455842b5/assets/thumb-scott-r26/back3.webp",
+  "bytes": 4062
+ },
+ {
+  "path": "assets/thumb-scott-r26/belt.webp",
+  "sha256": "f0f34031381dd97b974ef96b0a813e2b9d050dc13035675d768071184c1b4602",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f0f34031381dd97b/assets/thumb-scott-r26/belt.webp",
+  "bytes": 3768
+ },
+ {
+  "path": "assets/thumb-scott-r26/binding.webp",
+  "sha256": "5daa84c23368343a9d5de8254fc001638235a85efe66e8e4f25f1dae7ef0b48b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5daa84c23368343a/assets/thumb-scott-r26/binding.webp",
+  "bytes": 5824
+ },
+ {
+  "path": "assets/thumb-scott-r26/empty.webp",
+  "sha256": "506c11ae9ea45d25badd5a9a34354c6ba1d0ffd18dd16994f213d58265cdede0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/506c11ae9ea45d25/assets/thumb-scott-r26/empty.webp",
+  "bytes": 78
+ },
+ {
+  "path": "assets/thumb-scott-r26/idmap.png",
+  "sha256": "b6ea64106c8dc7c536184f8ca075414d8b4584245559dbbb52b538237c5d53db",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b6ea64106c8dc7c5/assets/thumb-scott-r26/idmap.png",
+  "bytes": 31042
+ },
+ {
+  "path": "assets/thumb-scott-r26/laces.webp",
+  "sha256": "d6ae0a870aa6b92e3e361065b253eac14f8c3b6baa47f2ea3bfe543234cf89f3",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d6ae0a870aa6b92e/assets/thumb-scott-r26/laces.webp",
+  "bytes": 54562
+ },
+ {
+  "path": "assets/thumb-scott-r26/palm.webp",
+  "sha256": "ed6e0f33ae58fad406de7582fd05d9a28e22e724d0ee7837980e5edd0759a8fc",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/ed6e0f33ae58fad4/assets/thumb-scott-r26/palm.webp",
+  "bytes": 4110
+ },
+ {
+  "path": "assets/thumb-scott-r26/stitching.webp",
+  "sha256": "92385a0bd9ce8b6dd0919c7ee0a1cb819790f00d5b08e1df5b837acd6a65940e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/92385a0bd9ce8b6d/assets/thumb-scott-r26/stitching.webp",
+  "bytes": 32754
+ },
+ {
+  "path": "assets/thumb-scott-r26/thumb_loops.webp",
+  "sha256": "0209b92ab74fc13b733c0d63dbb6528d962dea49c7d0de75a66c247586eb6098",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0209b92ab74fc13b/assets/thumb-scott-r26/thumb_loops.webp",
+  "bytes": 9614
+ },
+ {
+  "path": "assets/thumb-scott-r26/web.webp",
+  "sha256": "a223358fbda0a92b1fe2a605a76add6b7472402b1f8543aaf9571c8485fc4dbe",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a223358fbda0a92b/assets/thumb-scott-r26/web.webp",
+  "bytes": 30848
+ },
+ {
+  "path": "assets/thumb-scott-r26/welting.webp",
+  "sha256": "6ad35d2abbeae19cedc5995602a6a43628f1bef5df3560338cbd5679c9ac25eb",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/6ad35d2abbeae19c/assets/thumb-scott-r26/welting.webp",
+  "bytes": 7354
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/closed-diamond-net-laces.webp",
+  "sha256": "9fb0dcca86d43ede71d922f21baa4b3940c39bd4412a95230a21a7ad61f1410d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9fb0dcca86d43ede/assets/thumb-web-estimate-r01/closed-diamond-net-laces.webp",
+  "bytes": 46770
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/closed-diamond-net-leather.webp",
+  "sha256": "548f58dfedb331de0f10b1dd1ebe261db22fcf861d238cb4f535428816eab663",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/548f58dfedb331de/assets/thumb-web-estimate-r01/closed-diamond-net-leather.webp",
+  "bytes": 49758
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/closed-diamond-net-stitching.webp",
+  "sha256": "bdc53562406a0e27181dfbd09b9eb456b07905fb5ebaae5b4c2a34bbe92f5962",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/bdc53562406a0e27/assets/thumb-web-estimate-r01/closed-diamond-net-stitching.webp",
+  "bytes": 37044
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/em-rocket-laces.webp",
+  "sha256": "83796db212dc87d85edbc2b6909afbe987033552f45098275d762a2bb27f768a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/83796db212dc87d8/assets/thumb-web-estimate-r01/em-rocket-laces.webp",
+  "bytes": 49198
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/em-rocket-leather.webp",
+  "sha256": "13d34c62e89ec4ee97942f187fa3690fe9999030234bbd6ee12c81dcb7455106",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/13d34c62e89ec4ee/assets/thumb-web-estimate-r01/em-rocket-leather.webp",
+  "bytes": 49822
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/em-rocket-stitching.webp",
+  "sha256": "c91a1098a6c0120451ee271c34c32728bd25f3992ad505a21b15bb6f8711690a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c91a1098a6c01204/assets/thumb-web-estimate-r01/em-rocket-stitching.webp",
+  "bytes": 30890
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/h-ties.webp",
+  "sha256": "b7dbb52509de205abebaf360d6ce705cccf677469e4c264b58627467be27be54",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b7dbb52509de205a/assets/thumb-web-estimate-r01/h-ties.webp",
+  "bytes": 636
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/heal-back2.webp",
+  "sha256": "1ea796e547947fa49723afba9f56e112a0e078e02f3ea66dec74cf4d04fd6efe",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1ea796e547947fa4/assets/thumb-web-estimate-r01/heal-back2.webp",
+  "bytes": 1132
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/heal-back3.webp",
+  "sha256": "1ef4963949d6c0fc2af08c9e25a9f1bf79513607647c7c946a899b1fb47660be",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1ef4963949d6c0fc/assets/thumb-web-estimate-r01/heal-back3.webp",
+  "bytes": 1336
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/heal-palm.webp",
+  "sha256": "8a23c8fdb1a64ed6595e1896d5c73688d6ed47d48bc214b02cade6170e1bc72b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8a23c8fdb1a64ed6/assets/thumb-web-estimate-r01/heal-palm.webp",
+  "bytes": 100
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/modified-trapeze-laces.webp",
+  "sha256": "262e1ae015679df3b018ded5f7942d005adfda7bd6168e8ad64a3654fb263594",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/262e1ae015679df3/assets/thumb-web-estimate-r01/modified-trapeze-laces.webp",
+  "bytes": 71006
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/modified-trapeze-leather.webp",
+  "sha256": "b1ec700d09cf73605e483e0b177dbc5b44e79daee60a03a617d7ab2c714ebf79",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b1ec700d09cf7360/assets/thumb-web-estimate-r01/modified-trapeze-leather.webp",
+  "bytes": 61254
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/modified-trapeze-stitching.webp",
+  "sha256": "259c69d4f61b6c6e88951c3697c0186cf3d3a2734fcf501d5ecba788d7125ffc",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/259c69d4f61b6c6e/assets/thumb-web-estimate-r01/modified-trapeze-stitching.webp",
+  "bytes": 22150
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/smk-leather.webp",
+  "sha256": "7bf89aa57023bdbd700fd98c0b83729e0ee13640c79828610abdc7f16775e59d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7bf89aa57023bdbd/assets/thumb-web-estimate-r01/smk-leather.webp",
+  "bytes": 50912
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/smk-stitching.webp",
+  "sha256": "1ab845642b9b08410c147279b7d4f33650e13935d1a82298b32796732b9494e3",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1ab845642b9b0841/assets/thumb-web-estimate-r01/smk-stitching.webp",
+  "bytes": 72084
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/smlee-leather.webp",
+  "sha256": "42d1ecfa523a9dc47eeaa1a58cb0daa19aaab8d0c8c0f6d5b60bedce2965b262",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/42d1ecfa523a9dc4/assets/thumb-web-estimate-r01/smlee-leather.webp",
+  "bytes": 50788
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/smlee-stitching.webp",
+  "sha256": "5d7b494e47aba5dae5fcf2e936ff4c28a558ca7b1cdb3897897eca2c42d22dc3",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/5d7b494e47aba5da/assets/thumb-web-estimate-r01/smlee-stitching.webp",
+  "bytes": 54256
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/spiral-i-laces.webp",
+  "sha256": "2732624944f9b08f7453e48cf26765aa840fe4e7e12272b1ec95c2c7e2667563",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2732624944f9b08f/assets/thumb-web-estimate-r01/spiral-i-laces.webp",
+  "bytes": 13538
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/spiral-i-leather.webp",
+  "sha256": "81304cd54755f14447ac1957374defe63a19a5972b8be7a5893a48e555ce2b49",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/81304cd54755f144/assets/thumb-web-estimate-r01/spiral-i-leather.webp",
+  "bytes": 82240
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/spiral-i-stitching.webp",
+  "sha256": "0df41d39afb516f2bce5894b3b2f01b78e814c89ca85f39f83ddc6c8a96c6271",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0df41d39afb516f2/assets/thumb-web-estimate-r01/spiral-i-stitching.webp",
+  "bytes": 14290
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/spiral-i-support.webp",
+  "sha256": "c99d1c2b68fa2d021c7423b9c85a592d9353ce1dd3b6604482511cb41c918cbc",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c99d1c2b68fa2d02/assets/thumb-web-estimate-r01/spiral-i-support.webp",
+  "bytes": 9144
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/standard-i-laces.webp",
+  "sha256": "b61b92d957f6815b1651139b8e4900ae15b16fd789f78d50317fa9670b0d496b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b61b92d957f6815b/assets/thumb-web-estimate-r01/standard-i-laces.webp",
+  "bytes": 19462
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/standard-i-leather.webp",
+  "sha256": "6de674d3d9106167044d64aae55beb1e8e832817a4d400e966f3d12acdad9a3f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/6de674d3d9106167/assets/thumb-web-estimate-r01/standard-i-leather.webp",
+  "bytes": 72722
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/standard-i-stitching.webp",
+  "sha256": "8a87dd4ef354ad3675460ee94ed014c03f6cf026dd65e5f388d095c48aa3f6da",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8a87dd4ef354ad36/assets/thumb-web-estimate-r01/standard-i-stitching.webp",
+  "bytes": 15004
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/standard-i-support.webp",
+  "sha256": "8efe50bf0ae2f5111706af835d54442ec2fab971666f9da312125d9dab154646",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8efe50bf0ae2f511/assets/thumb-web-estimate-r01/standard-i-support.webp",
+  "bytes": 10784
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/trapeze-laces.webp",
+  "sha256": "939142fc7d76b141c6138fad73afdd70beb7f870b6fe49c85b37ffd94b2814e8",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/939142fc7d76b141/assets/thumb-web-estimate-r01/trapeze-laces.webp",
+  "bytes": 89430
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/trapeze-leather.webp",
+  "sha256": "ff1f54c22152d47df59caa38b4423875c232464b62c977403760bc302ea0e7c0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/ff1f54c22152d47d/assets/thumb-web-estimate-r01/trapeze-leather.webp",
+  "bytes": 62300
+ },
+ {
+  "path": "assets/thumb-web-estimate-r01/trapeze-stitching.webp",
+  "sha256": "affb9284631592e86942f02669681bdfa4d98d2dae3192d0c6db4880a6deda1e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/affb9284631592e8/assets/thumb-web-estimate-r01/trapeze-stitching.webp",
+  "bytes": 9558
+ },
+ {
+  "path": "assets/web-precision-r01/back/approved_h_laces.png",
+  "sha256": "05ced8c039ccb941ed5e3d2a03f515eb719813c3892945a1535a7ff996b1ae32",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/05ced8c039ccb941/assets/web-precision-r01/back/approved_h_laces.png",
+  "bytes": 367892
+ },
+ {
+  "path": "assets/web-precision-r01/back/approved_h_web.png",
+  "sha256": "7571d85ff0c9b27236e6fc6e08bb1556f85a2a6fb7062d4ba1841d1df236417a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7571d85ff0c9b272/assets/web-precision-r01/back/approved_h_web.png",
+  "bytes": 369791
+ },
+ {
+  "path": "assets/web-precision-r01/back/approved_standard_laces.png",
+  "sha256": "c6b065b9117d41dd050fefc8112b57851a94c4d4413e2b5225664c89c7f1d96e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c6b065b9117d41dd/assets/web-precision-r01/back/approved_standard_laces.png",
+  "bytes": 59345
+ },
+ {
+  "path": "assets/web-precision-r01/back/approved_standard_laces_hi.png",
+  "sha256": "021c9a4af71781b0d5c9ad4761f1059bd9aaafac3e29ab4dfe3b7da0e58e641f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/021c9a4af71781b0/assets/web-precision-r01/back/approved_standard_laces_hi.png",
+  "bytes": 47475
+ },
+ {
+  "path": "assets/web-precision-r01/back/approved_standard_web.png",
+  "sha256": "1fa96561d90c3bcccc72b4131a8bdaa9f5acc583bfa105d6f4a2315aa2ae0665",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1fa96561d90c3bcc/assets/web-precision-r01/back/approved_standard_web.png",
+  "bytes": 77613
+ },
+ {
+  "path": "assets/web-precision-r01/back/approved_standard_web_hi.png",
+  "sha256": "a1142c4249f994cdbc97b264f7e0ef337041a3c3ae8c6149cfde38c698d3438f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/a1142c4249f994cd/assets/web-precision-r01/back/approved_standard_web_hi.png",
+  "bytes": 67582
+ },
+ {
+  "path": "assets/web-precision-r01/back/laceweb_closed-diamond-net.png",
+  "sha256": "2fd8c31f3a1318f57562df1aabb8637acddc42f8409c629a9f3929b3bef43395",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2fd8c31f3a1318f5/assets/web-precision-r01/back/laceweb_closed-diamond-net.png",
+  "bytes": 83372
+ },
+ {
+  "path": "assets/web-precision-r01/back/laceweb_closed-diamond-net_hi.png",
+  "sha256": "d336b896ab69aae2908830ab8997334a61efe1174474d975ca4eccaeb4f1fdf7",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d336b896ab69aae2/assets/web-precision-r01/back/laceweb_closed-diamond-net_hi.png",
+  "bytes": 77233
+ },
+ {
+  "path": "assets/web-precision-r01/back/laceweb_em-rocket.png",
+  "sha256": "76cd58cd88c002cc1caf8c4797fc28699c20a4ddfe4e6958e26ebe4a3a8410f0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/76cd58cd88c002cc/assets/web-precision-r01/back/laceweb_em-rocket.png",
+  "bytes": 84293
+ },
+ {
+  "path": "assets/web-precision-r01/back/laceweb_em-rocket_hi.png",
+  "sha256": "76df2f5798d181edbbf3174a01be3487c427487cc60b84266db796e889d3164d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/76df2f5798d181ed/assets/web-precision-r01/back/laceweb_em-rocket_hi.png",
+  "bytes": 75258
+ },
+ {
+  "path": "assets/web-precision-r01/back/laceweb_modified-trapeze.png",
+  "sha256": "feb8263a9cc1e78aa37badb1bcc6b592adc870e47b43e6cf5798c983b5acccb7",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/feb8263a9cc1e78a/assets/web-precision-r01/back/laceweb_modified-trapeze.png",
+  "bytes": 149693
+ },
+ {
+  "path": "assets/web-precision-r01/back/laceweb_modified-trapeze_hi.png",
+  "sha256": "64a37fc2cacf5c84fe4addba5dc25333dbd9b3c829f3998107a72987f2c49f03",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/64a37fc2cacf5c84/assets/web-precision-r01/back/laceweb_modified-trapeze_hi.png",
+  "bytes": 87933
+ },
+ {
+  "path": "assets/web-precision-r01/back/laceweb_smlee.png",
+  "sha256": "3d1d9a90aa2d589ec036227600a6a077df4e4dd8dcc965126ae7145f437530aa",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/3d1d9a90aa2d589e/assets/web-precision-r01/back/laceweb_smlee.png",
+  "bytes": 84417
+ },
+ {
+  "path": "assets/web-precision-r01/back/laceweb_smlee_hi.png",
+  "sha256": "d3622bc70c37e025a187696e890896ab49cdef52ee4247dd619de5c32e7d6e9f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/d3622bc70c37e025/assets/web-precision-r01/back/laceweb_smlee_hi.png",
+  "bytes": 75615
+ },
+ {
+  "path": "assets/web-precision-r01/back/laceweb_spiral-i.png",
+  "sha256": "c267279884283e2879d358da32dc8d5e4b5b3288c339f905ba68c60027f518cb",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c267279884283e28/assets/web-precision-r01/back/laceweb_spiral-i.png",
+  "bytes": 105201
+ },
+ {
+  "path": "assets/web-precision-r01/back/laceweb_spiral-i_hi.png",
+  "sha256": "0d56ac1ff5a8103786ca8db5c36108e621233ebca244059c79ac52e2e1529b55",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0d56ac1ff5a81037/assets/web-precision-r01/back/laceweb_spiral-i_hi.png",
+  "bytes": 102427
+ },
+ {
+  "path": "assets/web-precision-r01/back/laceweb_trapeze.png",
+  "sha256": "bcc0220bec1214f436e6799acab70bc939513d4be8394b95552a417c4d038a69",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/bcc0220bec1214f4/assets/web-precision-r01/back/laceweb_trapeze.png",
+  "bytes": 152901
+ },
+ {
+  "path": "assets/web-precision-r01/back/precision_h_stitching.png",
+  "sha256": "fdd6b3f28758f3470579acc52f7cd810cfea4ac4d517bf4a8c5f4c949ce22fd9",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/fdd6b3f28758f347/assets/web-precision-r01/back/precision_h_stitching.png",
+  "bytes": 31751
+ },
+ {
+  "path": "assets/web-precision-r01/back/smk_body_stitching.png",
+  "sha256": "f7311bb46f34c09509efb05a3c1d42cd47f689a8611b74a8536858b10e67b141",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f7311bb46f34c095/assets/web-precision-r01/back/smk_body_stitching.png",
+  "bytes": 18506
+ },
+ {
+  "path": "assets/web-precision-r01/back/smk_body_stitching_hi.png",
+  "sha256": "bd6604b311b9f2b92f03ca3fa46bd9e4955babc4b72f75470fa98b93aaa1262f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/bd6604b311b9f2b9/assets/web-precision-r01/back/smk_body_stitching_hi.png",
+  "bytes": 6412
+ },
+ {
+  "path": "assets/web-precision-r01/back/smk_clean_laces.png",
+  "sha256": "cc67f9dbc3933b0b728f1060c55e24f8e48ac51cfa59a4a2a0cad783614b01c9",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/cc67f9dbc3933b0b/assets/web-precision-r01/back/smk_clean_laces.png",
+  "bytes": 40059
+ },
+ {
+  "path": "assets/web-precision-r01/back/smk_clean_laces_hi.png",
+  "sha256": "c49c35d6d98534099ae144823c3a638b4fa78b5ecbfcff04b90d01743d369e61",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c49c35d6d9853409/assets/web-precision-r01/back/smk_clean_laces_hi.png",
+  "bytes": 36877
+ },
+ {
+  "path": "assets/web-precision-r01/back/stitching.png",
+  "sha256": "c4ef5b8b6b34cfeeef974db3393a7cb59a1056e22763557955515f6ac2a63a0e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/c4ef5b8b6b34cfee/assets/web-precision-r01/back/stitching.png",
+  "bytes": 18448
+ },
+ {
+  "path": "assets/web-precision-r01/back/stitching_hi.png",
+  "sha256": "bd6604b311b9f2b92f03ca3fa46bd9e4955babc4b72f75470fa98b93aaa1262f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/bd6604b311b9f2b9/assets/web-precision-r01/back/stitching_hi.png",
+  "bytes": 6412
+ },
+ {
+  "path": "assets/web-precision-r01/back/web_closed-diamond-net.png",
+  "sha256": "2c86315478e3164d73add88251433cc5e739aa4ec7135bc4c1cd1877c11d83eb",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2c86315478e3164d/assets/web-precision-r01/back/web_closed-diamond-net.png",
+  "bytes": 118733
+ },
+ {
+  "path": "assets/web-precision-r01/back/web_closed-diamond-net_hi.png",
+  "sha256": "514ef971b9cc5b5e8abfd9260d9fa229beedcd5b44d118cf9071402f9884bbfd",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/514ef971b9cc5b5e/assets/web-precision-r01/back/web_closed-diamond-net_hi.png",
+  "bytes": 82801
+ },
+ {
+  "path": "assets/web-precision-r01/back/web_em-rocket.png",
+  "sha256": "dddc6164ba4481a95999faa331da15368d605a48f801e49589f667e02738ac52",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dddc6164ba4481a9/assets/web-precision-r01/back/web_em-rocket.png",
+  "bytes": 131678
+ },
+ {
+  "path": "assets/web-precision-r01/back/web_em-rocket_hi.png",
+  "sha256": "fce0ba2dd72bbe6279ef558b98592946dc93244cd746748f7d005f60b9f107b8",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/fce0ba2dd72bbe62/assets/web-precision-r01/back/web_em-rocket_hi.png",
+  "bytes": 86122
+ },
+ {
+  "path": "assets/web-precision-r01/back/web_modified-trapeze.png",
+  "sha256": "86e5534853a0a0c1dcc7312b1e30e5b6c0085c67c5dafaf02242c56bf17fef4b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/86e5534853a0a0c1/assets/web-precision-r01/back/web_modified-trapeze.png",
+  "bytes": 78004
+ },
+ {
+  "path": "assets/web-precision-r01/back/web_modified-trapeze_hi.png",
+  "sha256": "1b0c813956044cfbf381327c1880385efa617ee825d250b0d67dd4ce26ec6264",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/1b0c813956044cfb/assets/web-precision-r01/back/web_modified-trapeze_hi.png",
+  "bytes": 54570
+ },
+ {
+  "path": "assets/web-precision-r01/back/web_smlee.png",
+  "sha256": "7e69b98d0ea72fa35ce85c6a58ee1286105916734210d5f5719761668127b970",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/7e69b98d0ea72fa3/assets/web-precision-r01/back/web_smlee.png",
+  "bytes": 153011
+ },
+ {
+  "path": "assets/web-precision-r01/back/web_smlee_hi.png",
+  "sha256": "bc27ba472e89f707fe78ee600c9cfd4b5cc5d26615c84f44881d5e057e78409b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/bc27ba472e89f707/assets/web-precision-r01/back/web_smlee_hi.png",
+  "bytes": 98103
+ },
+ {
+  "path": "assets/web-precision-r01/back/web_spiral-i.png",
+  "sha256": "9acaf050471422e6246e949116ae7d81dab1c2f2e973c72e8043d279a90695e6",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9acaf050471422e6/assets/web-precision-r01/back/web_spiral-i.png",
+  "bytes": 95261
+ },
+ {
+  "path": "assets/web-precision-r01/back/web_spiral-i_hi.png",
+  "sha256": "04f60efd6e6afd667c2093b60e1b3612db5a429d3c0c5f4d697eed9bb64accb0",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/04f60efd6e6afd66/assets/web-precision-r01/back/web_spiral-i_hi.png",
+  "bytes": 71489
+ },
+ {
+  "path": "assets/web-precision-r01/back/web_trapeze.png",
+  "sha256": "9a59895e771700e233bf46104665500cc1d3e499176d9eea260d5bce734a13d2",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9a59895e771700e2/assets/web-precision-r01/back/web_trapeze.png",
+  "bytes": 52026
+ },
+ {
+  "path": "assets/web-precision-r01/back/web_trapeze_hi.png",
+  "sha256": "487fd7ada563558960f5159cd6512d654c6e571b39ff8f42b02abb5211d12ee9",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/487fd7ada5635589/assets/web-precision-r01/back/web_trapeze_hi.png",
+  "bytes": 36841
+ },
+ {
+  "path": "assets/web-refinement-r03/palm-round-stamp.svg",
+  "sha256": "52ba9739660d563119f50ddd54c4d05161ec913c07647ed4b8ae4438c4b587de",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/52ba9739660d5631/assets/web-refinement-r03/palm-round-stamp.svg",
+  "bytes": 14665
+ },
+ {
+  "path": "assets/web-refinement-r03/palm-ssk-stamp.svg",
+  "sha256": "ec2c21c211d019e7a2b58f206db14980742b025e90f21bd56cb425fdf24b31fa",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/ec2c21c211d019e7/assets/web-refinement-r03/palm-ssk-stamp.svg",
+  "bytes": 8305
+ },
+ {
+  "path": "assets/web-refinement-r03/trapeze-hd-cut.png",
+  "sha256": "e6b3c417cb52cf0996687a4c3a567a75d72bc71227796b11d9f9acf29db4ae1e",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e6b3c417cb52cf09/assets/web-refinement-r03/trapeze-hd-cut.png",
+  "bytes": 7788
+ },
+ {
+  "path": "assets/web-refinement-r03/trapeze-hd-laces.png",
+  "sha256": "2cd4f3f0e41ae79b7eed5c59aa48585c8430c7150277abe04211ff9099ec5026",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/2cd4f3f0e41ae79b/assets/web-refinement-r03/trapeze-hd-laces.png",
+  "bytes": 135559
+ },
+ {
+  "path": "assets/web-refinement-r03/trapeze-hd-palm.png",
+  "sha256": "b51f48f3a11daa8d34cade1933d9107f6fb2ea8f41fd64992c9b8e150b5d1ad9",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b51f48f3a11daa8d/assets/web-refinement-r03/trapeze-hd-palm.png",
+  "bytes": 8832
+ },
+ {
+  "path": "assets/web-refinement-r03/trapeze-hd-web.png",
+  "sha256": "0edb5e4fd9a42979fa75f4b979b413f511ed44146c74e12953fff64bde4ad84f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/0edb5e4fd9a42979/assets/web-refinement-r03/trapeze-hd-web.png",
+  "bytes": 83647
+ },
+ {
+  "path": "assets/web.webp",
+  "sha256": "f6ed3d8e99ae34b56b1d9c6aeef037a1a76a0c77a8f2bc55a12718eb9be82387",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f6ed3d8e99ae34b5/assets/web.webp",
+  "bytes": 23144
+ },
+ {
+  "path": "assets/web_cut.webp",
+  "sha256": "6c7a7a8be8c7ede4beb698625cb860cc5ac9b56a36774baedba7044912403843",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/6c7a7a8be8c7ede4/assets/web_cut.webp",
+  "bytes": 1552
+ },
+ {
+  "path": "assets/web_hi.webp",
+  "sha256": "6d710f6b5f50eb9644c4033f2739d94b4c604cf38ddd26c44cf8daaa17b3e8ec",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/6d710f6b5f50eb96/assets/web_hi.webp",
+  "bytes": 18498
+ },
+ {
+  "path": "assets/web_smk.webp",
+  "sha256": "ef1db5d00bf6116d0a3309a7f1291b5a4a85095e2fe36c58edd2dc53dbffc8f1",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/ef1db5d00bf6116d/assets/web_smk.webp",
+  "bytes": 17380
+ },
+ {
+  "path": "assets/web_smk_hi.webp",
+  "sha256": "8fa75b02741de40a2caf3b1fb5d5e19051dc681cac85f1a7b6a8b0aceacf9b75",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/8fa75b02741de40a/assets/web_smk_hi.webp",
+  "bytes": 11848
+ },
+ {
+  "path": "assets/web_standard-i.webp",
+  "sha256": "89e89835418845339f2979e0b55b0ec9dc3fb030e67225ce2a38f7e4f024e97f",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/89e8983541884533/assets/web_standard-i.webp",
+  "bytes": 16016
+ },
+ {
+  "path": "assets/web_standard-i_hi.webp",
+  "sha256": "b3ad518aa2f6dbba83a3df5070a16a2e97ea680eac2426fa088670a57e213863",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b3ad518aa2f6dbba/assets/web_standard-i_hi.webp",
+  "bytes": 9472
+ },
+ {
+  "path": "assets/webfinger_modified-trapeze.webp",
+  "sha256": "9cbe61fd7abc79379cf93b7e1e9797cb221c1c1b8e0624fd70973624ed33ff9b",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/9cbe61fd7abc7937/assets/webfinger_modified-trapeze.webp",
+  "bytes": 7490
+ },
+ {
+  "path": "assets/webfinger_modified-trapeze_hi.webp",
+  "sha256": "668ed8da5e7e00b91ece16246db702c945fb3a4bd5e60f9d61f7cb144d631d02",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/668ed8da5e7e00b9/assets/webfinger_modified-trapeze_hi.webp",
+  "bytes": 5304
+ },
+ {
+  "path": "assets/webfinger_smlee.webp",
+  "sha256": "e61ae69798078c7cbbfa4b7e9d06bec38ff32ee76850dc01dcd505103d6deb0a",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/e61ae69798078c7c/assets/webfinger_smlee.webp",
+  "bytes": 9510
+ },
+ {
+  "path": "assets/webfinger_smlee_hi.webp",
+  "sha256": "f8c42a01b3cf499dfae6583c86aa98a19b3b333972e206c24119b3cceb9b0d94",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/f8c42a01b3cf499d/assets/webfinger_smlee_hi.webp",
+  "bytes": 9040
+ },
+ {
+  "path": "assets/webfinger_trapeze.webp",
+  "sha256": "dc316ec75cbe4cd476481bb6ef93dc2efb43613df4f0d6cbea81d8e95e6b4b76",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/dc316ec75cbe4cd4/assets/webfinger_trapeze.webp",
+  "bytes": 11348
+ },
+ {
+  "path": "assets/webfinger_trapeze_hi.webp",
+  "sha256": "6b1f5a435d38402af1601ff07445f2987c292222399853875719c0118ee91b7d",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/6b1f5a435d38402a/assets/webfinger_trapeze_hi.webp",
+  "bytes": 8456
+ },
+ {
+  "path": "assets/welt_index.webp",
+  "sha256": "b770c50b55651ffeffae1bfeb64e5685e1e2635985dadf1d8487401b4b111924",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/b770c50b55651ffe/assets/welt_index.webp",
+  "bytes": 6860
+ },
+ {
+  "path": "assets/welting_hi.webp",
+  "sha256": "4632bbcebe221cf4792261ada31e20104edf77872eaa5f8ba7b5b853b7809036",
+  "url": "https://ssk-assets.b-cdn.net/handschoen/4632bbcebe221cf4/assets/welting_hi.webp",
+  "bytes": 34782
+ }
 ]

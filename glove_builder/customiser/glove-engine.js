@@ -365,6 +365,11 @@ export function assetURL(src) {
   if (nonce) url += (url.includes('?') ? '&' : '?') + 'bench=' + encodeURIComponent(nonce);
   return url;
 }
+// The central file store (scripts/host_artwork.py) keeps each file under its
+// content hash and its own path. The copy of this site on GitHub Pages serves
+// the same path, so it stands in when the store does not answer.
+const STORE = /^https:\/\/(?:ssk-assets\.b-cdn\.net|assets\.sskeurope\.com)\/handschoen\/[0-9a-f]{16}\//;
+export const backupURL = src => STORE.test(src) ? src.replace(STORE, 'https://scottprins32-hub.github.io/ssk-glove-demo/') : null;
 const imagePacks = new Map();
 async function packedBytes(source, priority = 'auto') {
   const entry = window.__SSK_IMAGE_PACKS__?.[source];
@@ -395,13 +400,15 @@ async function packedImage(source, priority = 'auto') {
 async function originalBytes(source) {
   const part = await packedBytes(source).catch(() => null);
   if (part) return part.bytes;
-  const response = await fetch(assetURL(source));
-  if (!response.ok) throw new Error('Image could not be loaded');
+  let response = await fetch(assetURL(source)).catch(() => null);
+  if (!response?.ok && backupURL(source)) response = await fetch(backupURL(source)).catch(() => null);
+  if (!response?.ok) throw new Error('Image could not be loaded');
   return response.arrayBuffer();
 }
 function decodeImage(source, priority = 'auto') {
   const src = assetURL(source);
   if (!decodedImages.has(src)) decodedImages.set(src, new Promise((resolve, reject) => {
+    let backup = backupURL(source);
     const start = packed => {
     const im = new Image(); im.fetchPriority = priority;
     // Hosted artwork must remain exportable from the glove canvas.
@@ -410,6 +417,7 @@ function decodeImage(source, priority = 'auto') {
     im.onload = () => { release(); resolve(im); };
     im.onerror = () => {
       if (packed) { release(); packed = null; im.src = src; }
+      else if (backup) { im.src = backup; backup = null; }
       else { decodedImages.delete(src); reject(new Error('Image could not be loaded')); }
     };
     im.src = packed || src;

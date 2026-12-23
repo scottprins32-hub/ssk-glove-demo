@@ -42,6 +42,23 @@ This does not require entities, functions, agents, a backend deploy or AI builde
 credits. Check the hosted changed files against the manifest and open the four
 H-web views after release. Preserve the last reviewed package for rollback.
 
+## Pictures in the central file store
+
+The pictures of the four views are served from SSK's own file store (Bunny, zone
+`ssk-assets`, folder `handschoen`), so that they no longer count towards the 50 MB
+and arrive byte for byte. `base44/hosted-artwork.json` lists them; the build links
+those and packages the rest. The image packages, starter pictures, fonts and
+interface pictures stay in the package.
+
+After adding or changing a picture of a view, run `python3 scripts/host_artwork.py`
+and commit the registry. The build stops when a listed picture differs from its
+source. An address contains the hash of its file, so files in the store never
+change; keep old ones, because an earlier release may still use them.
+
+When the store does not answer, the page takes the same path from the copy on
+GitHub Pages. 49 pictures used to be in Base44's own media store; leave those
+files there for rollback.
+
 ## Existing designs and hosts
 
 Drafts are saved per browser origin. Keep GitHub Pages available so existing

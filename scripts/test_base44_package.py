@@ -97,7 +97,7 @@ class PackageTests(unittest.TestCase):
 
     def test_hosted_artwork_keeps_original_bytes_and_rewrites_only_package(self):
         local='assets/layer.webp'; path=self.source/local
-        original=path.read_bytes(); row={'path':local,'sha256':hashlib.sha256(original).hexdigest(),'url':build.ARTWORK_PREFIX+'verified.webp'}
+        original=path.read_bytes(); sha=hashlib.sha256(original).hexdigest();row={'path':local,'sha256':sha,'url':build.artwork_url(local,sha)}
         registry=self.root/'hosted.json';registry.write_text(json.dumps([row]))
         with patch.object(build,'HOSTED_ARTWORK',registry):
             build.stage_hosted_artwork(self.source)
@@ -111,7 +111,7 @@ class PackageTests(unittest.TestCase):
         import sys
         sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
         from version_site import version_site
-        local='assets/layer.webp';row={'path':local,'sha256':hashlib.sha256((self.source/local).read_bytes()).hexdigest(),'url':build.ARTWORK_PREFIX+'verified.webp'}
+        local='assets/layer.webp';sha=hashlib.sha256((self.source/local).read_bytes()).hexdigest();row={'path':local,'sha256':sha,'url':build.artwork_url(local,sha)}
         registry=self.root/'hosted.json';registry.write_text(json.dumps([row]))
         with patch.object(build,'HOSTED_ARTWORK',registry):build.stage_hosted_artwork(self.source)
         versions=version_site(self.source)
@@ -147,15 +147,16 @@ class PackageTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):build.guard_unknown_routes(self.source)
 
     def test_changed_hosted_source_is_rejected_before_rewriting(self):
-        registry=self.root/'hosted.json';registry.write_text(json.dumps([{'path':'assets/layer.webp','sha256':'0'*64,'url':build.ARTWORK_PREFIX+'verified.webp'}]))
+        registry=self.root/'hosted.json';registry.write_text(json.dumps([{'path':'assets/layer.webp','sha256':'0'*64,'url':build.artwork_url('assets/layer.webp','0'*64)}]))
         original=(self.source/'assets/glove-data.json').read_bytes()
         with patch.object(build,'HOSTED_ARTWORK',registry):
             with self.assertRaisesRegex(ValueError,'differs from source'):build.stage_hosted_artwork(self.source)
         self.assertEqual((self.source/'assets/glove-data.json').read_bytes(),original)
 
     def test_hosted_artwork_rejects_another_host_or_app(self):
-        for url in ['https://example.com/logo.webp',build.ARTWORK_PREFIX+'../private.webp',build.ARTWORK_PREFIX+'image.webp?token=bad']:
-            registry=self.root/'hosted.json';registry.write_text(json.dumps([{'url':url}]))
+        path,sha='assets/layer.webp','a'*64
+        for path,url in [(path,'https://example.com/logo.webp'),(path,build.artwork_url(path,'b'*64)),(path,build.artwork_url(path,sha)+'?token=bad'),('../private.webp',build.artwork_url('../private.webp',sha))]:
+            registry=self.root/'hosted.json';registry.write_text(json.dumps([{'path':path,'sha256':sha,'url':url}]))
             with patch.object(build,'HOSTED_ARTWORK',registry):
                 with self.assertRaisesRegex(ValueError,'Untrusted'):build.hosted_artwork()
 

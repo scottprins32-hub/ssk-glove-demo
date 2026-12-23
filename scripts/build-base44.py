@@ -30,14 +30,18 @@ ENTRY_FILES = ('index.html', 'app.js', 'glove-engine.js', 'fitted-web.js', 'glov
 # Badge thumbnails are picked from the registered options in dependencies().
 FOLDERS = ('ds', 'assets/ui', 'assets/form', 'assets/ref', 'assets/flags', 'assets/starters')
 HOSTED_ARTWORK = ROOT / 'base44' / 'hosted-artwork.json'
-ARTWORK_PREFIX = 'https://base44.app/api/apps/6acecad7d76f2c87da8db964/files/mp/public/6acecad7d76f2c87da8db964/'
+# SSK's central file store; scripts/host_artwork.py uploads to it and writes the registry.
+ARTWORK_PREFIX = 'https://ssk-assets.b-cdn.net/handschoen/'
+
+def artwork_url(path, sha256):
+    # The hash makes an address permanent; the path lets the page find the same file on GitHub Pages.
+    return ARTWORK_PREFIX + sha256[:16] + '/' + path
 
 def hosted_artwork():
     if not HOSTED_ARTWORK.is_file(): return []
     rows = json.loads(HOSTED_ARTWORK.read_text())
     for row in rows:
-        url = row['url']
-        if not url.startswith(ARTWORK_PREFIX) or '/' in url[len(ARTWORK_PREFIX):] or urlparse(url).query or urlparse(url).fragment:
+        if '..' in row['path'] or urlparse(row['url']).query or row['url'] != artwork_url(row['path'], row['sha256']):
             raise ValueError('Untrusted hosted artwork URL')
     return rows
 
@@ -47,13 +51,16 @@ def stage_hosted_artwork(source):
     for row in rows:
         path = (source / row['path']).resolve()
         if not path.is_relative_to(source.resolve()) or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != row['sha256']:
-            raise ValueError('Hosted artwork differs from source: '+row['path'])
+            raise ValueError('Hosted artwork differs from source: '+row['path']+' (run scripts/host_artwork.py)')
         replacements[row['path']] = row['url']
     # Only the generated package changes; original artwork/geometry stay local.
     for name in ['index.html'] + ['assets/'+v+'-data.json' for v in ['glove','palm','thumb','pinky']]:
         path = source / name
         text = path.read_text()
         for local, remote in replacements.items(): text = text.replace(json.dumps(local), json.dumps(remote))
+        if name == 'index.html' and replacements:
+            origin = '/'.join(ARTWORK_PREFIX.split('/')[:3])
+            text = text.replace('<link rel="preload"', f'<link rel="preconnect" href="{origin}" crossorigin>\n<link rel="preload"', 1)
         path.write_text(text)
 
 # This host answers every unknown address with index.html and status 200, at

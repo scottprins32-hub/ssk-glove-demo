@@ -481,3 +481,15 @@ test('lefty ring leather repairs must load before the view becomes ready',async(
  const metadata={w:1,h:1,palettes:{},zones:[],assets:{glove:'body.png',_idmap:'id.png',heal:'heal.png'},nativeBackTrace:{assets:{},leftyRingHeals:{back78:'heal'}}};
  const h=await harness({metadata,imageFailures:{'heal.png':1}});await assert.rejects(h.loadGlove({progressive:true}),/body could not be loaded/);const b=await h.loadGlove({progressive:true});assert.equal(b.views.back.ready,true);assert.ok(b.imgs.heal);
 });
+
+test('a picture the file store does not deliver comes from the copy on GitHub Pages', async () => {
+  const store = 'https://ssk-assets.b-cdn.net/handschoen/0123456789abcdef/assets/side/x.png', copy = 'https://scottprins32-hub.github.io/ssk-glove-demo/assets/side/x.png';
+  const h = await harness({ imageFailures: { [store]: 1 } });
+  assert.equal(h.backupURL(store), copy);
+  for (const other of ['assets/side/x.png', copy, 'https://example.com/handschoen/0123456789abcdef/x.png']) assert.equal(h.backupURL(other), null);
+  await h.preloadImages([store]);
+  assert.equal(h.images.get(store), 1); assert.equal(h.images.get(copy), 1);
+  const both = await harness({ imageFailures: { [store]: 1, [copy]: 1 } });
+  await assert.rejects(both.preloadImages([store]), /could not be loaded/);
+  assert.equal(both.images.get(copy), 1, 'the copy is asked once');
+});
