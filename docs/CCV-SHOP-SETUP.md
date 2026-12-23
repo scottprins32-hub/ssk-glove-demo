@@ -35,6 +35,20 @@ The app/function ID is `6acecad7d76f2c87da8db964`; function name `ssk-commerce-v
 
 A customer can park a saved glove on the review step ("Bewaren en nog een handschoen bouwen") and build the next; the order page then lists every glove. Each glove stays its own snapshot with its own design code, view capability and checkout capability. The order page fragment lists them comma separated (`#id.token,id.token`), and `checkout` takes `items: [{id, token}, …]` (one glove still sends `id`/`token`, so the deployed function keeps working for single orders until it is redeployed). The service claims every snapshot, creates **one** CCV order with **one orderrow per glove**, each row's memo carrying that glove's reference, `Glove n of N in this order`, `Snapshot: <id>`, its merchant link and its full specification, so Pim gets every glove in the usual format and can forward each one to SSK Japan separately. The reservation number names the first glove's snapshot; every snapshot records the `bundle` (the ordered ids) and the shared `ccv_order_id`. Row verification requires exactly one row per glove, matched on its snapshot id, price and specification lines. If any glove cannot be claimed, the ones already claimed are released and the request reports `checkout_processing`; an interrupted POST marks all of them `uncertain` together. At most six gloves per order.
 
+## The flag as a product of its own
+
+CCV can put an order row back to the price of its own product during checkout. Order 28990 (17 December 2026) lost its €5 flag that way: the basket was made and checked at €379.95 and completed at €374.95. To prevent it, the flag becomes a separate row with its own product:
+
+1. In CCV, create a product for exactly **€5.00 including VAT**, no discount, no weight, the same package and VAT as the glove, and keep it out of the shop's categories.
+2. Set the Base44 secret `CCV_FLAG_PRODUCT_ID` to its product ID. Both `ssk-commerce-v17` and `ssk-production-v1` read it.
+3. Make one unpaid basket with a flag and check that it shows €374.95 + €5.00.
+
+Without the setting nothing changes: the surcharge stays in the glove row, and an order that loses it is still refused by the mail worker. A flag product with another price blocks checkout for gloves with a flag. Baskets made before the setting stay valid.
+
+## Customer remarks
+
+What a customer types under "Opmerkingen" in the CCV checkout (`customer.billingaddress.comment`, `customer.deliveryaddress.comment`) is printed at the top of the production mail, in its subject and on the PDF overview. The mail goes to SSK Europe, which checks it before forwarding to SSK Japan. The remark is never applied to the specification.
+
 ## Separate approval and test switches
 
 Credentials establish a connection only. `CCV_LIVE_ORDERING_V14_ENABLED` defaults to off; only the exact server value `true` permits public checkout. Keep it `false` until Pim approves the ordering flow. Public request fields cannot override it, and pausing also blocks requests to resume ready snapshots through the configurator API. CCV bearer URLs already issued remain a separate capability and must be invalidated/cancelled in CCV if they also need to stop. Saving, sharing and downloads remain available.

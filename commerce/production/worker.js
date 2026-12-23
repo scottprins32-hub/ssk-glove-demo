@@ -1,4 +1,5 @@
 import {tokenHash} from '../backend/service.js';
+import {customerRemark} from '../backend/ccv.js';
 const VERSION='factory-packet-v2';
 const safeError=e=>/^[a-z][a-z0-9_]{2,80}$/.test(e?.message||'')?e.message:'production_unavailable';
 const synthetic=d=>/^(?:QA(?:\s|$)|ACCEPTANCE(?:\s|$)|DO NOT FULFIL(?:\s|$))/i.test(d.design?.thumbText||'');
@@ -34,14 +35,15 @@ export function createProductionWorker({store,ccv,buildPacket,files,mailer,onErr
    phase='verify_order';const order=await ccv.order(lead.ccv_order_id,drafts,{production:true});
    if(Number(order.status)===8){await finish({state:'cancelled'});return {status:'cancelled'};}
    if(order.is_completed!==true){await finish({state:'awaiting_checkout',next_attempt_at:later(15)});return {status:'awaiting_checkout'};}
-   phase='signature';const signature=await tokenHash(JSON.stringify({version:VERSION,format:mailer.format||null,order:order.id,designs:drafts.map(d=>[d.id,d.design,d.quote]),quantities:order.verifiedRows.map(r=>Number(r.count))}));
+   const remark=customerRemark(order);
+   phase='signature';const signature=await tokenHash(JSON.stringify({version:VERSION,format:mailer.format||null,order:order.id,designs:drafts.map(d=>[d.id,d.design,d.quote]),quantities:order.verifiedRows.map(r=>Number(r.count)),...(remark?{remark}:{})}));
    if(previous.sent_parts?.length&&previous.signature!==signature)throw Error('production_partially_sent_order_changed');
    Object.assign(state,{signature,sent_parts:previous.signature===signature?(previous.sent_parts||[]):[],order_number:String(order.ordernumber_full||order.ordernumber||order.order_number||order.id)});
    let packet;phase='read_packet';
    if(previous.file_uri&&previous.signature===signature)packet=await files.read(previous.file_uri);
    else {
     const normalized=drafts.map((d,i)=>({...d,quantity:Number(order.verifiedRows[i].count),previews:d.previews.map(p=>p.available?{...p,dataUrl:p.dataUrl||p.chunks?.join('')}:p)}));
-    phase='build_packet';const built=await buildPacket({order,drafts:normalized});
+    phase='build_packet';const built=await buildPacket({order,drafts:normalized,remark});
     packet={messages:built.messages,subject:built.subject,html:built.html,attachments:built.attachments,manifest:built.manifest};
     phase='store_packet';state.file_uri=await files.save('SSK-'+state.order_number+'-production.json',packet);
    }
@@ -51,7 +53,7 @@ export function createProductionWorker({store,ccv,buildPacket,files,mailer,onErr
    }
    // Recheck the authoritative order, without changing its products or payment.
    const latest=await ccv.order(order.id,drafts,{production:true});
-   if(latest.is_completed!==true||Number(latest.status)===8||JSON.stringify(latest.verifiedRows.map(r=>Number(r.count)))!==JSON.stringify(order.verifiedRows.map(r=>Number(r.count))))throw Error('production_order_changed');
+   if(customerRemark(latest)!==remark||latest.is_completed!==true||Number(latest.status)===8||JSON.stringify(latest.verifiedRows.map(r=>Number(r.count)))!==JSON.stringify(order.verifiedRows.map(r=>Number(r.count))))throw Error('production_order_changed');
    await finish({state:'sending'});sending=true;
    const messages=packet.messages?.length?packet.messages:[packet];
    for(let part=0;part<messages.length;part++) {
