@@ -30,7 +30,7 @@ Deno.serve(async(request)=>{
     const entity=client.asServiceRole.entities.GloveOrderDraft;
     const rawStore=createStore(entity,client.asServiceRole.entities.GloveRateBucket,'6ad0d87a4f12d75db8726165');
     const store=Object.fromEntries(Object.entries(rawStore).map(([name,fn])=>[name,async(...args)=>{try{return await fn(...args);}catch(error){error.phase=name;throw error;}}]));
-    const ccv=createCcv({key:Deno.env.get('CCV_SHOP_API_KEY'),secret:Deno.env.get('CCV_SHOP_API_SECRET')});
+    const ccv=createCcv({key:Deno.env.get('CCV_SHOP_API_KEY'),secret:Deno.env.get('CCV_SHOP_API_SECRET'),flagProductId:Deno.env.get('CCV_FLAG_PRODUCT_ID')});
     const requireAdmin=async()=>{let user;try{user=await client.auth.me();}catch{}if(user?.role!=='admin')throw new CommerceError('admin_required',403);};
     if(body.diagnostics===true){await requireAdmin();diagnosticAdmin=true;}
     const service=createCommerce({store,ccv,requireAdmin,appUrl:'https://ssk-glove-configurator-da8db964.base44.app/',

@@ -484,3 +484,40 @@ test('a mail timestamp update cannot block recovery of the same CCV cart or clai
  assert.equal(await store.claim(row.id,'ready','old',123),true);
  assert.equal(await store.claim(row.id,'ready','old',122),false);
 });
+
+test('with a flag product in CCV the flag is a row of its own that a price reset cannot remove',async()=>{
+  const flag=(id,ref)=>({id,reference:ref,design:{...fixture(),flag:'Japan'},quote:quoteDesign({flag:'Japan'})}),plain={id:'draft_plain',reference:'REF-0',design:fixture(),quote:quoteDesign(fixture())},one=flag('draft_flag1','REF-1'),two=flag('draft_flag2','REF-2');
+  const memoOf=d=>['Snapshot: '+d.id,...specification(d.design).map(([k,v])=>k+': '+v)].join('\n');
+  const line=(product_id,price,count,memo)=>({order_id:79,product_id,count,discount:0,price,total_price:price*count,tax:21,memo});
+  let body,flagPrice=5,rows=[],posts=0;
+  const ccv=createCcv({key:'public',secret:'secret',flagProductId:'555',fetcher:async(url,options)=>{
+    if(url.endsWith('/products/555/'))return Response.json({id:555,name:'Vlag',price:flagPrice});
+    if(url.includes('/products/'))return Response.json({id:896372573,name:'SSK Custom Glove',price:374.95});
+    if(options.method==='POST'){posts++;body=JSON.parse(options.body);rows=body.orderrows.map(r=>line(r.product_id,r.price,r.count,r.memo));return Response.json({id:79});}
+    if(url.endsWith('/orderrows/'))return Response.json({items:rows});
+    return Response.json({id:79,reservationnumber:'SSK-draft_plain',currency:'EUR',order_row_taxes_included:true,is_completed:false,paid:false,checkout_href:'https://sskeurope.ccvshop.nl/checkout'});
+  }});
+  const all=[plain,one,two];
+  await ccv.prepare(all,all.map(memoOf));
+  assert.deepEqual(body.orderrows.map(r=>[r.product_id,r.price,r.count]),[[896372573,374.95,1],[896372573,374.95,1],[896372573,374.95,1],[555,5,2]]);
+  assert.match(body.orderrows[3].memo,/Japan flag on REF-1\nJapan flag on REF-2/);
+  assert.equal(Math.round(body.orderrows.reduce((n,r)=>n+r.price*r.count,0)*100),all.reduce((n,d)=>n+d.quote.total,0));
+  const good=rows,bad=async(change,check)=>{rows=change(structuredClone(good));await assert.rejects(ccv.order(79,all),{message:'checkout_verification_failed',verificationCheck:check});rows=good;};
+  await bad(r=>r.slice(0,3),'flag_row');                                   // flag taken out of the basket
+  await bad(r=>{r[3].count=1;r[3].total_price=5;return r;},'flag_row');    // one flag paid for two
+  await bad(r=>{r[3].count=3;r[3].total_price=15;return r;},'flag_row');
+  await bad(r=>{r[3].price=0;r[3].total_price=0;return r;},'flag_row');
+  await bad(r=>{r[3].discount=1;return r;},'flag_row');
+  // a basket made before the flag product existed keeps working, and still fails when CCV dropped the flag
+  rows=[good[0],line(896372573,379.95,1,memoOf(one)),line(896372573,379.95,1,memoOf(two))];assert.equal((await ccv.order(79,all)).id,79);
+  rows[2]=line(896372573,374.95,1,memoOf(two));await assert.rejects(ccv.order(79,all),{verificationCheck:'flag_row'});
+  // a flag product with another price never creates an order
+  flagPrice=6;posts=0;await assert.rejects(ccv.prepare(all,all.map(memoOf)),/shop_product_mismatch/);assert.equal(posts,0);
+});
+test('without a flag product the dropped flag of order 28990 is still refused',async()=>{
+  const d={id:'draft_flag',design:{...fixture(),flag:'Japan'},quote:quoteDesign({flag:'Japan'})},memo=['Snapshot: '+d.id,...specification(d.design).map(([k,v])=>k+': '+v)].join('\n');
+  for(const flagProductId of [undefined,'','abc','0','896372573']){
+    const ccv=createCcv({key:'k',secret:'s',flagProductId,fetcher:async url=>Response.json(url.endsWith('/orderrows/')?{items:[{order_id:77,product_id:896372573,count:1,discount:0,price:374.95,total_price:374.95,tax:21,memo}]}:{id:77,reservationnumber:'SSK-'+d.id,currency:'EUR',order_row_taxes_included:true,is_completed:true})});
+    await assert.rejects(ccv.order(77,d,{production:true}),{verificationCheck:'row_price'});
+  }
+});
