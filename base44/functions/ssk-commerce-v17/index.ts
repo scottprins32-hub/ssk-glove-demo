@@ -9,7 +9,7 @@ const allowed=new Set(['https://ssk-glove-configurator-da8db964.base44.app','htt
 Deno.serve(async(request)=>{
   const origin=request.headers.get('Origin');
   const cors={'Vary':'Origin','Access-Control-Allow-Origin':origin&&allowed.has(origin)?origin:'null',
-    'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-App-Id','Cache-Control':'no-store'};
+    'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-App-Id','Cache-Control':'no-store','X-SSK-Commerce-Build':'ccv-flag-row-r01'};
   if(origin&&!allowed.has(origin)) return Response.json({error:'origin_denied'},{status:403,headers:cors});
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
   if(request.method!=='POST')return Response.json({error:'method_not_allowed'},{status:405,headers:cors});
