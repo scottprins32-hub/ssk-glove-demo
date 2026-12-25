@@ -33,4 +33,7 @@ jobs:
             -o "$result" \
             https://base44.app/api/apps/6acecad7d76f2c87da8db964/functions/ssk-production-v1
           jq -c '{mailConnected,emailEnabled,counts}' "$result"
-          jq -e '.mailConnected and .emailEnabled and (.counts|type == "object") and (((.counts.failed // 0) + (.counts.uncertain // 0)) == 0)' "$result" >/dev/null
+          if jq -e '(.counts.verification_hold // 0) > 0' "$result" >/dev/null; then
+            echo '::error::Een afgeronde CCV-order wijkt af in prijs. Automatische verzending en herhaling zijn geblokkeerd. Controleer het SSK-fabrieksbeheer.'
+          fi
+          jq -e '.mailConnected and .emailEnabled and (.counts|type == "object") and (((.counts.failed // 0) + (.counts.uncertain // 0) + (.counts.verification_hold // 0)) == 0)' "$result" >/dev/null
