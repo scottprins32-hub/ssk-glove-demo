@@ -1,5 +1,5 @@
 // Night watch: does everything a customer meets still work? Reads only; it saves no design and places no order.
-//   node scripts/nightwatch.mjs            all checks, one after a retry, report to nightwatch-report.md, exit 1 on a failure
+//   node scripts/nightwatch.mjs            all checks, bounded transient retries, report to nightwatch-report.md, exit 1 on a failure
 // The shop ties a visit to one internet address, so run this from a machine that keeps its address (GitHub Actions does).
 import { writeFileSync, appendFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { catalog } from './export-catalog.mjs';
 import { SHOP } from '../glove_builder/customiser/commerce-contract.js';
 import { API_ENDPOINT, APP_ID } from '../glove_builder/customiser/commerce-config.js';
+import { CART_CHECK, checkCcvCart, checkAttempts } from './nightwatch-cart.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const SITE = 'https://sskeurope.com', BUILDER = process.env.NIGHTWATCH_BUILDER || 'https://ssk-glove-configurator-da8db964.base44.app', PAGES = 'https://scottprins32-hub.github.io/ssk-glove-demo';
@@ -76,22 +77,15 @@ const checks = {
     need(r.connected, 'geen verbinding met CCV'); need(r.checkoutEnabled, 'afrekenen staat uit'); need(r.pricing.base === catalog().price.base * 100, `prijs ${r.pricing.base / 100} wijkt af`);
   },
   // The shop's own button, in a basket of this visit alone. A product that cannot be ordered leaves the basket empty.
-  'Kassa: handschoen blijft in de winkelwagen': () => page(async p => {
-    await p.goto(`${SHOP.productUrl}#nachtwacht`, { waitUntil: 'load', timeout: 45000 });   // the # keeps the shop from forwarding to the website
-    const button = p.locator('.page__product__button .hook__product-order'); need(await button.count(), 'het product heeft geen bestelknop: zet het in CCV op bestelbaar');
-    await button.first().evaluate(b => b.click()); await p.waitForTimeout(3500);
-    await p.goto(`${SHOP.origin}/website/index.php?Show=WebShopBasket`, { waitUntil: 'load' });
-    const text = await p.evaluate(() => document.body.innerText); need(text.includes(SHOP.productName), 'de winkelwagen is leeg'); need(text.includes('374,95') || !(catalog().price.base === 374.95), 'de prijs in de winkelwagen wijkt af');
-    await p.goto(`${SHOP.origin}/website/index.php?Show=WebShopOneStepCheckout`, { waitUntil: 'load' }); await p.waitForTimeout(1500);
-    need(/Betaalmethode/.test(await p.evaluate(() => document.body.innerText)), 'de afrekenpagina toont geen betaalmethodes');
-  })
+  [CART_CHECK]: () => page(p => checkCcvCart(p, { shop: SHOP, basePrice: catalog().price.base }))
 };
 
 const only = process.argv[2], rows = [], todo = Object.entries(checks).filter(([n]) => !only || n.toLowerCase().includes(only.toLowerCase()));
 async function work() {
   for (let job; (job = todo.shift());) {
     const [name, run] = job, start = Date.now(); let why = '';
-    for (let go = 0; go < 2; go++) { try { await run(); why = ''; break; } catch (e) { why = String(e.message || e).split('\n')[0].slice(0, 220); if (!go) await new Promise(r => setTimeout(r, 4000)); } }   // a hiccup is not a fault
+    const attempts = checkAttempts(name);
+    for (let go = 0; go < attempts; go++) { try { await run(); why = ''; break; } catch (e) { why = String(e.message || e).split('\n')[0].slice(0, 220); if (go + 1 < attempts) await new Promise(r => setTimeout(r, 4000)); } }   // a hiccup is not a fault
     rows.push({ name, why, s: ((Date.now() - start) / 1000).toFixed(0) }); console.log(`${why ? 'FOUT' : 'ok  '} ${name}${why ? ': ' + why : ''}`);
   }
 }
