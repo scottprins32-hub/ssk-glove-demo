@@ -2,20 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createProductionWorker} from '../commerce/production/worker.js';
+import {createProductionWorker as createDeployedProductionWorker} from '../base44/functions/ssk-production-v1/lib/worker.js';
+import {createCcv as createDeployedCcv} from '../base44/functions/ssk-production-v1/lib/ccv.js';
 import {productionStore} from '../commerce/production/store.js';
 import {createMailer,mailConfiguration} from '../commerce/production/mailer.js';
 import {createCcv} from '../commerce/backend/ccv.js';
 import {specification} from '../glove_builder/customiser/commerce-contract.js';
+import {quoteDesign} from '../glove_builder/customiser/commerce-pricing.js';
 import {COLOUR_ORDER} from '../glove_builder/customiser/glove-catalog.js';
 const design=()=>({hand:'RHT',size:'11.75"',webType:'H-Web',pad:'None',bullet:7,colors:Object.fromEntries(COLOUR_ORDER.map(k=>[k,'10'])),materials:{},flag:'None',lang:'nl'});
-function harness({amount=1,completed=true,enabled=true,ready=true,send,build,finishFail,state,thumbText}={}) {
+function harness({amount=1,completed=true,enabled=true,ready=true,send,build,finishFail,state,thumbText,verify,onError,workerFactory=createProductionWorker}={}) {
  let seq=0,sends=0,builds=0,time=Date.parse('2026-11-06T17:00:00Z');
  const ids=Array.from({length:amount},(_,i)=>'snapshot_'+i),data=new Map(ids.map((id,i)=>[id,{id,status:'ready',ccv_order_id:77,bundle:ids,updated_date:'0',design:{...design(),...(thumbText?{thumbText}:{})},quote:{total:37495},previews:[],...(i===0&&state?{production_delivery:state}:{})}]));
  const store={get:async id=>structuredClone(data.get(id)),cas:async(row,value)=>{const d=data.get(row.id);if(d.updated_date!==row.updated_date)return false;Object.assign(d,{production_delivery:structuredClone(value),updated_date:String(++seq)});return true;},finish:async(id,claim,value)=>{if(finishFail?.(value)||data.get(id).production_delivery?.claim!==claim)return false;Object.assign(data.get(id),{production_delivery:structuredClone(value),updated_date:String(++seq)});return true;},candidates:async()=>[...data.values()]};
  const order={id:77,is_completed:completed,status:1,ordernumber_full:'28803',verifiedRows:ids.map((_,i)=>({count:i+1}))};
  const packet={subject:'SSK order',html:'<p>Original packet</p>',attachments:[],manifest:{}};
  let savedPacket=packet;
- const worker=createProductionWorker({store,ccv:{order:async(id,d,opts)=>{assert.equal(opts.production,true);return structuredClone(order);}},buildPacket:async args=>{builds++;if(build)return build(args);assert.deepEqual(args.drafts.map(d=>d.quantity),ids.map((_,i)=>i+1));return packet;},files:{save:async(name,data)=>{savedPacket=structuredClone(data);return 'mp/private/app/package.json';},read:async()=>structuredClone(savedPacket)},mailer:{enabled,ready,send:async(...args)=>{sends++;return send?send(...args):{messageId:'message_1',provider:'smtp'};}},now:()=>new Date(time),id:()=>String(++seq)});
+ const worker=workerFactory({store,ccv:{order:async(id,d,opts)=>{assert.equal(opts.production,true);return verify?verify(id,d,opts):structuredClone(order);}},onError,buildPacket:async args=>{builds++;if(build)return build(args);assert.deepEqual(args.drafts.map(d=>d.quantity),ids.map((_,i)=>i+1));return packet;},files:{save:async(name,data)=>{savedPacket=structuredClone(data);return 'mp/private/app/package.json';},read:async()=>structuredClone(savedPacket)},mailer:{enabled,ready,send:async(...args)=>{sends++;return send?send(...args):{messageId:'message_1',provider:'smtp'};}},now:()=>new Date(time),id:()=>String(++seq)});
  return {worker,data,store,order,get sends(){return sends;},get builds(){return builds;},advance:ms=>{time+=ms;}};
 }
 test('two designs and quantities create one order packet and one message',async()=>{const h=harness({amount:2});assert.equal((await h.worker.process('snapshot_0')).status,'sent');assert.equal(h.sends,1);assert.equal(h.builds,1);assert.equal(h.data.get('snapshot_0').production_delivery.message_id,'message_1');assert.equal((await h.worker.process('snapshot_0')).status,'sent');assert.equal(h.sends,1);});
@@ -46,7 +49,6 @@ test('stale send claims require reconciliation, stale generation claims can retr
 test('failed prepared-state persistence is never reported as ready',async()=>{const h=harness({ready:false,finishFail:v=>v.state==='ready'});assert.equal((await h.worker.process('snapshot_0')).status,'failed');});
 test('invalid bundles and generation errors cannot send or expose arbitrary errors',async()=>{const h=harness({build:()=>{throw Error('https://private.example/token');}});const r=await h.worker.process('snapshot_0');assert.equal(r.error,'production_unavailable');assert.equal(h.sends,0);const h2=harness({amount:2});h2.data.get('snapshot_1').ccv_order_id=88;assert.equal((await h2.worker.process('snapshot_0')).error,'production_bundle_invalid');});
 test('worker rechecks completion and quantities immediately before transmission',async()=>{const h=harness({build:()=>{h.order.verifiedRows[0].count=2;return {};}});assert.equal((await h.worker.process('snapshot_0')).error,'production_order_changed');assert.equal(h.sends,0);});
-test('candidate query excludes finished/blocked jobs and schedules retry fairly',async()=>{let args;const store=productionStore({filter:async(...a)=>{args=a;return [];}});await store.candidates({at:'2026-11-06T17:00:00Z',mailEnabled:false,limit:50});assert.ok(args[0]['production_delivery.state'].$nin.includes('ready'));assert.ok(args[0]['production_delivery.state'].$nin.includes('bundle_member'));assert.equal(args[1],'production_delivery.checked_at');assert.equal(args[4].includes('previews'),false);});
 test('schema explicitly preserves private delivery state and admin-only access',async()=>{const schema=JSON.parse(await readFile(new URL('../base44/entities/GloveOrderDraft.jsonc',import.meta.url)));assert.equal(schema.properties.production_delivery.type,'object');for(const op of ['read','create','update','delete'])assert.deepEqual(schema.rls[op],{user_condition:{role:'admin'}});});
 test('transport is disabled by default and recipient cannot be configured by client',async()=>{assert.equal(mailConfiguration(()=>undefined).ready,false);const m=createMailer({env:()=>undefined});assert.equal(m.recipient,'info@sskeurope.com');await assert.rejects(()=>m.send({},'ssk:1234567890'),/mail_connection_required/);});
 const env=values=>name=>values[name];
@@ -111,5 +113,152 @@ test('every deployed function only imports files that are deployed with it',asyn
     assert.ok(lib.has(target.pathname.split('/').at(-1)),name+'/'+file+' → '+path);
    }
   }
+ }
+});
+
+test('candidate query excludes finished/blocked jobs and schedules retry fairly',async()=>{let args;const store=productionStore({filter:async(...a)=>{args=a;return [];}});await store.candidates({at:'2026-11-06T17:00:00Z',mailEnabled:false,limit:50});assert.ok(args[0]['production_delivery.state'].$nin.includes('ready'));assert.ok(args[0]['production_delivery.state'].$nin.includes('bundle_member'));assert.ok(args[0]['production_delivery.state'].$nin.includes('verification_hold'));assert.equal(args[1],'production_delivery.checked_at');assert.equal(args[4].includes('previews'),false);});
+function flagCheckout({finalPatch, repriceAtRead=1, initialState, finishFail, deployed=false, flagProductId, extraRows=[]}={}) {
+ let reads=0, completed=false, row, details=[];
+ const ccv=(deployed?createDeployedCcv:createCcv)({key:'fixture',secret:'fixture',flagProductId,fetcher:async(url,request)=>{
+  assert.equal(request.method,'GET','only synthetic read routes are used in this fixture');
+  if(url.endsWith('/orderrows/')){
+   reads++;
+   return Response.json({items:[{...row,...(completed&&reads>=repriceAtRead?finalPatch:{})},...extraRows]});
+  }
+  return Response.json({id:77,reservationnumber:'SSK-snapshot_0',currency:'EUR',order_row_taxes_included:true,
+   is_completed:completed,paid:completed,status:1,ordernumber_full:'28803'});
+ }});
+ const h=harness({verify:(...args)=>ccv.order(...args),state:initialState,finishFail,onError:d=>details.push(d),workerFactory:deployed?createDeployedProductionWorker:createProductionWorker});
+ const d=h.data.get('snapshot_0');
+ d.design.flag='Japan';
+ d.quote=quoteDesign(d.design);
+ assert.equal(d.quote.total,37995);
+ const memo=['Snapshot: '+d.id,...specification(d.design).map(([k,v])=>k+': '+v)].join('\n');
+ row={order_id:77,product_id:896372573,count:1,price:379.95,total_price:379.95,discount:0,tax:21,memo};
+ return {h,d,details,ccv,complete(){completed=true;},get reads(){return reads;}};
+}
+test('flag at €379.95 survives completed checkout and sends exactly once',async()=>{
+ const {h,d,ccv,complete}=flagCheckout();
+ assert.equal((await ccv.order(77,d)).verifiedRow.price,379.95);
+ complete();
+ assert.equal((await h.worker.scan())[0].status,'sent');
+ h.advance(24*60*60*1000);
+ assert.deepEqual(await h.worker.scan(),[]);
+ assert.equal(h.sends,1);
+});
+test('completed flag with CCV base price, discount or line drift is held, not retried',async()=>{
+ for(const [finalPatch,reason] of [
+  [{price:374.95,total_price:374.95},['unit_price','line_total']],
+  [{discount:5},['discount']],
+  [{total_price:374.95},['line_total']],
+ ]){
+  const f=flagCheckout({finalPatch}); const {d,h,details,ccv,complete}=f;
+  assert.equal((await ccv.order(77,d)).verifiedRow.price,379.95);
+  complete();
+  const [result]=await h.worker.scan();
+  assert.equal(result.status,'verification_hold');
+  assert.deepEqual(result.verificationPriceFields,reason);
+  assert.deepEqual(d.production_delivery.verification_price_fields,reason);
+  assert.deepEqual(details[0].verificationPriceFields,reason);
+  assert.equal(h.sends+h.builds,0);
+  h.advance(3*24*60*60*1000);
+  const reads=f.reads;
+  assert.equal((await h.worker.process(d.id,{prepareOnly:true})).status,'verification_hold');
+  assert.equal((await h.worker.process(d.id)).status,'verification_hold');
+  assert.deepEqual(await h.worker.scan(),[]);
+  assert.equal(f.reads,reads);
+ }
+});
+test('a late CCV price change blocks mail on the second authoritative read',async()=>{
+ const {h,d,complete}=flagCheckout({finalPatch:{price:374.95},repriceAtRead:2});
+ complete();
+ const [result]=await h.worker.scan();
+ assert.equal(result.status,'verification_hold');
+ assert.equal(result.phase,'reverify_order');
+ assert.equal(d.production_delivery.state,'verification_hold');
+ assert.equal(h.builds,1);
+ assert.equal(h.sends,0);
+});
+test('a completed price change after any recorded part remains uncertain',async()=>{
+ const {h,complete}=flagCheckout({finalPatch:{price:374.95},initialState:{state:'failed',sent_parts:[{part:0,message_id:'synthetic_receipt'}]}});
+ complete();
+ assert.equal((await h.worker.scan())[0].status,'uncertain');
+ assert.equal(h.sends,0);
+});
+test('a hold write failure is reported as a failure, never a successful hold',async()=>{
+ const {h,complete}=flagCheckout({finalPatch:{price:374.95},finishFail:x=>x.state==='verification_hold'});
+ complete();
+ assert.equal((await h.worker.scan())[0].status,'failed');
+ assert.equal(h.sends,0);
+});
+test('a held order does not block unrelated work',async()=>{
+ const h=harness();
+ h.data.set('held_first',{...h.data.get('snapshot_0'),id:'held_first',bundle:['held_first'],production_delivery:{state:'verification_hold'}});
+ const good=h.data.get('snapshot_0');
+ h.data.delete(good.id);h.data.set(good.id,good);
+ const results=await h.worker.scan();
+ assert.deepEqual(results.map(x=>[x.id,x.status]),[['snapshot_0','sent']]);
+});
+
+test('Base44 deployment files hold the mismatched flag and do not replay',async()=>{
+ const {h,ccv,d,complete}=flagCheckout({deployed:true,finalPatch:{price:374.95,total_price:374.95}});
+ assert.equal((await ccv.order(77,d)).verifiedRow.price,379.95);
+ complete();
+ assert.equal((await h.worker.scan())[0].status,'verification_hold');
+ h.advance(24*60*60*1000);
+ assert.deepEqual(await h.worker.scan(),[]);
+ assert.equal(h.sends,0);
+});
+
+test('legacy flag with configured flag SKU but missing flag row is held; exact valid flag row sends',async()=>{
+ for(const deployed of [false,true]){
+  const missing=flagCheckout({flagProductId:999,finalPatch:{price:374.95,total_price:374.95},deployed});missing.complete();
+  const result=(await missing.h.worker.scan())[0];
+  assert.equal(result.status,'verification_hold');assert.deepEqual(result.verificationPriceFields,['flag_row']);
+  const hold=missing.d.production_delivery;assert.equal(hold.order_number,'28803');assert.equal(hold.verification_check,'flag_row');assert.equal(hold.next_attempt_at,null);
+  assert.equal(missing.h.sends+missing.h.builds,0);
+  const exact=flagCheckout({flagProductId:999,finalPatch:{price:374.95,total_price:374.95},extraRows:[{order_id:77,product_id:999,count:1,price:5,total_price:5,discount:0}],deployed});exact.complete();
+  assert.equal((await exact.h.worker.scan())[0].status,'sent');assert.equal(exact.h.sends,1);
+ }
+});
+test('a lost scheduler response after durable hold does not reverify or send',async()=>{
+ for(const deployed of [false,true]){
+  const f=flagCheckout({finalPatch:{price:374.95,total_price:374.95},deployed});f.complete();
+  await f.h.worker.scan(); // Caller loses the response; persistence is the only evidence retained.
+  const reads=f.reads, persisted=structuredClone(f.d.production_delivery);
+  assert.equal(persisted.state,'verification_hold');assert.equal(persisted.order_number,'28803');
+  assert.equal(persisted.message_id,undefined);assert.equal(persisted.sent_parts?.length||0,0);
+  f.h.advance(72*60*60*1000);assert.deepEqual(await f.h.worker.scan(),[]);
+  assert.equal(f.reads,reads);assert.equal(f.h.sends+f.h.builds,0);assert.deepEqual(f.d.production_delivery,persisted);
+ }
+});
+test('admin Prepare records a durable hold and scheduled scan and manual send remain blocked',async()=>{
+ for(const deployed of [false,true]){
+  const f=flagCheckout({finalPatch:{price:374.95,total_price:374.95},deployed});f.complete();
+  assert.equal((await f.h.worker.process(f.d.id,{prepareOnly:true})).status,'verification_hold');
+  const reads=f.reads;f.h.advance(72*60*60*1000);
+  assert.deepEqual(await f.h.worker.scan(),[]);
+  assert.equal((await f.h.worker.process(f.d.id)).status,'verification_hold');
+  assert.equal(f.reads,reads);assert.equal(f.h.sends+f.h.builds,0);
+ }
+});
+test('concurrent admin Prepare and scheduler claims hold one mismatched order only once',async()=>{
+ for(const deployed of [false,true]){
+  const f=flagCheckout({finalPatch:{price:374.95,total_price:374.95},deployed});f.complete();
+  const statuses=await Promise.all([f.h.worker.process(f.d.id,{prepareOnly:true}),f.h.worker.scan()]);
+  assert.equal(statuses.flat().filter(x=>x.status==='verification_hold').length,1);
+  assert.equal(f.d.production_delivery.state,'verification_hold');assert.equal(f.reads,1);assert.equal(f.h.sends+f.h.builds,0);
+  f.h.advance(72*60*60*1000);assert.deepEqual(await f.h.worker.scan(),[]);
+ }
+});
+
+test('legacy provider receipt alone prevents a completed price mismatch becoming a hold',async()=>{const f=flagCheckout({finalPatch:{price:374.95},initialState:{state:'failed',message_id:'synthetic_receipt'}});f.complete();assert.equal((await f.h.worker.scan())[0].status,'uncertain');assert.equal(f.h.sends,0);});
+
+test('wrong split flag price is held only after checkout is completed; sent/uncertain never reverify',async()=>{
+ for(const deployed of [false,true]){
+  const wrong=flagCheckout({flagProductId:999,finalPatch:{price:374.95,total_price:374.95},extraRows:[{order_id:77,product_id:999,count:1,price:4,total_price:4,discount:0}],deployed});
+  assert.equal((await wrong.h.worker.scan())[0].status,'awaiting_checkout');assert.equal(wrong.reads,0);
+  wrong.complete();wrong.h.advance(16*60000);assert.equal((await wrong.h.worker.scan())[0].status,'verification_hold');assert.equal(wrong.h.sends,0);
+  for(const state of ['sent','uncertain']){const f=flagCheckout({initialState:{state},deployed});f.complete();assert.equal((await f.h.worker.process(f.d.id,{prepareOnly:true})).status,state);assert.deepEqual(await f.h.worker.scan(),[]);assert.equal(f.reads+f.h.sends+f.h.builds,0);}
  }
 });

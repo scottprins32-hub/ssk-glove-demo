@@ -3,6 +3,8 @@ import {tokenHash} from './service.js';
 import {customerRemark} from './ccv.js';
 const VERSION='factory-packet-v2';
 const safeError=e=>/^[a-z][a-z0-9_]{2,80}$/.test(e?.message||'')?e.message:'production_unavailable';
+const priceFields=['discount','unit_price','line_total','flag_row'];
+const terminalStates=['sent','uncertain','cancelled','synthetic_skipped','verification_hold'];
 const synthetic=d=>/^(?:QA(?:\s|$)|ACCEPTANCE(?:\s|$)|DO NOT FULFIL(?:\s|$))/i.test(d.design?.thumbText||'');
 // Base44 can return [] for an unset bundle on a single-glove order.
 export const productionBundle = row =>
@@ -16,7 +18,7 @@ export function createProductionWorker({store,ccv,buildPacket,files,mailer,onErr
   if(ids[0]!==lead.id){await store.cas(lead,{state:'bundle_member',checked_at:stamp()});return {status:'bundle_member'};}
   if(!ids.length||ids.length>6||new Set(ids).size!==ids.length)throw Error('production_bundle_invalid');
   const previous=lead.production_delivery||{};
-  if(['sent','uncertain','cancelled','synthetic_skipped'].includes(previous.state))return {status:previous.state};
+  if(terminalStates.includes(previous.state))return {status:previous.state};
   if(['processing','sending'].includes(previous.state)) {
    if(!Number.isFinite(Date.parse(previous.claimed_at))||now().getTime()-Date.parse(previous.claimed_at)>600000) {
     const state=previous.state==='sending'?'uncertain':'failed';
@@ -53,6 +55,7 @@ export function createProductionWorker({store,ccv,buildPacket,files,mailer,onErr
     return {status:'ready',orderId:order.id,orderNumber:state.order_number,designs:drafts.length,mailConnected:mailer.ready};
    }
    // Recheck the authoritative order, without changing its products or payment.
+   phase='reverify_order';
    const latest=await ccv.order(order.id,drafts,{production:true});
    if(customerRemark(latest)!==remark||latest.is_completed!==true||Number(latest.status)===8||JSON.stringify(latest.verifiedRows.map(r=>Number(r.count)))!==JSON.stringify(order.verifiedRows.map(r=>Number(r.count))))throw Error('production_order_changed');
    await finish({state:'sending'});sending=true;
@@ -71,12 +74,20 @@ export function createProductionWorker({store,ccv,buildPacket,files,mailer,onErr
    await finish({state:'sent',sent_at:stamp(),message_id:state.sent_parts.map(p=>p.message_id).join(','),provider:state.sent_parts[0]?.provider,error:null});
    return {status:'sent',orderId:order.id,messageId:state.sent_parts.map(p=>p.message_id).join(',')};
   } catch(error) {
-   onError({phase,name:error?.name||'Error',...(error?.verificationCheck?{verificationCheck:error.verificationCheck}:{}),...(error?.name==='CompileError'?{codecError:String(error.message).slice(0,300)}:{}),frames:String(error?.stack||'').split('\n').slice(1,4).map(s=>s.replace(/\?[^ )]+/g,'?[redacted]'))});
-   // Once transmission might have happened, never turn an unknown outcome into
-   // a retryable failure. An administrator must reconcile provider evidence.
-   const status=sending||error.message==='production_partially_sent_order_changed'?'uncertain':'failed',code=safeError(error);
-   await store.finish(lead.id,claim,{...state,state:status,error:code}).catch(()=>false);
-   return {status,error:code,phase};
+   const priceMismatch=error?.message==='checkout_verification_failed'&&['row_price','flag_row'].includes(error?.verificationCheck);
+   const details=priceMismatch&&Array.isArray(error.verificationPriceFields)?priceFields.filter(x=>error.verificationPriceFields.includes(x)):[];
+   onError({phase,name:error?.name||'Error',...(error?.verificationCheck?{verificationCheck:error.verificationCheck}:{}),...(details.length?{verificationPriceFields:details}:{}),...(error?.name==='CompileError'?{codecError:String(error.message).slice(0,300)}:{}),frames:String(error?.stack||'').split('\n').slice(1,4).map(s=>s.replace(/\?[^ )]+/g,'?[redacted]'))});
+   // Never claim a known/possible send is a price hold. Reconcile manually.
+   const ambiguous=sending||error.message==='production_partially_sent_order_changed'||(priceMismatch&&(previous.sent_parts?.length>0||previous.message_id||previous.sent_at));
+   const hold=priceMismatch&&error.finalOrder===true;
+   const status=ambiguous?'uncertain':hold?'verification_hold':'failed',code=safeError(error);
+   const persisted=await store.finish(lead.id,claim,{...state,state:status,error:code,
+    ...(details.length?{verification_price_fields:details}:{}),
+    ...(status==='verification_hold'?{verification_check:error.verificationCheck,next_attempt_at:null,...(error.verifiedOrderNumber?{order_number:error.verifiedOrderNumber}:{})}:{})
+   }).catch(()=>false);
+   // A hold only stops retries once it is durable.
+   if(status==='verification_hold'&&!persisted)return {status:'failed',error:'production_claim_lost',phase};
+   return {status,error:code,phase,...(details.length?{verificationPriceFields:details}:{})};
   }
  }
  async function scan() {
@@ -85,7 +96,7 @@ export function createProductionWorker({store,ccv,buildPacket,files,mailer,onErr
   const rows=await store.candidates({at:stamp(),mailEnabled:mailer.enabled&&mailer.ready,limit:50});
   const results=[];
   for(const row of rows) {
-   if(['sent','uncertain','cancelled','synthetic_skipped'].includes(row.production_delivery?.state))continue;
+   if(terminalStates.includes(row.production_delivery?.state))continue;
    if(row.production_delivery?.state==='ready'&&(!mailer.enabled||!mailer.ready))continue;
    if(row.production_delivery?.next_attempt_at>stamp())continue;
    try{results.push({id:row.id,...await process(row.id)});}

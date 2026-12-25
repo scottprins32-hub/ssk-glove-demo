@@ -78,7 +78,11 @@ export function createCcv({key,secret,flagProductId,fetcher=fetch,now=()=>new Da
     if(!row||row.order_id!==id||row.product_id!==SHOP.productId)return 'row_identity';
     if(production?(!Number.isSafeInteger(count)||count<1||count>99):count!==1)return 'row_quantity';
     const price=flagApart(row,draft)?draft.quote.total-PRICE_CENTS.flag:draft.quote.total;
-    if(Number(row.discount)!==0||cents(row.price)!==price||cents(row.total_price)!==price*count)return 'row_price';
+    const priceFields=[];
+    if(Number(row.discount)!==0)priceFields.push('discount');
+    if(cents(row.price)!==price)priceFields.push('unit_price');
+    if(cents(row.total_price)!==price*count)priceFields.push('line_total');
+    if(priceFields.length)return {check:'row_price',priceFields};
     if(!Number.isFinite(Number(row.tax))||Number(row.tax)<0||Number(row.tax)>100)return 'row_tax';
     if(typeof row.memo!=='string'||!row.memo.includes(`Snapshot: ${draft.id}`))return 'row_snapshot';
     const lines=row.memo.split('\n');
@@ -108,8 +112,19 @@ export function createCcv({key,secret,flagProductId,fetcher=fetch,now=()=>new Da
     if(rows.items.some(row=>row.product_id===SHOP.productId&&!drafts.some(d=>typeof row.memo==='string'&&row.memo.includes(`Snapshot: ${d.id}`))))throw verificationError('unlinked_custom_row');
     if(verifiedRows.some(list=>list.length!==1))throw verificationError('snapshot_row_count');
     const mismatch=verifiedRows.map((list,i)=>rowMismatch(list[0],drafts[i],id,{production})).find(Boolean);
-    if(mismatch)throw verificationError(mismatch);
-    if(flagId!==null&&!flagRowsMatch(rows.items,verifiedRows.map(list=>list[0]),drafts,id))throw verificationError('flag_row');
+    const priceFailure=(check,priceFields)=>Object.assign(verificationError(check),{
+      verificationPriceFields:priceFields,
+      finalOrder:production&&verified.is_completed===true,
+      verifiedOrderNumber:String(verified.ordernumber_full||verified.ordernumber||verified.order_number||verified.id),
+    });
+    if(mismatch){
+      if(typeof mismatch==='string')throw verificationError(mismatch);
+      throw priceFailure(mismatch.check,mismatch.priceFields);
+    }
+    // A legacy flagged glove may have its price reduced by €5 without the
+    // separate flag row. Treat the completed flag mismatch as a hold too.
+    if(flagId!==null&&!flagRowsMatch(rows.items,verifiedRows.map(list=>list[0]),drafts,id))
+      throw priceFailure('flag_row',['flag_row']);
     return {...verified,verifiedRow:verifiedRows[0][0],verifiedRows:verifiedRows.map(list=>list[0]),allRows:rows.items};
   }
   const prepared=verified=>({id:verified.id,url:safeCheckoutUrl(verified.checkout_href),
