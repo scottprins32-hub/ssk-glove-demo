@@ -76,6 +76,7 @@ test('preview rejects SVG, duplicate views, oversized and fake image signatures'
 });
 test('only the official shop origin is accepted for checkout redirects',()=>{
   assert.equal(safeCheckoutUrl('https://sskeurope.ccvshop.nl/checkout'),'https://sskeurope.ccvshop.nl/checkout');
+ assert.equal(safeCheckoutUrl('https://shop.sskeurope.com/checkout'),'https://shop.sskeurope.com/checkout');
   for(const url of ['javascript:alert(1)','https://evil.test/','https://sskeurope.ccvshop.nl.evil.test','https://user:secret@sskeurope.ccvshop.nl/','http://sskeurope.ccvshop.nl'])assert.throws(()=>safeCheckoutUrl(url));
 });
 test('CCV HMAC signs the exact request bytes and UTC date',async()=>{

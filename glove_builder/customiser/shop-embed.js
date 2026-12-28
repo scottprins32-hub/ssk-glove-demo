@@ -1,8 +1,9 @@
 /* Installed only in SSK product896372573. Only the verified CCV checkout destination is sent to the merchant. */
 (()=>{
- const BUILDER='https://ssk-glove-configurator-da8db964.base44.app',SHOP='https://sskeurope.ccvshop.nl';
+ const BUILDER='https://ssk-glove-configurator-da8db964.base44.app',SHOP=location.origin;
+ const shopOrigins=new Set(['https://sskeurope.ccvshop.nl','https://shop.sskeurope.com']);
  const section=document.getElementById('ssk-custom-builder'),frame=document.getElementById('ssk-custom-builder-frame');
- if(location.origin!==SHOP||!section||!frame||frame.dataset.mounted)return;
+ if(!shopOrigins.has(SHOP)||!section||!frame||frame.dataset.mounted)return;
  frame.dataset.mounted='true';
  const legacy=document.querySelector('.product__content-top');
  if(legacy&&legacy.contains(section)) {legacy.before(section);legacy.hidden=true;legacy.style.display='none';}
